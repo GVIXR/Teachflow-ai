@@ -145,36 +145,117 @@ fn reject_secrets(input: &ProviderInput) -> Result<(), CommandError> {
     Ok(())
 }
 
-/// Extracts the host from a URL after the `://` and before `:port` or `/`.
-/// Returns `None` if the URL is malformed.
-fn extract_host(url: &str) -> Option<&str> {
-    let after_scheme = url.split("://").nth(1)?;
-    // Skip userinfo if present (checked separately).
-    let after_user = if let Some(at) = after_scheme.find('@') {
-        &after_scheme[at + 1..]
-    } else {
-        after_scheme
-    };
-    // Handle IPv6 bracket notation.
-    if after_user.starts_with('[') {
-        let end = after_user.find(']')?;
-        return Some(&after_user[..=end]);
+/// Parsed authority from a URL: host (including brackets for IPv6), optional port.
+struct Authority<'a> {
+    host: &'a str,
+    port: Option<u16>,
+}
+
+/// Parses the authority section (after `://`, before the first `/` or end).
+/// Returns `None` on any structural problem: empty host, malformed IPv6,
+/// non-numeric or out-of-range port, embedded whitespace, etc.
+fn parse_authority(authority: &str) -> Option<Authority<'_>> {
+    if authority.is_empty() {
+        return None;
     }
-    // Host ends at `:`, `/`, `?`, or `#`.
-    let end = after_user
-        .find([':', '/', '?', '#'])
-        .unwrap_or(after_user.len());
-    Some(&after_user[..end])
+    // Reject any whitespace or control characters in the authority.
+    if authority
+        .chars()
+        .any(|c| c.is_ascii_whitespace() || c.is_control())
+    {
+        return None;
+    }
+
+    let (host, port) = if authority.starts_with('[') {
+        // IPv6 bracket notation: [addr]:port or [addr]
+        let close = authority.find(']')?;
+        let bracket_host = &authority[..=close];
+        let inner = &authority[1..close];
+        if inner.is_empty() {
+            return None;
+        }
+        // Validate inner content as a proper IPv6 address using the standard library.
+        // This correctly rejects [not::ipv6], [::::], [::xyz], and other invalid forms,
+        // and accepts [::1], [2001:db8::1], [::ffff:192.168.1.1], etc.
+        if inner.parse::<std::net::Ipv6Addr>().is_err() {
+            return None;
+        }
+        // After the closing bracket: nothing, or :port.
+        let after = &authority[close + 1..];
+        let port = if after.is_empty() {
+            None
+        } else {
+            let port_str = after.strip_prefix(':')?;
+            Some(parse_port(port_str)?)
+        };
+        (bracket_host, port)
+    } else {
+        // Regular host or IPv4: host:port or host
+        if let Some(colon) = authority.rfind(':') {
+            let host = &authority[..colon];
+            let port_str = &authority[colon + 1..];
+            if host.is_empty() {
+                return None;
+            }
+            if port_str.is_empty() {
+                // Trailing colon with no port (e.g. "host:") — reject.
+                return None;
+            }
+            (host, Some(parse_port(port_str)?))
+        } else {
+            if authority.is_empty() {
+                return None;
+            }
+            (authority, None)
+        }
+    };
+
+    // Host must not be empty and must contain only valid hostname chars.
+    let raw_host = host
+        .strip_prefix('[')
+        .and_then(|h| h.strip_suffix(']'))
+        .unwrap_or(host);
+    if raw_host.is_empty() {
+        return None;
+    }
+    if !raw_host
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.' || c == ':')
+    {
+        return None;
+    }
+
+    Some(Authority { host, port })
+}
+
+fn parse_port(s: &str) -> Option<u16> {
+    if s.is_empty() || s.len() > 5 {
+        return None;
+    }
+    if !s.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    s.parse::<u16>().ok()
 }
 
 fn validate_url(url_str: &str, kind: &str) -> Result<(), CommandError> {
     let url = url_str.trim();
+
+    // Reject whitespace inside the URL (after outer trim).
+    if url.chars().any(|c| c.is_ascii_whitespace()) {
+        return Err(invalid("Provider base URL is not valid."));
+    }
+
     let (scheme, rest) = url
         .split_once("://")
         .ok_or_else(|| invalid("Provider base URL is not valid."))?;
     if scheme != "https" && scheme != "http" {
         return Err(invalid("Provider base URL must use http or https."));
     }
+    if rest.is_empty() {
+        return Err(invalid("Provider base URL is not valid."));
+    }
+
     // Base URLs are scheme://host:port/path only. Query strings and fragments
     // are never needed and could smuggle percent-encoded credentials.
     if url.contains('?') || url.contains('#') {
@@ -182,21 +263,31 @@ fn validate_url(url_str: &str, kind: &str) -> Result<(), CommandError> {
             "Provider base URL must not contain query parameters or fragments.",
         ));
     }
+
+    // Split authority from path: authority is everything before the first `/`.
+    let authority_str = rest.split('/').next().unwrap_or(rest);
+
     // Reject embedded credentials (userinfo before @).
-    if rest.split('/').next().is_some_and(|a| a.contains('@')) {
+    if authority_str.contains('@') {
         return Err(invalid(
             "Provider base URL must not contain embedded credentials.",
         ));
     }
+
+    // Parse and validate authority (host + optional port).
+    let authority =
+        parse_authority(authority_str).ok_or_else(|| invalid("Provider base URL is not valid."))?;
+
     if kind == "cloud" && scheme != "https" {
         return Err(invalid("Cloud provider base URL must use https."));
     }
-    if kind == "local" {
-        let host = extract_host(url).unwrap_or("");
-        if !LOOPBACK_HOSTS.contains(&host) {
-            return Err(invalid("Local provider base URL must point to localhost."));
-        }
+    if kind == "local" && !LOOPBACK_HOSTS.contains(&authority.host) {
+        return Err(invalid("Local provider base URL must point to localhost."));
     }
+
+    // Suppress unused field warning — port is validated by parse_authority.
+    let _ = authority.port;
+
     Ok(())
 }
 
@@ -688,5 +779,125 @@ mod tests {
             get(&db, "p1").unwrap().unwrap().label,
             "x'); DROP TABLE providers; --"
         );
+    }
+
+    #[test]
+    fn parse_authority_accepts_valid() {
+        let a = parse_authority("example.com").unwrap();
+        assert_eq!(a.host, "example.com");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("example.com:8080").unwrap();
+        assert_eq!(a.host, "example.com");
+        assert_eq!(a.port, Some(8080));
+
+        let a = parse_authority("127.0.0.1").unwrap();
+        assert_eq!(a.host, "127.0.0.1");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("127.0.0.1:11434").unwrap();
+        assert_eq!(a.host, "127.0.0.1");
+        assert_eq!(a.port, Some(11434));
+
+        let a = parse_authority("[::1]").unwrap();
+        assert_eq!(a.host, "[::1]");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("[::1]:8080").unwrap();
+        assert_eq!(a.host, "[::1]");
+        assert_eq!(a.port, Some(8080));
+
+        let a = parse_authority("[2001:db8::1]:443").unwrap();
+        assert_eq!(a.host, "[2001:db8::1]");
+        assert_eq!(a.port, Some(443));
+
+        let a = parse_authority("[cafe::1]").unwrap();
+        assert_eq!(a.host, "[cafe::1]");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("[::ffff:192.168.1.1]").unwrap();
+        assert_eq!(a.host, "[::ffff:192.168.1.1]");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("[DEAD:BEEF::1]").unwrap();
+        assert_eq!(a.host, "[DEAD:BEEF::1]");
+        assert_eq!(a.port, None);
+
+        let a = parse_authority("host:65535").unwrap();
+        assert_eq!(a.port, Some(65535));
+    }
+
+    #[test]
+    fn parse_authority_rejects_invalid() {
+        assert!(parse_authority("").is_none());
+        // Malformed IPv6: non-hex letters
+        assert!(parse_authority("[not::ipv6]").is_none());
+        assert!(parse_authority("[::xyz]").is_none());
+        assert!(parse_authority("[google::1]").is_none());
+        // Too many consecutive colons — invalid IPv6 structure
+        assert!(parse_authority("[::::]").is_none());
+        // Bare alphanumeric without colon — not IPv6
+        assert!(parse_authority("[abc]").is_none());
+        // Empty brackets
+        assert!(parse_authority("[]").is_none());
+        // Junk after closing bracket
+        assert!(parse_authority("[::1]junk").is_none());
+        // IPv6 with invalid port
+        assert!(parse_authority("[::1]:99999").is_none()); // port > 65535
+        assert!(parse_authority("[::1]:abc").is_none()); // non-numeric port
+        // Trailing colon (empty port)
+        assert!(parse_authority("host:").is_none());
+        // Empty host before colon
+        assert!(parse_authority(":8080").is_none());
+        // Port out of u16 range
+        assert!(parse_authority("host:65536").is_none());
+        // Non-numeric port
+        assert!(parse_authority("host:abc").is_none());
+        // Port > 5 digits
+        assert!(parse_authority("host:123456").is_none());
+        // Whitespace
+        assert!(parse_authority("host name").is_none());
+        assert!(parse_authority("host :80").is_none());
+        // Control characters
+        assert!(parse_authority("host\x00name").is_none());
+    }
+
+    #[test]
+    fn parse_port_valid_and_invalid() {
+        assert_eq!(parse_port("80"), Some(80));
+        assert_eq!(parse_port("443"), Some(443));
+        assert_eq!(parse_port("1"), Some(1));
+        assert_eq!(parse_port("65535"), Some(65535));
+        assert_eq!(parse_port("0"), Some(0));
+        assert_eq!(parse_port(""), None);
+        assert_eq!(parse_port("abc"), None);
+        assert_eq!(parse_port("65536"), None);
+        assert_eq!(parse_port("123456"), None);
+        assert_eq!(parse_port("-1"), None);
+        assert_eq!(parse_port("12 34"), None);
+    }
+
+    #[test]
+    fn rejects_malformed_ipv6_in_url() {
+        let db = db();
+        let cases: &[(&str, &str)] = &[
+            ("local", "http://[not::ipv6]:11434"),
+            ("local", "http://[::xyz]:11434"),
+            ("local", "http://[::::]:11434"),
+            ("cloud", "https://[not::valid]/v1"),
+        ];
+        for (kind, url) in cases {
+            let mut input = if *kind == "cloud" {
+                cloud_provider("ipv6-test")
+            } else {
+                local_provider("ipv6-test")
+            };
+            input.base_url = (*url).into();
+            assert_eq!(
+                save(&db, &input, now()).unwrap_err().code,
+                ErrorCode::ValidationFailed,
+                "kind={kind} url={url}"
+            );
+        }
     }
 }

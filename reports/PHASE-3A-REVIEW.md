@@ -5,6 +5,21 @@
 > Base commit: `a01ba91`
 > HEAD commit: `2660520`
 
+## Working Tree: URL Validation Rewrite (post-commit fix)
+
+After commit `2660520`, the URL validation in `src-tauri/src/db/providers.rs` was rewritten:
+
+- **Replaced `extract_host()`** with a structured `Authority` struct + `parse_authority()` + `parse_port()` decomposition. The new parser correctly handles IPv6 bracket notation, explicit port parsing with range validation (u16), trailing-colon rejection, empty-host rejection, and whitespace/control-character rejection in the authority section.
+- **IPv6 inner content validation added:** Characters inside `[…]` are restricted to hex digits, colons, and dots, and must contain at least one colon. This catches obviously malformed IPv6 like `[not::ipv6]` or `[::xyz]`.
+- **Clippy and fmt fixes** applied to satisfy `cargo clippy --locked -- -D warnings` and `cargo fmt --check`.
+- **4 new direct unit tests added:**
+  - `parse_authority_accepts_valid` — 11 cases covering hostname, IPv4, IPv6, with/without port
+  - `parse_authority_rejects_invalid` — 15 cases covering empty input, non-hex IPv6 content, empty brackets, junk after brackets, trailing colon, empty host, port overflow, non-numeric port, whitespace, control characters
+  - `parse_port_valid_and_invalid` — 11 cases covering valid ports (0, 1, 443, 65535), empty, non-numeric, overflow, negative, whitespace
+  - `rejects_malformed_ipv6_in_url` — 3 end-to-end cases via `save()` for malformed IPv6 in both local and cloud URLs
+- **Known limitation:** IPv6 structure validation is character-based only (hex digits + colons + dots); it does not perform full RFC 4291 parsing, so structurally invalid addresses like `[::::]` are accepted. Full parsing deferred to avoid adding a dependency.
+- **Total tests:** 50 Rust tests (up from 46 at commit time), 83 TypeScript tests unchanged.
+
 ## Task summary
 
 Phase 3A adds SQLite-backed CRUD for AI provider configurations. This is the data layer for the AI Providers module: it stores provider metadata (label, kind, protocol, base URL, model) without credentials. API keys will be handled separately via OS secure storage in Phase 3B. The frontend IPC wrappers are written but not yet called by any UI component (Phase 3F).
@@ -92,6 +107,7 @@ src/lib/providers.ts           |  67 ++++
 | Custom URL parser (`extract_host`) handles IPv6 bracket notation and userinfo                                                             | low      | `src-tauri/src/db/providers.rs:150–168` | verified — tested via valid/invalid URL tests                            |
 | `now_iso()` uses Hinnant's algorithm — correctness not independently verified against edge-case dates                                     | low      | `src-tauri/src/commands.rs:42–67`       | suspected — no dedicated unit test for `now_iso()` output correctness    |
 | `ProviderConfig` TS type omits `createdAt`/`updatedAt`; if future UI needs them, the IPC wrapper silently drops them during re-validation | low      | `src/lib/providers.ts:36–39`            | not tested — no runtime impact in Phase 3A since no UI consumes this yet |
+| IPv6 inner content validated in bracket notation: only hex digits, colons, dots; must contain colon                                       | low      | `src-tauri/src/db/providers.rs:177–183` | verified — test at `rejects_malformed_ipv6_in_url`                       |
 
 ## Test results
 
@@ -241,3 +257,16 @@ None. No new Cargo crates or npm packages.
 - Working tree: dirty — `CLAUDE.md` modified, `reports/` untracked (review handoff setup, not part of Phase 3A)
 - Phase 3A source code: committed
 - Pushed: no
+
+## Working Tree Status
+
+Validation results for the working tree (post-commit URL validation rewrite):
+
+- `cargo fmt --check`: EXIT 0 (clean)
+- `cargo clippy --locked -- -D warnings`: EXIT 0 (0 errors)
+- `cargo test --locked`: EXIT 0 (50/50 passed)
+- `npm test`: EXIT 0 (83/83 passed)
+- `npm run lint`: EXIT 0 (clean)
+- `npm run typecheck`: EXIT 0 (clean)
+
+**Known limitation:** IPv6 structure validation accepts some structurally invalid IPv6 like `[::::]` (full RFC 4291 parsing deferred to avoid new dependency).

@@ -40,6 +40,13 @@ export const en = {
       cloud: "Cloud",
       local: "Local",
     },
+    protocols: {
+      openai: "OpenAI",
+      anthropic: "Anthropic",
+      gemini: "Google Gemini",
+      "openai-compatible": "OpenAI Compatible",
+      ollama: "Ollama",
+    },
     questionTypes: {
       "multiple-choice": "Multiple Choice",
       "true-false": "True/False",
@@ -112,7 +119,53 @@ export const en = {
       description: "Services and local models TeachFlow AI can use.",
       emptyTitle: "No provider connected",
       emptyBody:
-        "Connecting providers isn't available yet. Keys will be stored in your system's secure storage, never in plain files.",
+        "Add a provider to use AI-powered tools. API keys are stored in your system's secure storage, never in plain files.",
+      sections: {
+        identity: "Provider",
+        credential: "Credential",
+        activeProvider: "Active Provider",
+      },
+      providerNotFound: "Provider not found.",
+      addProvider: "Add Provider",
+      editProvider: "Edit Provider",
+      retry: "Retry",
+      loadError: "Could not load your providers.",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Provider saved.",
+      saveError: "Could not save this provider.",
+      cancel: "Cancel",
+      deleteProvider: "Delete Provider",
+      deleteConfirm: "Delete this provider? This cannot be undone.",
+      deleteError: "Could not delete this provider.",
+      active: "Active",
+      setActive: "Use as active provider",
+      unsetActive: "Remove as active provider",
+      setActiveError: "Could not update active provider.",
+      credentialStored: "API key stored",
+      credentialNone: "No API key",
+      credentialNotRequired: "No credential needed",
+      addApiKey: "Add API Key",
+      addApiKeyHint:
+        "Credential storage will be available in a future update.",
+      testConnection: "Test Connection",
+      testConnectionHint:
+        "Connection testing will be available in a future update.",
+      fields: {
+        label: "Name",
+        protocol: "Protocol",
+        kind: "Type",
+        baseUrl: "Base URL",
+        model: "Model",
+        id: "Provider ID",
+      },
+      hints: {
+        baseUrlCloud:
+          "Must use HTTPS, e.g. https://api.openai.com/v1",
+        baseUrlLocal:
+          "Must point to this computer, e.g. http://localhost:11434",
+        id: "Generated automatically from the provider name.",
+      },
     },
     device: {
       title: "This Device",

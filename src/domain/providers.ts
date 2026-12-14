@@ -28,6 +28,34 @@ const protocolKinds: Readonly<
   ollama: ["local"],
 };
 
+/** Which kinds a protocol supports. */
+export function kindsForProtocol(
+  protocol: ProviderProtocol,
+): readonly ProviderKind[] {
+  const map: Readonly<Record<ProviderProtocol, readonly ProviderKind[]>> = {
+    openai: ["cloud"],
+    anthropic: ["cloud"],
+    gemini: ["cloud"],
+    "openai-compatible": ["cloud", "local"],
+    ollama: ["local"],
+  };
+  return map[protocol];
+}
+
+/**
+ * Generates a valid provider ID from a human-readable label.
+ * Result: lowercase slug + 4-char random suffix, max 64 chars, [a-z0-9-_]+.
+ */
+export function generateProviderId(label: string): string {
+  const slug = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 55);
+  const suffix = Math.random().toString(36).slice(2, 6).padEnd(4, "0");
+  return slug ? `${slug}-${suffix}` : suffix;
+}
+
 export type CredentialStatus = "none" | "stored";
 
 export interface ProviderConfig {

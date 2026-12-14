@@ -14,9 +14,25 @@ use crate::db::{
     resources::ResourceSummary,
 };
 use crate::error::{CommandError, ErrorCode};
+use keyring::Entry as KeyringEntry;
 use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
+
+const KEYRING_SERVICE: &str = "com.teachflow.ai";
+
+fn map_keyring_error(e: keyring::Error) -> CommandError {
+    match e {
+        keyring::Error::NoStorageAccess(_) => CommandError::new(
+            ErrorCode::CredentialUnavailable,
+            "Secure storage is not accessible. Ensure a keyring service (e.g. GNOME Keyring) is running.",
+        ),
+        _ => CommandError::new(
+            ErrorCode::CredentialFailed,
+            "Credential operation failed. The keyring may be locked.",
+        ),
+    }
+}
 
 async fn blocking<T: Send + 'static>(
     db: &State<'_, Database>,
@@ -139,5 +155,86 @@ pub async fn delete_provider_config(
     db: State<'_, Database>,
     id: String,
 ) -> Result<bool, CommandError> {
+    let _ = KeyringEntry::new(KEYRING_SERVICE, &id).and_then(|e| e.delete_credential());
+
     blocking(&db, move |db| db::providers::delete(db, &id)).await
+}
+
+#[tauri::command]
+pub async fn set_provider_credential(
+    db: State<'_, Database>,
+    id: String,
+    api_key: String,
+) -> Result<(), CommandError> {
+    if api_key.trim().is_empty() || api_key.len() > 512 {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "API key must be 1–512 characters.",
+        ));
+    }
+
+    let provider = blocking(&db, {
+        let id = id.clone();
+        move |db| db::providers::get(db, &id)
+    })
+    .await?;
+
+    let provider = provider
+        .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
+
+    if provider.kind != "cloud" {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "Only cloud providers require API keys.",
+        ));
+    }
+
+    // Read the existing key (best-effort) so we can restore it on rollback.
+    // This covers the replace case: if the SQLite update fails after we
+    // overwrite the key, we restore the previous value instead of deleting it.
+    let previous_key: Option<String> = KeyringEntry::new(KEYRING_SERVICE, &id)
+        .ok()
+        .and_then(|e| e.get_password().ok());
+
+    // 1. Write to OS keyring (lazy probe — surfaces CredentialUnavailable here if unavailable).
+    KeyringEntry::new(KEYRING_SERVICE, &id)
+        .and_then(|e| e.set_password(&api_key))
+        .map_err(map_keyring_error)?;
+
+    // 2. Update the status flag in SQLite.
+    if let Err(e) = blocking(&db, {
+        let id = id.clone();
+        move |db| db::providers::set_credential(db, &id, "stored")
+    })
+    .await
+    {
+        // Compensating rollback: restore the previous keyring state.
+        let _ = match previous_key {
+            Some(prev) => KeyringEntry::new(KEYRING_SERVICE, &id)
+                .and_then(|e| e.set_password(&prev))
+                .map(|_| ()),
+            None => KeyringEntry::new(KEYRING_SERVICE, &id).and_then(|e| e.delete_credential()),
+        };
+        return Err(e);
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn delete_provider_credential(
+    db: State<'_, Database>,
+    id: String,
+) -> Result<(), CommandError> {
+    match KeyringEntry::new(KEYRING_SERVICE, &id).and_then(|e| e.delete_credential()) {
+        Ok(()) | Err(keyring::Error::NoEntry) => {}
+        Err(e) => return Err(map_keyring_error(e)),
+    }
+
+    blocking(&db, move |db| {
+        db::providers::set_credential(db, &id, "none")
+    })
+    .await?;
+
+    Ok(())
 }

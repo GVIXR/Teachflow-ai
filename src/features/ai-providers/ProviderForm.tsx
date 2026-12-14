@@ -14,7 +14,13 @@ import {
   type ProviderProtocol,
 } from "../../domain/providers";
 import type { FieldError } from "../../domain/core/validation";
-import { deleteProvider, getProvider, saveProvider } from "../../lib/providers";
+import {
+  deleteProvider,
+  deleteProviderCredential,
+  getProvider,
+  saveProvider,
+  setProviderCredential,
+} from "../../lib/providers";
 import styles from "./ProviderForm.module.css";
 
 interface ProviderFormProps {
@@ -26,6 +32,8 @@ interface ProviderFormProps {
   onCancel: () => void;
   onSetActive: (id: string) => Promise<void>;
 }
+
+type CredPhase = "idle" | "entering" | "saving" | "removing";
 
 type FormPhase =
   | "loading"
@@ -85,8 +93,12 @@ export function ProviderForm({
   const [fieldErrors, setFieldErrors] = useState<FieldError[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const [settingActive, setSettingActive] = useState(false);
+  const [credPhase, setCredPhase] = useState<CredPhase>("idle");
+  const [credError, setCredError] = useState<string | undefined>();
+  const [apiKeyInput, setApiKeyInput] = useState("");
 
   const labelRef = useRef<HTMLInputElement>(null);
+  const apiKeyRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (mode !== "edit" || !providerId) return;
@@ -125,6 +137,12 @@ export function ProviderForm({
       labelRef.current?.focus();
     }
   }, [phase]);
+
+  useEffect(() => {
+    if (credPhase === "entering") {
+      apiKeyRef.current?.focus();
+    }
+  }, [credPhase]);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => {
@@ -190,6 +208,58 @@ export function ProviderForm({
     onDeleted(providerId);
   };
 
+  const handleAddKey = () => {
+    setApiKeyInput("");
+    setCredError(undefined);
+    setCredPhase("entering");
+  };
+
+  const handleSaveKey = async () => {
+    if (!form.id) return;
+    const trimmed = apiKeyInput.trim();
+    if (!trimmed) {
+      setCredError(page.apiKeySaveError);
+      return;
+    }
+    setCredPhase("saving");
+    setCredError(undefined);
+    const result = await setProviderCredential(form.id, trimmed);
+    if (!result.ok) {
+      setCredPhase("entering");
+      setCredError(
+        result.error.code === "credential_unavailable"
+          ? page.credentialUnavailable
+          : page.apiKeySaveError,
+      );
+      return;
+    }
+    setApiKeyInput("");
+    setForm((prev) => ({ ...prev, credential: "stored" }));
+    setCredPhase("idle");
+  };
+
+  const handleRemoveKey = async () => {
+    if (!form.id) return;
+    const confirmed = window.confirm(page.removeApiKey + "?");
+    if (!confirmed) return;
+    setCredPhase("removing");
+    setCredError(undefined);
+    const result = await deleteProviderCredential(form.id);
+    if (!result.ok) {
+      setCredPhase("idle");
+      setCredError(page.apiKeyRemoveError);
+      return;
+    }
+    setForm((prev) => ({ ...prev, credential: "none" }));
+    setCredPhase("idle");
+  };
+
+  const handleCancelKey = () => {
+    setApiKeyInput("");
+    setCredError(undefined);
+    setCredPhase("idle");
+  };
+
   const handleToggleActive = async () => {
     if (!form.id) return;
     setSettingActive(true);
@@ -212,7 +282,12 @@ export function ProviderForm({
     );
   }
 
-  const isBusy = phase === "saving" || phase === "deleting" || settingActive;
+  const isBusy =
+    phase === "saving" ||
+    phase === "deleting" ||
+    settingActive ||
+    credPhase === "saving" ||
+    credPhase === "removing";
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -347,34 +422,126 @@ export function ProviderForm({
         )}
       </fieldset>
 
+      {/* Credential section */}
       <fieldset className={styles.section}>
         <legend className={styles.sectionTitle}>{page.sections.credential}</legend>
 
-        <div className={styles.credentialStatus}>
-          {!needsCredential ? (
-            <p className={styles.hint}>{page.credentialNotRequired}</p>
-          ) : form.credential === "stored" ? (
-            <p className={styles.credentialStored}>{page.credentialStored}</p>
-          ) : (
-            <p className={styles.credentialNone}>{page.credentialNone}</p>
-          )}
-        </div>
-
-        {needsCredential && (
-          <div className={styles.field}>
-            <Button disabled title={page.addApiKeyHint}>
-              {page.addApiKey}
-            </Button>
-            <p className={styles.hint}>{page.addApiKeyHint}</p>
-          </div>
+        {/* Local providers: no credential needed */}
+        {!needsCredential && (
+          <p className={styles.hint}>{page.credentialNotRequired}</p>
         )}
 
-        <div className={styles.field}>
-          <Button disabled title={page.testConnectionHint}>
-            {page.testConnection}
-          </Button>
-          <p className={styles.hint}>{page.testConnectionHint}</p>
-        </div>
+        {/* Cloud providers: credential management */}
+        {needsCredential && (
+          <>
+            {/* Add mode: credential not yet possible */}
+            {mode === "add" && (
+              <>
+                <p className={styles.credentialNone}>{page.credentialNone}</p>
+                <div className={styles.field}>
+                  <Button disabled>{page.addApiKey}</Button>
+                  <p className={styles.hint}>{page.addApiKeyHint}</p>
+                </div>
+              </>
+            )}
+
+            {/* Edit mode: full credential management */}
+            {mode === "edit" && form.id && (
+              <>
+                {/* Status display */}
+                <div className={styles.credentialStatus}>
+                  {form.credential === "stored" ? (
+                    <p className={styles.credentialStored}>{page.credentialStored}</p>
+                  ) : (
+                    <p className={styles.credentialNone}>{page.credentialNone}</p>
+                  )}
+                </div>
+
+                {/* Idle: action buttons */}
+                {credPhase === "idle" && (
+                  <div className={styles.credActions}>
+                    {form.credential === "none" ? (
+                      <Button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={handleAddKey}
+                      >
+                        {page.addApiKey}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={handleAddKey}
+                        >
+                          {page.replaceApiKey}
+                        </Button>
+                        <Button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={handleRemoveKey}
+                        >
+                          {page.removeApiKey}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Entering: password input */}
+                {(credPhase === "entering" || credPhase === "saving") && (
+                  <div className={styles.field}>
+                    <label htmlFor="pf-apikey" className={styles.label}>
+                      {page.apiKeyLabel}
+                    </label>
+                    <input
+                      ref={apiKeyRef}
+                      id="pf-apikey"
+                      type="password"
+                      autoComplete="off"
+                      className={styles.input}
+                      value={apiKeyInput}
+                      placeholder={page.apiKeyPlaceholder}
+                      disabled={credPhase === "saving"}
+                      onChange={(e) => {
+                        setApiKeyInput(e.target.value);
+                        setCredError(undefined);
+                      }}
+                    />
+                    <div className={styles.credActions}>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        disabled={credPhase === "saving"}
+                        onClick={handleSaveKey}
+                      >
+                        {credPhase === "saving" ? page.savingApiKey : page.saveApiKey}
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={credPhase === "saving"}
+                        onClick={handleCancelKey}
+                      >
+                        {page.cancel}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Removing indicator */}
+                {credPhase === "removing" && (
+                  <p className={styles.hint}>{page.savingApiKey}</p>
+                )}
+
+                {/* Credential errors */}
+                {credError && (
+                  <p className={styles.credentialError}>{credError}</p>
+                )}
+              </>
+            )}
+          </>
+        )}
       </fieldset>
 
       {mode === "edit" && form.id && (

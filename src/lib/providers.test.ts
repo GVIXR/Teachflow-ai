@@ -4,6 +4,8 @@ import {
   getProvider,
   listProviders,
   deleteProvider,
+  setProviderCredential,
+  deleteProviderCredential,
 } from "./providers";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -153,5 +155,65 @@ describe("deleteProvider", () => {
     invoke.mockResolvedValue(false);
     const result = await deleteProvider("missing");
     expect(result).toEqual({ ok: true, value: false });
+  });
+});
+
+describe("setProviderCredential", () => {
+  beforeEach(() => invoke.mockReset());
+
+  it("calls set_provider_credential with id and apiKey", async () => {
+    invoke.mockResolvedValue(null);
+    const result = await setProviderCredential("openai-prod-ab12", "sk-test-key");
+    expect(result).toEqual({ ok: true, value: null });
+    expect(invoke).toHaveBeenCalledWith("set_provider_credential", {
+      id: "openai-prod-ab12",
+      apiKey: "sk-test-key",
+    });
+  });
+
+  it("returns credential_unavailable when keyring is inaccessible", async () => {
+    invoke.mockImplementationOnce(() =>
+      Promise.reject({ code: "credential_unavailable", message: "No storage access." }),
+    );
+    const result = await setProviderCredential("p1", "some-key");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("credential_unavailable");
+  });
+
+  it("returns credential_failed when keyring operation fails", async () => {
+    invoke.mockImplementationOnce(() =>
+      Promise.reject({ code: "credential_failed", message: "Keyring locked." }),
+    );
+    const result = await setProviderCredential("p1", "some-key");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("credential_failed");
+  });
+});
+
+describe("deleteProviderCredential", () => {
+  beforeEach(() => invoke.mockReset());
+
+  it("calls delete_provider_credential with id", async () => {
+    invoke.mockResolvedValue(null);
+    const result = await deleteProviderCredential("openai-prod-ab12");
+    expect(result).toEqual({ ok: true, value: null });
+    expect(invoke).toHaveBeenCalledWith("delete_provider_credential", {
+      id: "openai-prod-ab12",
+    });
+  });
+
+  it("succeeds even when no credential was stored (idempotent)", async () => {
+    invoke.mockResolvedValue(null);
+    const result = await deleteProviderCredential("local-ollama-xy99");
+    expect(result.ok).toBe(true);
+  });
+
+  it("propagates credential_failed errors", async () => {
+    invoke.mockImplementationOnce(() =>
+      Promise.reject({ code: "credential_failed", message: "Keyring locked." }),
+    );
+    const result = await deleteProviderCredential("p1");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("credential_failed");
   });
 });

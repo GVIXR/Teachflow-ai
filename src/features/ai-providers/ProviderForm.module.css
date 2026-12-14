@@ -113,6 +113,19 @@
   margin: 0;
 }
 
+.credentialError {
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  margin-top: var(--space-2);
+}
+
+.credActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
 .activeNote {
   margin-top: var(--space-2);
   font-size: var(--text-sm);

@@ -65,3 +65,16 @@ export async function deleteProvider(
 ): Promise<Result<boolean, AppError>> {
   return callCommand<boolean>("delete_provider_config", { id });
 }
+
+export async function setProviderCredential(
+  id: string,
+  apiKey: string,
+): Promise<Result<void, AppError>> {
+  return callCommand<void>("set_provider_credential", { id, apiKey });
+}
+
+export async function deleteProviderCredential(
+  id: string,
+): Promise<Result<void, AppError>> {
+  return callCommand<void>("delete_provider_credential", { id });
+}

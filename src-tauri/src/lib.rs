@@ -28,6 +28,8 @@ pub fn run() {
             commands::get_provider,
             commands::list_providers,
             commands::delete_provider_config,
+            commands::set_provider_credential,
+            commands::delete_provider_credential,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

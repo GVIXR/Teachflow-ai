@@ -146,8 +146,19 @@ export const en = {
       credentialNone: "No API key",
       credentialNotRequired: "No credential needed",
       addApiKey: "Add API Key",
-      addApiKeyHint:
-        "Credential storage will be available in a future update.",
+      addApiKeyHint: "Save the provider first, then add your API key.",
+      replaceApiKey: "Replace API Key",
+      removeApiKey: "Remove API Key",
+      apiKeyLabel: "API Key",
+      apiKeyPlaceholder: "Paste your API key here",
+      saveApiKey: "Save Key",
+      savingApiKey: "Saving…",
+      apiKeySaved: "API key saved.",
+      apiKeyRemoved: "API key removed.",
+      apiKeySaveError: "Could not save the API key.",
+      apiKeyRemoveError: "Could not remove the API key.",
+      credentialUnavailable:
+        "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
       testConnection: "Test Connection",
       testConnectionHint:
         "Connection testing will be available in a future update.",

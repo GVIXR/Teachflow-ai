@@ -14,6 +14,8 @@ export type ErrorCode =
   | "cancelled"
   | "storage_failed"
   | "ipc_failed"
+  | "credential_unavailable"
+  | "credential_failed"
   | "unexpected";
 
 export interface AppError {
@@ -33,6 +35,8 @@ const errorCodes: readonly ErrorCode[] = [
   "cancelled",
   "storage_failed",
   "ipc_failed",
+  "credential_unavailable",
+  "credential_failed",
   "unexpected",
 ];
 
@@ -41,6 +45,7 @@ const retryableCodes: ReadonlySet<ErrorCode> = new Set([
   "provider_failed",
   "invalid_output",
   "ipc_failed",
+  "credential_failed",
 ]);
 
 export function isErrorCode(value: unknown): value is ErrorCode {

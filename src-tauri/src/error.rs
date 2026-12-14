@@ -18,6 +18,8 @@ pub enum ErrorCode {
     InvalidOutput,
     Cancelled,
     StorageFailed,
+    CredentialUnavailable,
+    CredentialFailed,
     Unexpected,
 }
 
@@ -70,6 +72,8 @@ mod tests {
             (ErrorCode::InvalidOutput, "invalid_output"),
             (ErrorCode::Cancelled, "cancelled"),
             (ErrorCode::StorageFailed, "storage_failed"),
+            (ErrorCode::CredentialUnavailable, "credential_unavailable"),
+            (ErrorCode::CredentialFailed, "credential_failed"),
             (ErrorCode::Unexpected, "unexpected"),
         ];
         for (code, expected) in codes {

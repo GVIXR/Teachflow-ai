@@ -37,6 +37,8 @@ describe("fromCommandError", () => {
       "invalid_output",
       "cancelled",
       "storage_failed",
+      "credential_unavailable",
+      "credential_failed",
       "unexpected",
     ]) {
       expect(fromCommandError({ code, message: "m" }).code).toBe(code);

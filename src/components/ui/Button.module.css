@@ -34,3 +34,20 @@
 .secondary:hover:not(:disabled) {
   border-color: var(--color-pen);
 }
+
+.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-ink-muted);
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-rule);
+}
+
+.sm {
+  min-height: 1.75rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}

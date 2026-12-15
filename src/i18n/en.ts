@@ -161,6 +161,9 @@ export const en = {
       credentialUnavailable:
         "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
       testConnection: "Test Connection",
+      testingConnection: "Testing…",
+      hubTitle: "AI Provider Hub",
+      configureProvider: "Configure",
       testConnectionHint:
         "Connection testing will be available in a future update.",
       fields: {
@@ -170,6 +173,9 @@ export const en = {
         baseUrl: "Base URL",
         model: "Model",
         id: "Provider ID",
+        modelSource: "Model Source",
+        suggestedModel: "Suggested Model",
+        customModel: "Custom Model ID",
       },
       hints: {
         baseUrlCloud:
@@ -177,6 +183,14 @@ export const en = {
         baseUrlLocal:
           "Must point to this computer, e.g. http://localhost:11434",
         id: "Generated automatically from the provider name.",
+        geminiNotSupported:
+          "Native Gemini protocol is not yet supported. Use OpenAI Compatible with the Gemini OpenAI-compatible endpoint (https://generativelanguage.googleapis.com/v1beta/openai).",
+        customModelHint:
+          "Enter any model ID supported by your provider. This overrides the suggested model selection.",
+        ollamaModelsLoading: "Loading available models…",
+        ollamaModelsError: "Could not load models from Ollama.",
+        ollamaModelsEmpty:
+          "No models found. Pull a model with: ollama pull llama3",
       },
     },
     quizGenerator: {

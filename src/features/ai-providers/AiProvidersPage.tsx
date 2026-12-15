@@ -10,6 +10,8 @@ import type { AppError } from "../../domain/core/errors";
 import { listProviders } from "../../lib/providers";
 import { loadPreferences, savePreferences } from "../../lib/storage";
 import { ProviderForm } from "./ProviderForm";
+import { HubStats } from "./HubStats";
+import { ProviderCard } from "./ProviderCard";
 import styles from "./AiProvidersPage.module.css";
 
 type View = "list" | "add" | { edit: string };
@@ -18,7 +20,6 @@ type Phase = "loading" | "ready" | "error";
 export function AiProvidersPage() {
   const m = useMessages();
   const page = m.pages.aiProviders;
-  const labels = m.labels;
 
   const [view, setView] = useState<View>("list");
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
@@ -86,6 +87,8 @@ export function AiProvidersPage() {
     if (result.ok) setActiveProviderId(newId);
   };
 
+  /* ── Loading / Error ─────────────────────────────────────── */
+
   if (phase === "loading") {
     return (
       <Page title={page.title} description={page.description}>
@@ -106,6 +109,8 @@ export function AiProvidersPage() {
       </Page>
     );
   }
+
+  /* ── Add / Edit forms ────────────────────────────────────── */
 
   if (view === "add") {
     return (
@@ -138,8 +143,17 @@ export function AiProvidersPage() {
     );
   }
 
+  /* ── Hub list view ───────────────────────────────────────── */
+
   return (
     <Page title={page.title} description={page.description}>
+      {/* Page-level header with Add button */}
+      <div className={styles.hubHeader}>
+        <Button variant="primary" onClick={() => setView("add")}>
+          {page.addProvider}
+        </Button>
+      </div>
+
       {providers.length === 0 ? (
         <EmptyState
           title={page.emptyTitle}
@@ -152,61 +166,25 @@ export function AiProvidersPage() {
         />
       ) : (
         <>
-          <div className={styles.listHeader}>
-            <Button variant="primary" onClick={() => setView("add")}>
-              {page.addProvider}
-            </Button>
-          </div>
-          <ul className={styles.list} role="list">
+          {/* Stats overview */}
+          <HubStats
+            providers={providers}
+            activeProviderId={activeProviderId}
+          />
+
+          {/* Provider cards grid */}
+          <div className={styles.cardGrid} role="list">
             {providers.map((p) => (
-              <li key={p.id} className={styles.item}>
-                <button
-                  type="button"
-                  className={styles.itemButton}
-                  onClick={() => setView({ edit: p.id })}
-                >
-                  <div className={styles.itemMain}>
-                    <span className={styles.itemLabel}>
-                      {p.label}
-                      {p.id === activeProviderId && (
-                        <span className={styles.activeBadge}>
-                          {page.active}
-                        </span>
-                      )}
-                    </span>
-                    <span className={styles.itemMeta}>
-                      <span className={styles.badge}>
-                        {labels.protocols[p.protocol]}
-                      </span>
-                      <span className={styles.badge}>
-                        {labels.providerKinds[p.kind]}
-                      </span>
-                      <span>{p.model}</span>
-                    </span>
-                  </div>
-                  <div className={styles.itemStatus}>
-                    {p.kind === "cloud" ? (
-                      <span
-                        className={
-                          p.credential === "stored"
-                            ? styles.credentialStored
-                            : styles.credentialNone
-                        }
-                      >
-                        {p.credential === "stored"
-                          ? page.credentialStored
-                          : page.credentialNone}
-                      </span>
-                    ) : (
-                      <span className={styles.credentialNeutral}>
-                        {page.credentialNotRequired}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </li>
+              <div key={p.id} role="listitem">
+                <ProviderCard
+                  provider={p}
+                  isActive={p.id === activeProviderId}
+                  onEdit={() => setView({ edit: p.id })}
+                  onSetActive={() => handleSetActive(p.id)}
+                />
+              </div>
             ))}
-          </ul>
+          </div>
         </>
       )}
     </Page>

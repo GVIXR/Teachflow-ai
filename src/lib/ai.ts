@@ -39,3 +39,13 @@ export async function testProviderConnection(
     providerId,
   });
 }
+
+export interface OllamaModelInfo {
+  name: string;
+}
+
+export async function listOllamaModels(
+  baseUrl: string,
+): Promise<Result<OllamaModelInfo[], AppError>> {
+  return callCommand<OllamaModelInfo[]>("list_ollama_models", { baseUrl });
+}

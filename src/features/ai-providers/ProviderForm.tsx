@@ -21,6 +21,7 @@ import {
   saveProvider,
   setProviderCredential,
 } from "../../lib/providers";
+import { ModelSelector } from "./ModelSelector";
 import styles from "./ProviderForm.module.css";
 
 interface ProviderFormProps {
@@ -393,24 +394,14 @@ export function ProviderForm({
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="pf-model" className={styles.label}>
-            {page.fields.model}
-          </label>
-          <input
-            id="pf-model"
-            type="text"
-            className={styles.input}
+          <ModelSelector
+            protocol={form.protocol}
+            baseUrl={form.baseUrl}
             value={form.model}
-            maxLength={120}
+            onChange={(model) => update("model", model)}
+            fieldError={fieldErrorCode(fieldErrors, "model")}
             disabled={isBusy}
-            aria-invalid={!!fieldErrorCode(fieldErrors, "model")}
-            onChange={(e) => update("model", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "model") && (
-            <p className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "model")}
-            </p>
-          )}
         </div>
 
         {form.id && (

@@ -33,6 +33,7 @@ pub fn run() {
             commands::delete_provider_credential,
             commands::execute_ai_request,
             commands::test_provider_connection,
+            commands::list_ollama_models,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

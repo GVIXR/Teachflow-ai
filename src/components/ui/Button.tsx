@@ -2,11 +2,13 @@ import type { ButtonHTMLAttributes } from "react";
 import styles from "./Button.module.css";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
+  size?: "default" | "sm";
 };
 
 export function Button({
   variant = "secondary",
+  size = "default",
   className,
   type = "button",
   ...props
@@ -14,7 +16,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={[styles.button, styles[variant], className]
+      className={[styles.button, styles[variant], size !== "default" ? styles[size] : "", className]
         .filter(Boolean)
         .join(" ")}
       {...props}

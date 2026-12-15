@@ -27,3 +27,9 @@ pub struct ConnectionTestResult {
     pub message: String,
     pub latency_ms: u64,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OllamaModelInfo {
+    pub name: String,
+}

@@ -344,3 +344,62 @@ pub async fn test_provider_connection(
     };
     Ok(result)
 }
+
+#[tauri::command]
+pub async fn list_ollama_models(
+    base_url: String,
+) -> Result<Vec<crate::ai::types::OllamaModelInfo>, CommandError> {
+    use serde::Deserialize;
+
+    let parsed = reqwest::Url::parse(&base_url)
+        .map_err(|_| CommandError::new(ErrorCode::ValidationFailed, "Invalid Ollama base URL."))?;
+    let host = parsed.host_str().unwrap_or("");
+    // host_str() returns "::1" without brackets for IPv6 loopback.
+    let is_loopback = matches!(host, "localhost" | "127.0.0.1" | "::1");
+    if !is_loopback {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "Ollama base URL must point to this computer (localhost / 127.0.0.1).",
+        ));
+    }
+
+    #[derive(Deserialize)]
+    struct TagsResponse {
+        models: Vec<TagEntry>,
+    }
+    #[derive(Deserialize)]
+    struct TagEntry {
+        name: String,
+    }
+
+    let tags_url = format!("{}/api/tags", base_url.trim_end_matches('/'));
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|e| CommandError::new(ErrorCode::Unexpected, e.to_string()))?;
+
+    let resp = match client.get(&tags_url).send().await {
+        Ok(r) => r,
+        Err(_) => return Ok(Vec::new()),
+    };
+
+    if !resp.status().is_success() {
+        return Err(CommandError::new(
+            ErrorCode::ProviderFailed,
+            format!("Ollama returned HTTP {}.", resp.status().as_u16()),
+        ));
+    }
+
+    let tags: TagsResponse = resp.json().await.map_err(|_| {
+        CommandError::new(
+            ErrorCode::InvalidOutput,
+            "Could not parse Ollama model list.",
+        )
+    })?;
+
+    Ok(tags
+        .models
+        .into_iter()
+        .map(|e| crate::ai::types::OllamaModelInfo { name: e.name })
+        .collect())
+}

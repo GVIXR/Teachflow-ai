@@ -30,6 +30,7 @@ describe("parsePreferences", () => {
       defaultEducationLevel: "primary",
       activeProviderId: null,
       uiTheme: "system",
+      workflowRouting: {},
     });
   });
 });

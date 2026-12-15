@@ -13,7 +13,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { useMessages } from "../../i18n";
-import type { AppError } from "../../domain/core/errors";
+import { appError, type AppError } from "../../domain/core/errors";
 import type { FieldError } from "../../domain/core/validation";
 import {
   educationLevels,
@@ -39,10 +39,20 @@ import { createQuizExecutor } from "./quizExecutor";
 import { createWorkflowSession } from "../../domain/workflow/session";
 import { loadPreferences } from "../../lib/storage";
 import { saveResource } from "../../lib/storage";
-import { getProvider } from "../../lib/providers";
+import { listProviders } from "../../lib/providers";
+import {
+  resolveWorkflowRoute,
+  shouldTriggerFallback,
+} from "../../domain/routing";
 import styles from "./QuizGeneratorPage.module.css";
 
-type PagePhase = "loading" | "ready" | "no-provider" | "no-credential" | "error";
+type PagePhase =
+  | "loading"
+  | "ready"
+  | "no-provider"
+  | "no-credential"
+  | "stale-config"
+  | "error";
 
 export function QuizGeneratorPage() {
   const m = useMessages();
@@ -54,6 +64,7 @@ export function QuizGeneratorPage() {
   const [activeProvider, setActiveProvider] = useState<ProviderConfig | null>(
     null,
   );
+  const [fallbackProvider, setFallbackProvider] = useState<ProviderConfig | null>(null);
   const [defaults, setDefaults] = useState<{
     educationLevel: EducationLevel | null;
     outputLanguage: string;
@@ -69,40 +80,52 @@ export function QuizGeneratorPage() {
   useEffect(() => {
     let active = true;
 
-    loadPreferences().then(async (prefsResult) => {
+    Promise.all([loadPreferences(), listProviders()]).then(async ([prefsResult, providersResult]) => {
       if (!active) return;
+
       if (!prefsResult.ok) {
         setLoadError(prefsResult.error);
         setPhase("error");
         return;
       }
+      if (!providersResult.ok) {
+        setLoadError(providersResult.error);
+        setPhase("error");
+        return;
+      }
+
       const prefs = prefsResult.value;
       setDefaults({
         educationLevel: prefs.defaultEducationLevel,
         outputLanguage: prefs.defaultOutputLanguage,
       });
-      if (!prefs.activeProviderId) {
+
+      const route = resolveWorkflowRoute(
+        quizWorkflow.id,
+        prefs,
+        providersResult.value,
+      );
+
+      if (route.primaryStale) {
+        setPhase("stale-config");
+        return;
+      }
+
+      if (!route.primary) {
         setPhase("no-provider");
         return;
       }
-      const provResult = await getProvider(prefs.activeProviderId);
-      if (!active) return;
-      if (!provResult.ok) {
-        setLoadError(provResult.error);
-        setPhase("error");
-        return;
-      }
-      if (!provResult.value) {
-        setPhase("no-provider");
-        return;
-      }
-      const provider = provResult.value;
+
+      const provider = route.primary;
       if (requiresCredential(provider) && provider.credential !== "stored") {
         setActiveProvider(provider);
+        setFallbackProvider(null);
         setPhase("no-credential");
         return;
       }
+
       setActiveProvider(provider);
+      setFallbackProvider(route.fallback);
       setPhase("ready");
     });
 
@@ -132,6 +155,18 @@ export function QuizGeneratorPage() {
     );
   }
 
+  if (phase === "stale-config") {
+    return (
+      <Page title={page.title} description={page.description}>
+        <EmptyState
+          title={page.noProvider}
+          body={page.staleConfig}
+          action={<Button onClick={reload}>{m.states.reload}</Button>}
+        />
+      </Page>
+    );
+  }
+
   if (phase === "no-provider") {
     return (
       <Page title={page.title} description={page.description}>
@@ -151,7 +186,9 @@ export function QuizGeneratorPage() {
   return (
     <Page title={page.title} description={page.description}>
       <QuizWorkflow
+        key={`${activeProvider!.id}-${loadTrigger}`}
         provider={activeProvider!}
+        fallbackProvider={fallbackProvider}
         defaults={defaults}
         labels={labels}
         page={page}
@@ -163,12 +200,14 @@ export function QuizGeneratorPage() {
 
 function QuizWorkflow({
   provider,
+  fallbackProvider,
   defaults,
   labels,
   page,
   onReset,
 }: {
   provider: ProviderConfig;
+  fallbackProvider: ProviderConfig | null;
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
@@ -178,7 +217,13 @@ function QuizWorkflow({
   const [saveError, setSaveError] = useState(false);
   const pendingResourceRef = useRef<ReturnType<typeof createQuizResource> | null>(null);
 
-  const session = useMemo(
+  const [useFallback, setUseFallback] = useState(false);
+
+  // Track whether a run has ever started, so we can distinguish the initial
+  // draft from a draft reached by editing after a failed or fallback run.
+  const hasEverStartedRef = useRef(false);
+
+  const primarySession = useMemo(
     () =>
       createWorkflowSession(
         quizWorkflow,
@@ -188,7 +233,72 @@ function QuizWorkflow({
     [provider.id],
   );
 
-  const state = useSyncExternalStore(session.subscribe, session.getState);
+  const noopSession = useMemo(
+    () =>
+      createWorkflowSession(
+        quizWorkflow,
+        async (_req, signal) => {
+          if (signal.aborted) throw appError("cancelled", "Cancelled.");
+          throw appError("cancelled", "No fallback configured.");
+        },
+        { executionId: "noop" },
+      ),
+    [],
+  );
+
+  const fallbackSession = useMemo(
+    () =>
+      fallbackProvider
+        ? createWorkflowSession(
+            quizWorkflow,
+            createQuizExecutor(fallbackProvider.id),
+            { executionId: crypto.randomUUID() },
+          )
+        : null,
+    [fallbackProvider],
+  );
+
+  const activeFallbackSession = fallbackSession ?? noopSession;
+
+  const primaryState = useSyncExternalStore(
+    primarySession.subscribe,
+    primarySession.getState,
+  );
+  const fallbackState = useSyncExternalStore(
+    activeFallbackSession.subscribe,
+    activeFallbackSession.getState,
+  );
+
+  const state = useFallback && fallbackSession ? fallbackState : primaryState;
+  const session = useFallback && fallbackSession ? activeFallbackSession : primarySession;
+
+  // Reset to primary when the user deliberately goes back to draft (via Edit).
+  // This gives the primary provider another chance rather than permanently
+  // committing to fallback for the rest of the workflow's lifetime.
+  // Guarded by hasEverStartedRef so it does not fire on the initial render.
+  useEffect(() => {
+    if (state.status === "running") {
+      hasEverStartedRef.current = true;
+    }
+    if (state.status === "draft" && hasEverStartedRef.current && useFallback) {
+      setUseFallback(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status]);
+
+  useEffect(() => {
+    if (
+      primaryState.status === "failed" &&
+      !useFallback &&
+      fallbackSession !== null &&
+      shouldTriggerFallback(primaryState.error.code)
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time fallback trigger
+      setUseFallback(true);
+      void fallbackSession.submit(primaryState.input as unknown);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primaryState.status]);
 
   const handleSubmit = useCallback(
     (raw: Record<string, unknown>) => {
@@ -210,7 +320,7 @@ function QuizWorkflow({
         workflowId: quizWorkflow.id,
         workflowVersion: quizWorkflow.version,
         executionId: session.executionId,
-        provider: summarizeProvider(provider),
+        provider: summarizeProvider(useFallback && fallbackProvider ? fallbackProvider : provider),
       },
     });
     pendingResourceRef.current = resource;
@@ -220,7 +330,7 @@ function QuizWorkflow({
     } else {
       pendingResourceRef.current = null;
     }
-  }, [state, session, provider]);
+  }, [state, session, provider, useFallback, fallbackProvider]);
 
   const handleRetrySave = useCallback(async () => {
     const resource = pendingResourceRef.current;
@@ -256,21 +366,32 @@ function QuizWorkflow({
     );
   }
 
+  const fallbackBanner =
+    useFallback && fallbackProvider ? (
+      <p className={styles.fallbackBanner}>
+        {page.fallbackBanner.replace("{{name}}", fallbackProvider.label)}
+      </p>
+    ) : null;
+
   if (state.status === "review") {
     return (
-      <QuizReview
-        quiz={state.output}
-        labels={labels}
-        page={page}
-        onRegenerate={() => session.regenerate()}
-        onAccept={handleAccept}
-      />
+      <>
+        {fallbackBanner}
+        <QuizReview
+          quiz={state.output}
+          labels={labels}
+          page={page}
+          onRegenerate={() => session.regenerate()}
+          onAccept={handleAccept}
+        />
+      </>
     );
   }
 
   if (state.status === "accepted") {
     return (
       <div className={styles.successBanner}>
+        {fallbackBanner}
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
         {saveError && (

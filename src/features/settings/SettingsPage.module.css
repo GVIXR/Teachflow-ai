@@ -73,3 +73,35 @@
   font-size: var(--text-sm);
   color: var(--color-danger);
 }
+
+.sectionDescription {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.routeBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
+}
+
+.routeTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+}
+
+.staleWarning {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+  padding: var(--space-1) var(--space-2);
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+  border-radius: var(--radius-sm);
+}

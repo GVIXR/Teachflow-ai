@@ -238,6 +238,10 @@ export const en = {
       unsupportedProtocol:
         "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
       retrySave: "Retry Save",
+      staleConfig:
+        "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",
+      fallbackBanner: "Using fallback: {{name}}",
+      fallbackSuccess: "Generated with fallback provider",
       retryHint: "Try again or choose a different provider.",
       answerTrue: "True",
       answerFalse: "False",
@@ -281,6 +285,24 @@ export const en = {
       sections: {
         defaults: "Workflow Defaults",
         interface: "Interface",
+      },
+      workflowRouting: {
+        title: "Workflow Routing",
+        description:
+          "Configure which AI provider handles each tool. Falls back to your global active provider when no override is set.",
+        workflowLabel: "Quiz Generator",
+        primaryLabel: "Primary provider",
+        fallbackLabel: "Fallback provider",
+        primaryHint:
+          "Override the global active provider for this workflow. Leave as default to use the global setting.",
+        fallbackHint:
+          "Automatically retried if the primary provider fails due to availability or server errors. Must differ from primary.",
+        globalDefault: "Global default",
+        noFallback: "No fallback",
+        staleWarning:
+          "This provider no longer exists. Clear the selection to fix.",
+        samePrimaryFallbackWarning:
+          "Fallback cannot be the same as primary. It will be ignored.",
       },
       fields: {
         defaultOutputLanguage: {

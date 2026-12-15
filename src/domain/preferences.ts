@@ -5,6 +5,8 @@ import {
   type EducationLevel,
   type OutputLanguage,
 } from "./education";
+import type { WorkflowId } from "./workflow/definition";
+import type { WorkflowRoute } from "./routing";
 
 /** Languages the interface itself is available in. */
 export const uiLocales = ["en"] as const;
@@ -24,6 +26,11 @@ export interface UserPreferences {
   activeProviderId: string | null;
   /** User's preferred color theme. "system" follows OS preference. */
   uiTheme: ThemeMode;
+  /**
+   * Per-workflow provider routing overrides.
+   * Missing entries mean "use global activeProviderId".
+   */
+  workflowRouting: Partial<Record<WorkflowId, WorkflowRoute>>;
 }
 
 export const defaultPreferences: Readonly<UserPreferences> = {
@@ -32,6 +39,7 @@ export const defaultPreferences: Readonly<UserPreferences> = {
   defaultEducationLevel: null,
   activeProviderId: null,
   uiTheme: "system",
+  workflowRouting: {},
 };
 
 function pick<T extends string>(
@@ -42,6 +50,36 @@ function pick<T extends string>(
   return typeof raw === "string" && options.includes(raw as T)
     ? (raw as T)
     : fallback;
+}
+
+function parseWorkflowRoute(raw: unknown): WorkflowRoute {
+  if (!isRecord(raw)) return { providerId: null, fallbackProviderId: null };
+  return {
+    providerId:
+      typeof raw.providerId === "string" && raw.providerId.trim()
+        ? raw.providerId
+        : null,
+    fallbackProviderId:
+      typeof raw.fallbackProviderId === "string" &&
+      raw.fallbackProviderId.trim()
+        ? raw.fallbackProviderId
+        : null,
+  };
+}
+
+const knownWorkflowIds: readonly WorkflowId[] = ["quiz-generator"];
+
+function parseWorkflowRouting(
+  raw: unknown,
+): Partial<Record<WorkflowId, WorkflowRoute>> {
+  if (!isRecord(raw)) return {};
+  const result: Partial<Record<WorkflowId, WorkflowRoute>> = {};
+  for (const id of knownWorkflowIds) {
+    if (id in raw) {
+      result[id] = parseWorkflowRoute(raw[id]);
+    }
+  }
+  return result;
 }
 
 /**
@@ -68,5 +106,6 @@ export function parsePreferences(raw: unknown): UserPreferences {
     activeProviderId:
       typeof provider === "string" && provider.trim() !== "" ? provider : null,
     uiTheme: pick(data.uiTheme, themeModes, "system"),
+    workflowRouting: parseWorkflowRouting(data.workflowRouting),
   };
 }

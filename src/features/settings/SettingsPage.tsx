@@ -13,6 +13,13 @@ import {
 import { uiLocales, type UserPreferences } from "../../domain/preferences";
 import type { AppError } from "../../domain/core/errors";
 import { loadPreferences, savePreferences } from "../../lib/storage";
+import { listProviders } from "../../lib/providers";
+import type { ProviderConfig } from "../../domain/providers";
+import {
+  resolveWorkflowRoute,
+  type WorkflowRoute,
+} from "../../domain/routing";
+import type { WorkflowId } from "../../domain/workflow/definition";
 import styles from "./SettingsPage.module.css";
 
 type Phase =
@@ -26,21 +33,26 @@ export function SettingsPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [error, setError] = useState<AppError | null>(null);
+  const [providers, setProviders] = useState<ProviderConfig[]>([]);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
 
   useEffect(() => {
     let active = true;
-    loadPreferences().then((result) => {
+    Promise.all([loadPreferences(), listProviders()]).then(([prefsResult, providersResult]) => {
       if (!active) return;
-      if (result.ok) {
-        setPrefs(result.value);
-        setPhase("ready");
+      if (prefsResult.ok) {
+        setPrefs(prefsResult.value);
       } else {
-        setError(result.error);
+        setError(prefsResult.error);
         setPhase("load-error");
+        return;
       }
+      if (providersResult.ok) {
+        setProviders(providersResult.value);
+      }
+      setPhase("ready");
     });
     return () => {
       active = false;
@@ -51,12 +63,16 @@ export function SettingsPage() {
   const retry = async () => {
     setPhase("loading");
     setError(null);
-    const result = await loadPreferences();
-    if (result.ok) {
-      setPrefs(result.value);
+    const [prefsResult, providersResult] = await Promise.all([
+      loadPreferences(),
+      listProviders(),
+    ]);
+    if (prefsResult.ok) {
+      setPrefs(prefsResult.value);
+      if (providersResult.ok) setProviders(providersResult.value);
       setPhase("ready");
     } else {
-      setError(result.error);
+      setError(prefsResult.error);
       setPhase("load-error");
     }
   };
@@ -108,6 +124,27 @@ export function SettingsPage() {
   }
 
   const p = prefs!;
+
+  const updateRoute = (
+    workflowId: WorkflowId,
+    patch: Partial<WorkflowRoute>,
+  ) => {
+    setPrefs((prev) => {
+      if (!prev) return prev;
+      const existing = prev.workflowRouting[workflowId] ?? {
+        providerId: null,
+        fallbackProviderId: null,
+      };
+      return {
+        ...prev,
+        workflowRouting: {
+          ...prev.workflowRouting,
+          [workflowId]: { ...existing, ...patch },
+        },
+      };
+    });
+    setPhase((ph) => (ph === "saved" || ph === "save-error" ? "ready" : ph));
+  };
 
   return (
     <Page title={page.title} description={page.description}>
@@ -205,6 +242,113 @@ export function SettingsPage() {
             </select>
             <p className={styles.hint}>{page.fields.uiLocale.description}</p>
           </div>
+        </fieldset>
+
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>
+            {page.workflowRouting.title}
+          </legend>
+          <p className={styles.sectionDescription}>
+            {page.workflowRouting.description}
+          </p>
+
+          {(() => {
+            const workflowId: WorkflowId = "quiz-generator";
+            const route = p.workflowRouting[workflowId] ?? {
+              providerId: null,
+              fallbackProviderId: null,
+            };
+            const resolved = resolveWorkflowRoute(workflowId, p, providers);
+
+            return (
+              <div className={styles.routeBlock}>
+                <h3 className={styles.routeTitle}>
+                  {page.workflowRouting.workflowLabel}
+                </h3>
+
+                <div className={styles.field}>
+                  <label
+                    htmlFor="routing-quiz-primary"
+                    className={styles.label}
+                  >
+                    {page.workflowRouting.primaryLabel}
+                  </label>
+                  {resolved.primaryStale && (
+                    <p className={styles.staleWarning}>
+                      {page.workflowRouting.staleWarning}
+                    </p>
+                  )}
+                  <select
+                    id="routing-quiz-primary"
+                    className={styles.select}
+                    value={route.providerId ?? ""}
+                    onChange={(e) =>
+                      updateRoute(workflowId, {
+                        providerId: e.target.value || null,
+                      })
+                    }
+                  >
+                    <option value="">
+                      {page.workflowRouting.globalDefault}
+                      {p.activeProviderId
+                        ? ` (${providers.find((pv) => pv.id === p.activeProviderId)?.label ?? p.activeProviderId})`
+                        : ""}
+                    </option>
+                    {providers.map((pv) => (
+                      <option key={pv.id} value={pv.id}>
+                        {pv.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className={styles.hint}>
+                    {page.workflowRouting.primaryHint}
+                  </p>
+                </div>
+
+                <div className={styles.field}>
+                  <label
+                    htmlFor="routing-quiz-fallback"
+                    className={styles.label}
+                  >
+                    {page.workflowRouting.fallbackLabel}
+                  </label>
+                  {resolved.fallbackStale && (
+                    <p className={styles.staleWarning}>
+                      {page.workflowRouting.staleWarning}
+                    </p>
+                  )}
+                  {route.fallbackProviderId &&
+                    route.fallbackProviderId === (route.providerId ?? p.activeProviderId) && (
+                      <p className={styles.staleWarning}>
+                        {page.workflowRouting.samePrimaryFallbackWarning}
+                      </p>
+                    )}
+                  <select
+                    id="routing-quiz-fallback"
+                    className={styles.select}
+                    value={route.fallbackProviderId ?? ""}
+                    onChange={(e) =>
+                      updateRoute(workflowId, {
+                        fallbackProviderId: e.target.value || null,
+                      })
+                    }
+                  >
+                    <option value="">{page.workflowRouting.noFallback}</option>
+                    {providers
+                      .filter((pv) => pv.id !== (route.providerId ?? p.activeProviderId))
+                      .map((pv) => (
+                        <option key={pv.id} value={pv.id}>
+                          {pv.label}
+                        </option>
+                      ))}
+                  </select>
+                  <p className={styles.hint}>
+                    {page.workflowRouting.fallbackHint}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
         </fieldset>
 
         <div className={styles.actions}>

@@ -36,6 +36,23 @@ fn map_keyring_error(e: keyring::Error) -> CommandError {
     }
 }
 
+/// Retrieves the cloud provider API key from the OS keyring.
+/// Returns `CredentialFailed` if no key is stored or keyring access fails.
+fn require_cloud_credential(
+    provider: &db::providers::ProviderRecord,
+    provider_id: &str,
+) -> Result<String, CommandError> {
+    if provider.credential != "stored" {
+        return Err(CommandError::new(
+            ErrorCode::CredentialFailed,
+            "No API key stored for this provider. Add one in AI Provider settings.",
+        ));
+    }
+    KeyringEntry::new(KEYRING_SERVICE, provider_id)
+        .and_then(|e| e.get_password())
+        .map_err(map_keyring_error)
+}
+
 async fn blocking<T: Send + 'static>(
     db: &State<'_, Database>,
     work: impl FnOnce(&Database) -> Result<T, CommandError> + Send + 'static,
@@ -254,31 +271,6 @@ pub async fn execute_ai_request(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
-    let supported = matches!(provider.protocol.as_str(), "openai" | "openai-compatible");
-    if !supported {
-        return Err(CommandError::new(
-            ErrorCode::UnsupportedProtocol,
-            "Only OpenAI-compatible providers are supported in this version.",
-        ));
-    }
-
-    let credential: Option<String> = if provider.kind == "cloud" {
-        if provider.credential != "stored" {
-            return Err(CommandError::new(
-                ErrorCode::CredentialFailed,
-                "No API key stored for this provider. \
-                 Add one in AI Provider settings.",
-            ));
-        }
-        Some(
-            KeyringEntry::new(KEYRING_SERVICE, &provider_id)
-                .and_then(|e| e.get_password())
-                .map_err(map_keyring_error)?,
-        )
-    } else {
-        None
-    };
-
     if messages.is_empty() {
         return Err(CommandError::new(
             ErrorCode::ValidationFailed,
@@ -286,7 +278,26 @@ pub async fn execute_ai_request(
         ));
     }
 
-    ai::openai::execute_completion(&provider, credential.as_deref(), &messages).await
+    // Credential lookup is scoped per-protocol so local providers (ollama)
+    // never trigger keyring access, even if incorrectly stored with kind="cloud".
+    match provider.protocol.as_str() {
+        "openai" | "openai-compatible" => {
+            let credential = require_cloud_credential(&provider, &provider_id)?;
+            ai::openai::execute_completion(&provider, Some(&credential), &messages).await
+        }
+        "anthropic" => {
+            let credential = require_cloud_credential(&provider, &provider_id)?;
+            ai::anthropic::execute_completion(&provider, Some(&credential), &messages).await
+        }
+        "ollama" => {
+            // Local provider — no credential.
+            ai::ollama::execute_completion(&provider, None, &messages).await
+        }
+        _ => Err(CommandError::new(
+            ErrorCode::UnsupportedProtocol,
+            "Protocol not supported. Use openai, openai-compatible, anthropic, or ollama.",
+        )),
+    }
 }
 
 #[tauri::command]
@@ -301,23 +312,35 @@ pub async fn test_provider_connection(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
-    let supported = matches!(provider.protocol.as_str(), "openai" | "openai-compatible");
-    if !supported {
-        return Ok(ConnectionTestResult {
+    let result = match provider.protocol.as_str() {
+        "openai" | "openai-compatible" => {
+            let credential: Option<String> =
+                if provider.kind == "cloud" && provider.credential == "stored" {
+                    KeyringEntry::new(KEYRING_SERVICE, &provider_id)
+                        .and_then(|e| e.get_password())
+                        .ok()
+                } else {
+                    None
+                };
+            ai::openai::test_connection(&provider, credential.as_deref()).await
+        }
+        "anthropic" => {
+            let credential: Option<String> =
+                if provider.kind == "cloud" && provider.credential == "stored" {
+                    KeyringEntry::new(KEYRING_SERVICE, &provider_id)
+                        .and_then(|e| e.get_password())
+                        .ok()
+                } else {
+                    None
+                };
+            ai::anthropic::test_connection(&provider, credential.as_deref()).await
+        }
+        "ollama" => ai::ollama::test_connection(&provider, None).await,
+        _ => ConnectionTestResult {
             ok: false,
-            message: "Protocol not yet supported. Use OpenAI Compatible instead.".to_string(),
+            message: "Protocol not supported.".to_string(),
             latency_ms: 0,
-        });
-    }
-
-    let credential: Option<String> = if provider.kind == "cloud" && provider.credential == "stored"
-    {
-        KeyringEntry::new(KEYRING_SERVICE, &provider_id)
-            .and_then(|e| e.get_password())
-            .ok()
-    } else {
-        None
+        },
     };
-
-    Ok(ai::openai::test_connection(&provider, credential.as_deref()).await)
+    Ok(result)
 }

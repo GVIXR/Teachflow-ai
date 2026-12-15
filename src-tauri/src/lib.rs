@@ -1,6 +1,7 @@
 mod ai;
 mod commands;
 pub mod db;
+mod device;
 pub mod error;
 
 use tauri::Manager;
@@ -34,6 +35,8 @@ pub fn run() {
             commands::execute_ai_request,
             commands::test_provider_connection,
             commands::list_ollama_models,
+            commands::get_device_info,
+            commands::get_local_software,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

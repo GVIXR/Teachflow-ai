@@ -403,3 +403,21 @@ pub async fn list_ollama_models(
         .map(|e| crate::ai::types::OllamaModelInfo { name: e.name })
         .collect())
 }
+
+#[tauri::command]
+pub async fn get_device_info() -> Result<
+    (
+        crate::device::info::HardwareInfo,
+        Vec<crate::device::gpu::GpuInfo>,
+    ),
+    (),
+> {
+    let hardware = crate::device::info::collect();
+    let gpus = crate::device::gpu::collect().await;
+    Ok((hardware, gpus))
+}
+
+#[tauri::command]
+pub async fn get_local_software() -> Result<crate::device::software::LocalSoftware, ()> {
+    Ok(crate::device::software::detect().await)
+}

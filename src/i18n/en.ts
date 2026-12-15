@@ -262,10 +262,73 @@ export const en = {
     },
     device: {
       title: "This Device",
-      description: "What this computer can run locally.",
-      emptyTitle: "Device check not available yet",
-      emptyBody:
-        "This page will show whether local models are practical on this computer.",
+      description: "Hardware specs and local AI capability for this computer.",
+      refreshButton: "Refresh",
+      refreshing: "Refreshing…",
+      loadError: "Could not read device information.",
+      retry: "Try Again",
+      sections: {
+        hardware: "Hardware",
+        capability: "Local AI Capability",
+        localSoftware: "Local AI Software",
+        modelRecommendations: "Model Recommendations",
+      },
+      hardware: {
+        cpu: "CPU",
+        cores: "cores",
+        threads: "threads",
+        ram: "RAM",
+        available: "available",
+        swap: "Swap",
+        gpu: "GPU",
+        vram: "VRAM",
+        computeCapability: "Compute Capability",
+        gpuAcceleration: "LLM Acceleration",
+        accelerationYes: "Estimated available (SM ≥ 5.0)",
+        accelerationNo: "Not available",
+        accelerationUnknown: "Unknown",
+        storage: "Storage",
+        free: "free",
+        os: "Operating System",
+        kernel: "Kernel",
+        arch: "Architecture",
+        unknown: "—",
+        detectedVia: "Detected via",
+      },
+      capability: {
+        tier0: "Not Supported for Local AI",
+        tier1: "Limited",
+        tier2: "Capable",
+        tier3: "Strong",
+        tier4: "Powerhouse",
+        estimateNote:
+          "This is an estimate based on hardware specs. Actual performance depends on model quantization, Ollama version, and system conditions at runtime.",
+        factors: "Factors considered:",
+      },
+      software: {
+        ollama: "Ollama",
+        lmStudio: "LM Studio",
+        running: "Running",
+        notFound: "Not found",
+        timeout: "Not responding (timeout)",
+        error: "Error",
+        installHint:
+          "Ollama is not running. Install from ollama.com and run: ollama pull llama3.2",
+      },
+      models: {
+        comfortable: "Comfortable",
+        possible: "Possible (tight)",
+        notRecommended: "Not Recommended",
+        comfortableHint:
+          "Should run with 25% RAM headroom. Low risk of swapping.",
+        possibleHint:
+          "Fits in available RAM but no headroom. May swap under load.",
+        notRecommendedHint:
+          "Does not fit in currently available RAM or requires more CPU threads.",
+        pullCommand: "ollama pull",
+        estimateDisclaimer:
+          "Sizes estimated for Q4_K_M quantization at 4096-token context. Actual usage varies.",
+      },
     },
     settings: {
       title: "Settings",

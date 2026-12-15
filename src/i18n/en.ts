@@ -255,6 +255,12 @@ export const en = {
       save: "Save",
       saving: "Saving…",
       retry: "Retry",
+      themeLabel: "Theme",
+      themeMode: {
+        light: "Light",
+        dark: "Dark",
+        system: "System",
+      },
       sections: {
         defaults: "Workflow Defaults",
         interface: "Interface",

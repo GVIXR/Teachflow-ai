@@ -1,5 +1,6 @@
 import { navGroups, type RouteId } from "./routes";
 import { useMessages } from "../i18n";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
 import styles from "./Sidebar.module.css";
 
 export function Sidebar({
@@ -39,6 +40,9 @@ export function Sidebar({
           </ul>
         </section>
       ))}
+      <div className={styles.footer}>
+        <ThemeToggle />
+      </div>
     </nav>
   );
 }

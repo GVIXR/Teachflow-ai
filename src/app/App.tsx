@@ -7,6 +7,7 @@ import { ToolsPage } from "../features/marketplace/ToolsPage";
 import { ResourcesPage } from "../features/resources/ResourcesPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { QuizGeneratorPage } from "../features/workflows/QuizGeneratorPage";
+import { ThemeProvider } from "../components/theme/ThemeProvider";
 import { I18nProvider } from "../i18n";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { defaultRoute, type RouteId } from "./routes";
@@ -27,6 +28,7 @@ export function App() {
   const CurrentPage = pages[route];
 
   return (
+    <ThemeProvider>
     <I18nProvider>
       <AppShell sidebar={<Sidebar current={route} onNavigate={setRoute} />}>
         <ErrorBoundary key={route}>
@@ -34,5 +36,6 @@ export function App() {
         </ErrorBoundary>
       </AppShell>
     </I18nProvider>
+    </ThemeProvider>
   );
 }

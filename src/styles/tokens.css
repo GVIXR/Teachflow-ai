@@ -1,31 +1,50 @@
 /*
- * Design tokens. Light theme = exercise-book paper; dark theme = chalkboard.
+ * Design tokens — TeachFlow AI Design System
+ *
+ * Theme strategy:
+ *   system (default) — follows OS via prefers-color-scheme
+ *   light  — data-theme="light" on <html> (overrides OS)
+ *   dark   — data-theme="dark"  on <html> (overrides OS)
+ *
  * Components use only these custom properties, never raw colors.
  */
+
+/* ── Light theme (default) ─────────────────────────────────── */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Color */
-  --color-paper: #f7f9fb;
+  /* Surfaces */
+  --color-paper: #f8fafc;
   --color-surface: #ffffff;
-  --color-sidebar: #eef2f7;
-  --color-ink: #1b2a41;
-  --color-ink-muted: #52627a;
-  --color-rule: #c9d6e8;
-  --color-rule-strong: #7b8fad;
-  --color-pen: #2350a0;
-  --color-pen-hover: #1a3f80;
-  --color-pen-contrast: #ffffff;
-  --color-pen-soft: #e2eaf7;
-  --color-margin: #c8402f;
-  --color-danger: #b3261e;
-  --color-success: #2a7a3b;
-  --color-focus: #2350a0;
+  --color-sidebar: #f1f5f9;
 
-  /* Type */
+  /* Text */
+  --color-ink: #0f172a;
+  --color-ink-muted: #64748b;
+
+  /* Borders */
+  --color-rule: #e2e8f0;
+  --color-rule-strong: #94a3b8;
+
+  /* Accent — indigo */
+  --color-pen: #4f46e5;
+  --color-pen-hover: #4338ca;
+  --color-pen-contrast: #ffffff;
+  --color-pen-soft: #eef2ff;
+
+  /* Semantic */
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-info: #0284c7;
+  --color-margin: #dc2626;
+  --color-focus: #4f46e5;
+
+  /* Typography */
   --font-ui:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu,
     Cantarell, "Helvetica Neue", Arial, sans-serif;
+  --text-xs: 0.6875rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
   --text-lg: 1.125rem;
@@ -36,7 +55,7 @@
   --weight-medium: 550;
   --weight-bold: 680;
 
-  /* Space (4px base) */
+  /* Space (4 px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -51,25 +70,97 @@
   --sidebar-width: 15rem;
   --content-max: 68rem;
   --measure: 68ch;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.06);
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+
+  /* Focus ring */
   --focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus);
 }
 
+/* ── Dark: system preference (no explicit override) ─────────── */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #1e2a27;
-    --color-surface: #24322e;
-    --color-sidebar: #19231f;
-    --color-ink: #eef1ec;
-    --color-ink-muted: #a9b5ae;
-    --color-rule: #3a4b45;
-    --color-rule-strong: #6f8479;
-    --color-pen: #9cc0ff;
-    --color-pen-hover: #bcd4ff;
-    --color-pen-contrast: #10203a;
-    --color-pen-soft: #2b3d4f;
-    --color-margin: #e07a6c;
-    --color-danger: #ff9b91;
-    --color-success: #7bbf8a;
-    --color-focus: #9cc0ff;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-paper: #0f172a;
+    --color-surface: #1e293b;
+    --color-sidebar: #020617;
+
+    --color-ink: #f1f5f9;
+    --color-ink-muted: #94a3b8;
+
+    --color-rule: #334155;
+    --color-rule-strong: #475569;
+
+    --color-pen: #818cf8;
+    --color-pen-hover: #a5b4fc;
+    --color-pen-contrast: #1e1b4b;
+    --color-pen-soft: #1e1b4b;
+
+    --color-danger: #f87171;
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-info: #38bdf8;
+    --color-margin: #f87171;
+    --color-focus: #818cf8;
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.20);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40), 0 2px 4px rgba(0, 0, 0, 0.25);
+
+    --focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus);
+  }
+}
+
+/* ── Dark: explicit user choice ─────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-paper: #0f172a;
+  --color-surface: #1e293b;
+  --color-sidebar: #020617;
+
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #94a3b8;
+
+  --color-rule: #334155;
+  --color-rule-strong: #475569;
+
+  --color-pen: #818cf8;
+  --color-pen-hover: #a5b4fc;
+  --color-pen-contrast: #1e1b4b;
+  --color-pen-soft: #1e1b4b;
+
+  --color-danger: #f87171;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-info: #38bdf8;
+  --color-margin: #f87171;
+  --color-focus: #818cf8;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.20);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40), 0 2px 4px rgba(0, 0, 0, 0.25);
+
+  --focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus);
+}
+
+/* ── Light: explicit user choice ────────────────────────────── */
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* Light values are already the :root defaults — no overrides needed. */
+}
+
+/* ── Reduced motion ─────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

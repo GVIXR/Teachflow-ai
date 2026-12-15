@@ -29,6 +29,7 @@ describe("parsePreferences", () => {
       defaultOutputLanguage: "id",
       defaultEducationLevel: "primary",
       activeProviderId: null,
+      uiTheme: "system",
     });
   });
 });

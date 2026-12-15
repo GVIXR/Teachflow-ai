@@ -55,3 +55,9 @@
   color: var(--color-pen);
   font-weight: var(--weight-medium);
 }
+
+.footer {
+  margin-top: auto;
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--color-rule);
+}

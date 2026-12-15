@@ -10,6 +10,10 @@ import {
 export const uiLocales = ["en"] as const;
 export type UiLocale = (typeof uiLocales)[number];
 
+/** UI color theme preference. "system" follows the OS setting. */
+export const themeModes = ["light", "dark", "system"] as const;
+export type ThemeMode = (typeof themeModes)[number];
+
 export interface UserPreferences {
   uiLocale: UiLocale;
   /** Pre-filled output language for new workflows. */
@@ -18,6 +22,8 @@ export interface UserPreferences {
   defaultEducationLevel: EducationLevel | null;
   /** Provider used for new workflow runs; null until the teacher picks one. */
   activeProviderId: string | null;
+  /** User's preferred color theme. "system" follows OS preference. */
+  uiTheme: ThemeMode;
 }
 
 export const defaultPreferences: Readonly<UserPreferences> = {
@@ -25,6 +31,7 @@ export const defaultPreferences: Readonly<UserPreferences> = {
   defaultOutputLanguage: "en",
   defaultEducationLevel: null,
   activeProviderId: null,
+  uiTheme: "system",
 };
 
 function pick<T extends string>(
@@ -60,5 +67,6 @@ export function parsePreferences(raw: unknown): UserPreferences {
         : null,
     activeProviderId:
       typeof provider === "string" && provider.trim() !== "" ? provider : null,
+    uiTheme: pick(data.uiTheme, themeModes, "system"),
   };
 }

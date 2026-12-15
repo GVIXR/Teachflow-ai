@@ -13,7 +13,7 @@ export const navGroups: ReadonlyArray<{
   id: NavGroupId;
   routes: readonly RouteId[];
 }> = [
-  { id: "workspace", routes: ["dashboard", "tools", "resources"] },
+  { id: "workspace", routes: ["dashboard", "tools", "quizGenerator", "resources"] },
   { id: "setup", routes: ["aiProviders", "device", "settings"] },
 ];
 

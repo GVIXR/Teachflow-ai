@@ -6,6 +6,7 @@ import { DevicePage } from "../features/device-intelligence/DevicePage";
 import { ToolsPage } from "../features/marketplace/ToolsPage";
 import { ResourcesPage } from "../features/resources/ResourcesPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { QuizGeneratorPage } from "../features/workflows/QuizGeneratorPage";
 import { I18nProvider } from "../i18n";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { defaultRoute, type RouteId } from "./routes";
@@ -18,6 +19,7 @@ const pages: Record<RouteId, ComponentType> = {
   aiProviders: AiProvidersPage,
   device: DevicePage,
   settings: SettingsPage,
+  quizGenerator: QuizGeneratorPage,
 };
 
 export function App() {

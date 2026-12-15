@@ -7,6 +7,8 @@
 //! runtime worker is never stuck waiting on SQLite or the lock, and the main
 //! (UI) thread is never involved.
 
+use crate::ai;
+use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
 use crate::db::{
     self, Database,
     providers::{ProviderInput, ProviderRecord},
@@ -237,4 +239,76 @@ pub async fn delete_provider_credential(
     .await?;
 
     Ok(())
+}
+
+#[tauri::command]
+pub async fn execute_ai_request(
+    db: State<'_, Database>,
+    provider_id: String,
+    messages: Vec<Message>,
+) -> Result<AiResponse, CommandError> {
+    let provider = blocking(&db, {
+        let id = provider_id.clone();
+        move |db| db::providers::get(db, &id)
+    })
+    .await?
+    .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
+
+    let supported = matches!(provider.protocol.as_str(), "openai" | "openai-compatible");
+    if !supported {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "Only OpenAI-compatible providers are supported in this version.",
+        ));
+    }
+
+    let credential: Option<String> = if provider.kind == "cloud" {
+        if provider.credential != "stored" {
+            return Err(CommandError::new(
+                ErrorCode::CredentialFailed,
+                "No API key stored for this provider. \
+                 Add one in AI Provider settings.",
+            ));
+        }
+        Some(
+            KeyringEntry::new(KEYRING_SERVICE, &provider_id)
+                .and_then(|e| e.get_password())
+                .map_err(map_keyring_error)?,
+        )
+    } else {
+        None
+    };
+
+    if messages.is_empty() {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "Messages must not be empty.",
+        ));
+    }
+
+    ai::openai::execute_completion(&provider, credential.as_deref(), &messages).await
+}
+
+#[tauri::command]
+pub async fn test_provider_connection(
+    db: State<'_, Database>,
+    provider_id: String,
+) -> Result<ConnectionTestResult, CommandError> {
+    let provider = blocking(&db, {
+        let id = provider_id.clone();
+        move |db| db::providers::get(db, &id)
+    })
+    .await?
+    .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
+
+    let credential: Option<String> = if provider.kind == "cloud" && provider.credential == "stored"
+    {
+        KeyringEntry::new(KEYRING_SERVICE, &provider_id)
+            .and_then(|e| e.get_password())
+            .ok()
+    } else {
+        None
+    };
+
+    Ok(ai::openai::test_connection(&provider, credential.as_deref()).await)
 }

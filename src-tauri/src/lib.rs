@@ -1,3 +1,4 @@
+mod ai;
 mod commands;
 pub mod db;
 pub mod error;
@@ -30,6 +31,8 @@ pub fn run() {
             commands::delete_provider_config,
             commands::set_provider_credential,
             commands::delete_provider_credential,
+            commands::execute_ai_request,
+            commands::test_provider_connection,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

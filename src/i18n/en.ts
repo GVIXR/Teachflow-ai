@@ -221,6 +221,9 @@ export const en = {
       invalidOutput:
         "The AI returned an unexpected response format. Try regenerating.",
       saveError: "Could not save the quiz.",
+      unsupportedProtocol:
+        "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
+      retrySave: "Retry Save",
       retryHint: "Try again or choose a different provider.",
       answerTrue: "True",
       answerFalse: "False",

@@ -16,6 +16,7 @@ export type ErrorCode =
   | "ipc_failed"
   | "credential_unavailable"
   | "credential_failed"
+  | "unsupported_protocol"
   | "unexpected";
 
 export interface AppError {
@@ -37,6 +38,7 @@ const errorCodes: readonly ErrorCode[] = [
   "ipc_failed",
   "credential_unavailable",
   "credential_failed",
+  "unsupported_protocol",
   "unexpected",
 ];
 

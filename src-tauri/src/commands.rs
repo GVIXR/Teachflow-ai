@@ -257,7 +257,7 @@ pub async fn execute_ai_request(
     let supported = matches!(provider.protocol.as_str(), "openai" | "openai-compatible");
     if !supported {
         return Err(CommandError::new(
-            ErrorCode::ValidationFailed,
+            ErrorCode::UnsupportedProtocol,
             "Only OpenAI-compatible providers are supported in this version.",
         ));
     }
@@ -300,6 +300,15 @@ pub async fn test_provider_connection(
     })
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
+
+    let supported = matches!(provider.protocol.as_str(), "openai" | "openai-compatible");
+    if !supported {
+        return Ok(ConnectionTestResult {
+            ok: false,
+            message: "Protocol not yet supported. Use OpenAI Compatible instead.".to_string(),
+            latency_ms: 0,
+        });
+    }
 
     let credential: Option<String> = if provider.kind == "cloud" && provider.credential == "stored"
     {

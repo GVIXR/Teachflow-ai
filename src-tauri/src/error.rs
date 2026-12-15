@@ -21,6 +21,7 @@ pub enum ErrorCode {
     CredentialUnavailable,
     CredentialFailed,
     Unexpected,
+    UnsupportedProtocol,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -75,6 +76,7 @@ mod tests {
             (ErrorCode::CredentialUnavailable, "credential_unavailable"),
             (ErrorCode::CredentialFailed, "credential_failed"),
             (ErrorCode::Unexpected, "unexpected"),
+            (ErrorCode::UnsupportedProtocol, "unsupported_protocol"),
         ];
         for (code, expected) in codes {
             assert_eq!(serde_json::to_value(code).unwrap(), expected);

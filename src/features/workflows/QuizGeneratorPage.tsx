@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -175,6 +176,7 @@ function QuizWorkflow({
 }) {
   const m = useMessages();
   const [saveError, setSaveError] = useState(false);
+  const pendingResourceRef = useRef<ReturnType<typeof createQuizResource> | null>(null);
 
   const session = useMemo(
     () =>
@@ -211,11 +213,26 @@ function QuizWorkflow({
         provider: summarizeProvider(provider),
       },
     });
+    pendingResourceRef.current = resource;
     const saved = await saveResource(resource);
     if (!saved.ok) {
       setSaveError(true);
+    } else {
+      pendingResourceRef.current = null;
     }
   }, [state, session, provider]);
+
+  const handleRetrySave = useCallback(async () => {
+    const resource = pendingResourceRef.current;
+    if (!resource) return;
+    setSaveError(false);
+    const saved = await saveResource(resource);
+    if (!saved.ok) {
+      setSaveError(true);
+    } else {
+      pendingResourceRef.current = null;
+    }
+  }, []);
 
   if (state.status === "draft") {
     return (
@@ -257,7 +274,10 @@ function QuizWorkflow({
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
         {saveError && (
-          <p className={styles.errorMessage}>{page.saveError}</p>
+          <>
+            <p className={styles.errorMessage}>{page.saveError}</p>
+            <Button onClick={handleRetrySave}>{page.retrySave}</Button>
+          </>
         )}
         <div className={styles.successActions}>
           <Button onClick={onReset}>{page.generateAnother}</Button>
@@ -270,7 +290,9 @@ function QuizWorkflow({
     const errorMsg =
       state.error.code === "invalid_output"
         ? page.invalidOutput
-        : page.providerError;
+        : state.error.code === "unsupported_protocol"
+          ? page.unsupportedProtocol
+          : page.providerError;
     return (
       <>
         <ErrorState

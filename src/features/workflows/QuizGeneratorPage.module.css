@@ -141,66 +141,6 @@
   gap: var(--space-4);
 }
 
-.questionItem {
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-}
-
-.questionHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.typeBadge {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-}
-
-.questionPrompt {
-  font-weight: var(--weight-medium);
-  margin-bottom: var(--space-2);
-}
-
-.optionList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.optionItem {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  border-radius: var(--radius-sm);
-}
-
-.optionCorrect {
-  composes: optionItem;
-  background: var(--color-pen-soft);
-  font-weight: var(--weight-medium);
-}
-
-.answerRow {
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-  margin-top: var(--space-1);
-}
-
-.answerLabel {
-  font-weight: var(--weight-medium);
-  color: var(--color-ink);
-}
-
 .successBanner {
   max-width: var(--measure);
   padding: var(--space-5);

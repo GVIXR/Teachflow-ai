@@ -12,6 +12,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
 import { useMessages } from "../../i18n";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { FieldError } from "../../domain/core/validation";
@@ -33,7 +34,7 @@ import {
   type Difficulty,
   type QuestionType,
 } from "../../domain/quiz/input";
-import type { Quiz, QuizQuestion } from "../../domain/quiz/output";
+import type { Quiz } from "../../domain/quiz/output";
 import { quizWorkflow } from "../../domain/quiz/definition";
 import { createQuizExecutor } from "./quizExecutor";
 import { createWorkflowSession } from "../../domain/workflow/session";
@@ -402,7 +403,6 @@ function QuizWorkflow({
         {fallbackBanner}
         <QuizReview
           quiz={state.output}
-          labels={labels}
           page={page}
           saving={saving}
           saveError={saveError}
@@ -770,7 +770,6 @@ function QuizForm({
 
 function QuizReview({
   quiz,
-  labels,
   page,
   saving,
   saveError,
@@ -778,7 +777,6 @@ function QuizReview({
   onAccept,
 }: {
   quiz: Quiz;
-  labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   saving: boolean;
   saveError: boolean;
@@ -794,13 +792,11 @@ function QuizReview({
       <p className={styles.quizTitle}>{quiz.title}</p>
       <div className={styles.questionList}>
         {quiz.questions.map((q, i) => (
-          <QuestionCard
+          <QuizQuestionCard
             key={i}
             index={i}
             total={quiz.questions.length}
             question={q}
-            labels={labels}
-            page={page}
           />
         ))}
       </div>
@@ -822,72 +818,5 @@ function QuizReview({
         </Button>
       </div>
     </>
-  );
-}
-
-function QuestionCard({
-  index,
-  total,
-  question,
-  labels,
-  page,
-}: {
-  index: number;
-  total: number;
-  question: QuizQuestion;
-  labels: ReturnType<typeof useMessages>["labels"];
-  page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
-}) {
-  return (
-    <div className={styles.questionItem}>
-      <div className={styles.questionHeader}>
-        <span>
-          {page.question} {index + 1} {page.of} {total}
-        </span>
-        <span className={styles.typeBadge}>
-          {labels.questionTypes[question.type]}
-        </span>
-      </div>
-      <p className={styles.questionPrompt}>{question.prompt}</p>
-      {question.type === "multiple-choice" && (
-        <ul className={styles.optionList}>
-          {question.options.map((opt, i) => (
-            <li
-              key={i}
-              className={
-                i === question.correctOption
-                  ? styles.optionCorrect
-                  : styles.optionItem
-              }
-            >
-              {String.fromCharCode(65 + i)}. {opt}
-            </li>
-          ))}
-        </ul>
-      )}
-      {question.type === "true-false" && (
-        <p className={styles.answerRow}>
-          <span className={styles.answerLabel}>
-            {question.answer ? page.answerTrue : page.answerFalse}
-          </span>
-          {question.explanation && <> — {question.explanation}</>}
-        </p>
-      )}
-      {question.type === "short-answer" && (
-        <p className={styles.answerRow}>
-          <span className={styles.answerLabel}>{page.sampleAnswerLabel} </span>
-          {question.sampleAnswer}
-        </p>
-      )}
-      {question.type === "essay" && question.guidance && (
-        <p className={styles.answerRow}>
-          <span className={styles.answerLabel}>{page.guidanceLabel} </span>
-          {question.guidance}
-        </p>
-      )}
-      {question.type === "multiple-choice" && question.explanation && (
-        <p className={styles.answerRow}>{question.explanation}</p>
-      )}
-    </div>
   );
 }

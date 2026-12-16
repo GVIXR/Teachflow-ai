@@ -1,0 +1,64 @@
+.questionItem {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.questionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.questionPrompt {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  margin: 0 0 var(--space-2);
+}
+
+.optionList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.optionItem {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+}
+
+.optionCorrect {
+  composes: optionItem;
+  background: var(--color-pen-soft);
+  color: var(--color-pen);
+  font-weight: var(--weight-medium);
+}
+
+.optionLetter {
+  font-weight: var(--weight-medium);
+}
+
+.correctTag {
+  font-size: var(--text-xs);
+}
+
+.answerRow {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.answerLabel {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}

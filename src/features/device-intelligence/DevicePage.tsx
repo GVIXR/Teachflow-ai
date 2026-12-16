@@ -4,7 +4,8 @@ import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { format, useMessages } from "../../i18n";
+import { useNavigate } from "../../lib/navigation";
 import {
   classifyCapability,
   classifyModels,
@@ -24,24 +25,29 @@ type PagePhase = "loading" | "ready" | "error";
 export function DevicePage() {
   const m = useMessages();
   const page = m.pages.device;
+  const navigate = useNavigate();
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [error, setError] = useState<AppError | null>(null);
   const [hardware, setHardware] = useState<HardwareInfo | null>(null);
   const [gpus, setGpus] = useState<GpuInfo[]>([]);
   const [software, setSoftware] = useState<LocalSoftware | null>(null);
+  const [softwareError, setSoftwareError] = useState(false);
   const [capability, setCapability] = useState<CapabilityTier | null>(null);
   const [models, setModels] = useState<ModelRecommendation[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState<string>("");
   const [loadTrigger, setLoadTrigger] = useState(0);
 
   const load = useCallback(() => {
     setRefreshing(true);
+    setRefreshStatus("");
     setLoadTrigger((n) => n + 1);
   }, []);
 
   useEffect(() => {
     let active = true;
+    const isRefresh = loadTrigger > 0;
 
     Promise.all([getDeviceInfo(), getLocalSoftware()]).then(
       ([deviceResult, softwareResult]) => {
@@ -54,6 +60,7 @@ export function DevicePage() {
         }
         const [hw, gpuList] = deviceResult.value;
         const sw = softwareResult.ok ? softwareResult.value : null;
+        setSoftwareError(!softwareResult.ok);
 
         const tier = classifyCapability(hw, gpuList);
         const recs = classifyModels(
@@ -67,12 +74,15 @@ export function DevicePage() {
         setCapability(tier);
         setModels(recs);
         setPhase("ready");
+        if (isRefresh) {
+          setRefreshStatus(page.refreshedStatus);
+        }
       },
     );
     return () => {
       active = false;
     };
-  }, [loadTrigger]);
+  }, [loadTrigger, page.refreshedStatus]);
 
   if (phase === "loading" && !refreshing) {
     return (
@@ -98,6 +108,11 @@ export function DevicePage() {
   return (
     <Page title={page.title} description={page.description}>
       <div className={styles.headerRow}>
+        {refreshStatus && (
+          <p className={styles.refreshStatus} role="status">
+            {refreshStatus}
+          </p>
+        )}
         <Button onClick={load} disabled={refreshing} size="sm">
           {refreshing ? page.refreshing : page.refreshButton}
         </Button>
@@ -105,50 +120,6 @@ export function DevicePage() {
 
       {hardware && (
         <>
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>{page.sections.hardware}</h2>
-            <dl className={styles.specs}>
-              <HwRow label={page.hardware.cpu}>
-                {hardware.cpu.model === "Unknown"
-                  ? page.hardware.unknown
-                  : hardware.cpu.model}
-                {" · "}
-                {hardware.cpu.logicalCores} {page.hardware.threads}
-                {hardware.cpu.physicalCores !== null &&
-                  ` (${hardware.cpu.physicalCores} ${page.hardware.cores})`}
-                {hardware.cpu.frequencyMhz !== null &&
-                  ` · ${hardware.cpu.frequencyMhz} MHz`}
-              </HwRow>
-              <HwRow label={page.hardware.arch}>{hardware.cpu.arch}</HwRow>
-              <HwRow label={page.hardware.ram}>
-                {mib(hardware.memory.totalMib)} ·{" "}
-                {mib(hardware.memory.availableMib)} {page.hardware.available}
-              </HwRow>
-              {hardware.memory.swapTotalMib > 0 && (
-                <HwRow label={page.hardware.swap}>
-                  {mib(hardware.memory.swapTotalMib)}
-                </HwRow>
-              )}
-              <HwRow label={page.hardware.os}>
-                {hardware.os.name} {hardware.os.version}
-                {hardware.os.kernelVersion && ` · ${hardware.os.kernelVersion}`}
-              </HwRow>
-              {hardware.disk.totalGib !== null && (
-                <HwRow label={page.hardware.storage}>
-                  {hardware.disk.totalGib} GiB · {hardware.disk.availableGib}{" "}
-                  GiB {page.hardware.free}
-                  {hardware.disk.mountPoint && ` (${hardware.disk.mountPoint})`}
-                </HwRow>
-              )}
-
-              {gpus.length > 0 ? (
-                gpus.map((gpu, i) => <GpuRow key={i} gpu={gpu} page={page} />)
-              ) : (
-                <HwRow label={page.hardware.gpu}>{page.hardware.unknown}</HwRow>
-              )}
-            </dl>
-          </section>
-
           {capability && (
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>
@@ -160,15 +131,23 @@ export function DevicePage() {
                     level={capability.level}
                     label={capability.label}
                   />
-                  <p className={styles.tierDescription}>
-                    {capability.description}
-                  </p>
+                  <strong className={styles.verdictHeadline}>
+                    {capability.level >= 2
+                      ? page.capability.verdictReady
+                      : page.capability.verdictCloud}
+                  </strong>
                 </div>
+                <p className={styles.tierDescription}>
+                  {capability.description}
+                </p>
+                <p className={styles.estimateNote}>
+                  {page.capability.estimateNote}
+                </p>
                 {capability.factors.length > 0 && (
-                  <div className={styles.tierFactors}>
-                    <p className={styles.tierFactorsLabel}>
+                  <details className={styles.details}>
+                    <summary className={styles.detailsSummary}>
                       {page.capability.factors}
-                    </p>
+                    </summary>
                     <ul className={styles.factorList}>
                       {capability.factors.map((f, i) => (
                         <li key={i} className={styles.factorItem}>
@@ -176,35 +155,104 @@ export function DevicePage() {
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </details>
                 )}
-                <p className={styles.estimateNote}>
-                  {page.capability.estimateNote}
-                </p>
               </div>
             </section>
           )}
 
-          {software && (
-            <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                {page.sections.localSoftware}
-              </h2>
-              <dl className={styles.specs}>
-                <HwRow label={page.software.ollama}>
-                  <ProbeStatusDisplay status={software.ollama} page={page} />
-                </HwRow>
-                <HwRow label={page.software.lmStudio}>
-                  <ProbeStatusDisplay status={software.lmStudio} page={page} />
-                </HwRow>
-              </dl>
-              {software.ollama.status === "NotFound" && (
-                <p className={styles.softwareHint}>
-                  {page.software.installHint}
-                </p>
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>
+              {page.sections.localSoftware}
+            </h2>
+            {softwareError && (
+              <p className={styles.statusError} role="alert">
+                {page.softwareLoadError}
+              </p>
+            )}
+            <dl className={styles.specs}>
+              {software && (
+                <>
+                  <HwRow label={page.software.ollama}>
+                    <div className={styles.softwareRow}>
+                      <ProbeStatusDisplay
+                        status={software.ollama}
+                        page={page}
+                      />
+                      {software.ollama.status === "Running" && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() =>
+                            navigate("aiProviders", {
+                              addProviderPreset: {
+                                protocol: "ollama",
+                                label: "Local Ollama",
+                                baseUrl: "http://localhost:11434",
+                                kind: "local",
+                              },
+                            })
+                          }
+                        >
+                          {page.software.connectOllama}
+                        </Button>
+                      )}
+                    </div>
+                  </HwRow>
+                  <HwRow label={page.software.lmStudio}>
+                    <div className={styles.softwareRow}>
+                      <ProbeStatusDisplay
+                        status={software.lmStudio}
+                        page={page}
+                      />
+                      {software.lmStudio.status === "Running" && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() =>
+                            navigate("aiProviders", {
+                              addProviderPreset: {
+                                protocol: "openai-compatible",
+                                label: "LM Studio",
+                                baseUrl: "http://localhost:1234/v1",
+                                kind: "local",
+                              },
+                            })
+                          }
+                        >
+                          {page.software.connectLmStudio}
+                        </Button>
+                      )}
+                    </div>
+                  </HwRow>
+                </>
               )}
-            </section>
-          )}
+              <HwRow label={page.software.cliAgents}>
+                <div className={styles.softwareRow}>
+                  <span>{page.software.cliAgentsHint}</span>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      navigate("aiProviders", {
+                        addProviderPreset: {
+                          protocol: "claude-code",
+                          label: "Claude Code CLI",
+                          baseUrl: "",
+                          kind: "cloud",
+                          model: "default",
+                        },
+                      })
+                    }
+                  >
+                    {page.software.configureCli}
+                  </Button>
+                </div>
+              </HwRow>
+            </dl>
+            {software && software.ollama.status === "NotFound" && (
+              <p className={styles.softwareHint}>{page.software.installHint}</p>
+            )}
+          </section>
 
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>
@@ -214,6 +262,60 @@ export function DevicePage() {
               {page.models.estimateDisclaimer}
             </p>
             <ModelTable models={models} page={page} />
+          </section>
+
+          <section className={styles.section}>
+            <details className={styles.details}>
+              <summary className={styles.detailsSummary}>
+                {page.sections.hardware} — {mib(hardware.memory.totalMib)}{" "}
+                {page.hardware.ram} · {hardware.cpu.logicalCores}{" "}
+                {page.hardware.threads}
+              </summary>
+              <dl className={styles.specs}>
+                <HwRow label={page.hardware.cpu}>
+                  {hardware.cpu.model === "Unknown"
+                    ? page.hardware.unknown
+                    : hardware.cpu.model}
+                  {" · "}
+                  {hardware.cpu.logicalCores} {page.hardware.threads}
+                  {hardware.cpu.physicalCores !== null &&
+                    ` (${hardware.cpu.physicalCores} ${page.hardware.cores})`}
+                  {hardware.cpu.frequencyMhz !== null &&
+                    ` · ${hardware.cpu.frequencyMhz} MHz`}
+                </HwRow>
+                <HwRow label={page.hardware.arch}>{hardware.cpu.arch}</HwRow>
+                <HwRow label={page.hardware.ram}>
+                  {mib(hardware.memory.totalMib)} ·{" "}
+                  {mib(hardware.memory.availableMib)} {page.hardware.available}
+                </HwRow>
+                {hardware.memory.swapTotalMib > 0 && (
+                  <HwRow label={page.hardware.swap}>
+                    {mib(hardware.memory.swapTotalMib)}
+                  </HwRow>
+                )}
+                <HwRow label={page.hardware.os}>
+                  {hardware.os.name} {hardware.os.version}
+                  {hardware.os.kernelVersion &&
+                    ` · ${hardware.os.kernelVersion}`}
+                </HwRow>
+                {hardware.disk.totalGib !== null && (
+                  <HwRow label={page.hardware.storage}>
+                    {hardware.disk.totalGib} GiB · {hardware.disk.availableGib}{" "}
+                    GiB {page.hardware.free}
+                    {hardware.disk.mountPoint &&
+                      ` (${hardware.disk.mountPoint})`}
+                  </HwRow>
+                )}
+
+                {gpus.length > 0 ? (
+                  gpus.map((gpu, i) => <GpuRow key={i} gpu={gpu} page={page} />)
+                ) : (
+                  <HwRow label={page.hardware.gpu}>
+                    {page.hardware.unknown}
+                  </HwRow>
+                )}
+              </dl>
+            </details>
           </section>
         </>
       )}
@@ -252,7 +354,9 @@ function GpuRow({
   const cc = gpu.computeCapability ?? page.hardware.unknown;
   const accel = gpu.accelerationEstimate
     ? page.hardware.accelerationYes
-    : page.hardware.accelerationNo;
+    : gpu.computeCapability === null && gpu.vramTotalMib === null
+      ? page.hardware.accelerationUnknown
+      : page.hardware.accelerationNo;
 
   return (
     <>
@@ -343,7 +447,23 @@ function ModelTable({
           page={page}
         />
       )}
-      {possible.length > 0 && (
+      {possible.length > 0 && comfortable.length > 0 && (
+        <details className={styles.details}>
+          <summary className={styles.detailsSummary}>
+            {format(page.models.tightModelsToggle, {
+              count: String(possible.length),
+            })}
+          </summary>
+          <ModelGroup
+            title={page.models.possible}
+            hint={page.models.possibleHint}
+            models={possible}
+            variant="possible"
+            page={page}
+          />
+        </details>
+      )}
+      {possible.length > 0 && comfortable.length === 0 && (
         <ModelGroup
           title={page.models.possible}
           hint={page.models.possibleHint}

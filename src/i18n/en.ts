@@ -382,16 +382,19 @@ export const en = {
     },
     device: {
       title: "This Device",
-      description: "Hardware specs and local AI capability for this computer.",
+      description:
+        "See whether this computer can run local AI or connect a cloud or CLI agent.",
       refreshButton: "Refresh",
       refreshing: "Refreshing…",
+      refreshedStatus: "Device information updated.",
       loadError: "Could not read device information.",
+      softwareLoadError: "Could not check local AI software status.",
       retry: "Try Again",
       sections: {
-        hardware: "Hardware",
-        capability: "Local AI Capability",
-        localSoftware: "Local AI Software",
-        modelRecommendations: "Model Recommendations",
+        hardware: "Hardware Details",
+        capability: "Local AI Verdict",
+        localSoftware: "Local AI & Agent Setup",
+        modelRecommendations: "Recommended Offline Models",
       },
       hardware: {
         cpu: "CPU",
@@ -422,12 +425,20 @@ export const en = {
         tier3: "Strong",
         tier4: "Powerhouse",
         estimateNote:
-          "This is an estimate based on hardware specs. Actual performance depends on model quantization, Ollama version, and system conditions at runtime.",
+          "This is an estimate based on your available memory and processor. Actual speed depends on the model you install.",
         factors: "Factors considered:",
+        verdictReady: "Ready for local offline AI",
+        verdictCloud: "Cloud or CLI agents recommended",
       },
       software: {
         ollama: "Ollama",
         lmStudio: "LM Studio",
+        cliAgents: "CLI Cloud Agents",
+        cliAgentsHint:
+          "Use logged-in agy, Claude Code, or Codex CLI via AI Providers.",
+        configureCli: "Configure CLI Agent",
+        connectOllama: "Connect Ollama",
+        connectLmStudio: "Connect LM Studio",
         running: "Running",
         notFound: "Not found",
         timeout: "Not responding (timeout)",
@@ -446,8 +457,9 @@ export const en = {
         notRecommendedHint:
           "Does not fit in currently available RAM or requires more CPU threads.",
         pullCommand: "ollama pull",
+        tightModelsToggle: "Show tight-fit models ({count})",
         estimateDisclaimer:
-          "Sizes estimated for Q4_K_M quantization at 4096-token context. Actual usage varies.",
+          "Estimated for compact 4-bit models. Actual memory usage varies by model version.",
       },
     },
     settings: {

@@ -13,7 +13,7 @@
 
 .label {
   display: block;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--color-ink);
 }
@@ -41,14 +41,15 @@
 .select,
 .input {
   width: 100%;
+  max-width: 24rem;
   min-height: 2.25rem;
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-rule-strong);
   border-radius: var(--radius-sm);
   color: var(--color-ink);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .select {
@@ -101,11 +102,13 @@
 
 .refreshBtn {
   background: none;
-  border: none;
-  font-size: var(--text-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
   color: var(--color-pen);
   cursor: pointer;
-  padding: 0;
   font-family: inherit;
 }
 

@@ -39,6 +39,7 @@ import { createQuizExecutor } from "./quizExecutor";
 import { createWorkflowSession } from "../../domain/workflow/session";
 import { loadPreferences } from "../../lib/storage";
 import { saveResource } from "../../lib/storage";
+import { saveAndAccept } from "./quizSave";
 import { listProviders } from "../../lib/providers";
 import {
   resolveWorkflowRoute,
@@ -217,6 +218,7 @@ function QuizWorkflow({
   onReset: () => void;
 }) {
   const m = useMessages();
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const pendingResourceRef = useRef<ReturnType<
     typeof createQuizResource
@@ -311,44 +313,59 @@ function QuizWorkflow({
     [session],
   );
 
-  const handleAccept = useCallback(async () => {
-    if (state.status !== "review") return;
-    const result = session.accept();
-    if (!result.ok) return;
-    const resource = createQuizResource({
-      id: crypto.randomUUID(),
-      now: new Date().toISOString(),
-      input: state.input,
-      quiz: state.output,
-      origin: {
-        workflowId: quizWorkflow.id,
-        workflowVersion: quizWorkflow.version,
-        executionId: session.executionId,
-        provider: summarizeProvider(
-          useFallback && fallbackProvider ? fallbackProvider : provider,
-        ),
-      },
-    });
-    pendingResourceRef.current = resource;
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveError(true);
-    } else {
+  const persistAndAccept = useCallback(
+    async (resource: ReturnType<typeof createQuizResource>) => {
+      pendingResourceRef.current = resource;
+      setSaving(true);
+      setSaveError(false);
+      const ok = await saveAndAccept(
+        () => saveResource(resource),
+        () => session.accept(),
+      );
+      setSaving(false);
+      if (!ok) {
+        setSaveError(true);
+        return;
+      }
       pendingResourceRef.current = null;
-    }
-  }, [state, session, provider, useFallback, fallbackProvider]);
+    },
+    [session],
+  );
 
-  const handleRetrySave = useCallback(async () => {
-    const resource = pendingResourceRef.current;
-    if (!resource) return;
+  const handleAccept = useCallback(async () => {
+    if (state.status !== "review" || saving) return;
+    const resource =
+      pendingResourceRef.current ??
+      createQuizResource({
+        id: crypto.randomUUID(),
+        now: new Date().toISOString(),
+        input: state.input,
+        quiz: state.output,
+        origin: {
+          workflowId: quizWorkflow.id,
+          workflowVersion: quizWorkflow.version,
+          executionId: session.executionId,
+          provider: summarizeProvider(
+            useFallback && fallbackProvider ? fallbackProvider : provider,
+          ),
+        },
+      });
+    await persistAndAccept(resource);
+  }, [
+    state,
+    saving,
+    session,
+    provider,
+    useFallback,
+    fallbackProvider,
+    persistAndAccept,
+  ]);
+
+  const handleRegenerate = useCallback(() => {
+    pendingResourceRef.current = null;
     setSaveError(false);
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveError(true);
-    } else {
-      pendingResourceRef.current = null;
-    }
-  }, []);
+    session.regenerate();
+  }, [session]);
 
   if (state.status === "draft") {
     return (
@@ -387,7 +404,9 @@ function QuizWorkflow({
           quiz={state.output}
           labels={labels}
           page={page}
-          onRegenerate={() => session.regenerate()}
+          saving={saving}
+          saveError={saveError}
+          onRegenerate={handleRegenerate}
           onAccept={handleAccept}
         />
       </>
@@ -400,12 +419,6 @@ function QuizWorkflow({
         {fallbackBanner}
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
-        {saveError && (
-          <>
-            <p className={styles.errorMessage}>{page.saveError}</p>
-            <Button onClick={handleRetrySave}>{page.retrySave}</Button>
-          </>
-        )}
         <div className={styles.successActions}>
           <Button onClick={onReset}>{page.generateAnother}</Button>
         </div>
@@ -759,12 +772,16 @@ function QuizReview({
   quiz,
   labels,
   page,
+  saving,
+  saveError,
   onRegenerate,
   onAccept,
 }: {
   quiz: Quiz;
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
+  saving: boolean;
+  saveError: boolean;
   onRegenerate: () => void;
   onAccept: () => void;
 }) {
@@ -787,11 +804,22 @@ function QuizReview({
           />
         ))}
       </div>
+      {saveError && (
+        <p className={styles.errorMessage} role="alert">
+          {page.saveError}
+        </p>
+      )}
       <div className={styles.actions}>
-        <Button variant="primary" onClick={onAccept}>
-          {page.acceptAndSave}
+        <Button variant="primary" onClick={onAccept} disabled={saving}>
+          {saving
+            ? page.savingQuiz
+            : saveError
+              ? page.retrySave
+              : page.acceptAndSave}
         </Button>
-        <Button onClick={onRegenerate}>{page.regenerate}</Button>
+        <Button onClick={onRegenerate} disabled={saving}>
+          {page.regenerate}
+        </Button>
       </div>
     </>
   );

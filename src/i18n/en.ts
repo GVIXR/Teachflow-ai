@@ -238,6 +238,7 @@ export const en = {
       cancel: "Cancel",
       regenerate: "Regenerate",
       acceptAndSave: "Accept & Save",
+      savingQuiz: "Saving…",
       editQuestion: "Edit",
       reviewTitle: "Review Your Quiz",
       reviewDescription:

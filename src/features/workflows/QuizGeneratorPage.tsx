@@ -549,9 +549,9 @@ function QuizForm({
     if (typeof val === "number") return val;
     return gradeRanges[initLevel()].min;
   });
-  const [questionCount, setQuestionCount] = useState(() => {
+  const [questionCountText, setQuestionCountText] = useState(() => {
     const val = draftRecord.questionCount;
-    return typeof val === "number" ? val : 5;
+    return typeof val === "number" ? String(val) : "5";
   });
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(() => {
     const val = draftRecord.questionTypes;
@@ -618,12 +618,14 @@ function QuizForm({
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
+    const parsedCount =
+      questionCountText.trim() === "" ? "" : Number(questionCountText);
     onSubmit({
       subject,
       topic,
       educationLevel,
       grade: clampedGrade,
-      questionCount,
+      questionCount: parsedCount,
       questionTypes: selectedTypes,
       difficulty,
       outputLanguage,
@@ -631,8 +633,13 @@ function QuizForm({
     });
   };
 
+  const gradeOptions = Array.from(
+    { length: range.max - range.min + 1 },
+    (_, i) => range.min + i,
+  );
+
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <fieldset className={styles.section}>
         <legend className={styles.sectionTitle}>{page.sectionInput}</legend>
 
@@ -698,16 +705,19 @@ function QuizForm({
           <label className={styles.label} htmlFor="qg-grade">
             {page.gradeLabel}
           </label>
-          <input
+          <select
             id="qg-grade"
-            className={styles.input}
-            type="number"
-            min={range.min}
-            max={range.max}
+            className={styles.select}
             value={clampedGrade}
             onChange={(e) => setGrade(Number(e.target.value))}
             aria-invalid={fieldError("grade") ? "true" : undefined}
-          />
+          >
+            {gradeOptions.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
           {fieldError("grade") && (
             <p className={styles.fieldError}>{fieldError("grade")}</p>
           )}
@@ -723,10 +733,14 @@ function QuizForm({
             type="number"
             min={1}
             max={50}
-            value={questionCount}
-            onChange={(e) => setQuestionCount(Number(e.target.value))}
+            value={questionCountText}
+            onChange={(e) => setQuestionCountText(e.target.value)}
+            aria-describedby="qg-count-hint"
             aria-invalid={fieldError("questionCount") ? "true" : undefined}
           />
+          <p id="qg-count-hint" className={styles.hint}>
+            {page.questionCountHint}
+          </p>
           {fieldError("questionCount") && (
             <p className={styles.fieldError}>{fieldError("questionCount")}</p>
           )}
@@ -735,17 +749,25 @@ function QuizForm({
         <div className={styles.field}>
           <span className={styles.label}>{page.questionTypesLabel}</span>
           <div className={styles.checkboxGroup}>
-            {questionTypes.map((type) => (
-              <label key={type} className={styles.checkboxItem}>
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes(type)}
-                  onChange={() => handleTypeToggle(type)}
-                />
-                {page.questionTypeLabels[type]}
-              </label>
-            ))}
+            {questionTypes.map((type) => {
+              const checked = selectedTypes.includes(type);
+              const isLastSelected = checked && selectedTypes.length === 1;
+              return (
+                <label key={type} className={styles.checkboxItem}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={isLastSelected}
+                    onChange={() => handleTypeToggle(type)}
+                  />
+                  {page.questionTypeLabels[type]}
+                </label>
+              );
+            })}
           </div>
+          {selectedTypes.length === 1 && (
+            <p className={styles.hint}>{page.questionTypeMinHint}</p>
+          )}
           {fieldError("questionTypes") && (
             <p className={styles.fieldError}>{fieldError("questionTypes")}</p>
           )}

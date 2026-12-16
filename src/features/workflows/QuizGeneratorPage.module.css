@@ -216,3 +216,84 @@
   border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
   border-radius: var(--radius-sm);
 }
+
+.reviewTopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.exportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quizTitleRow {
+  max-width: var(--measure);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.quizTitleRow .quizTitle {
+  margin-bottom: 0;
+}
+
+.titleEditBox {
+  width: 100%;
+}
+
+.inlineEditRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editableQuestionBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.questionCardWrap {
+  position: relative;
+}
+
+.cardEditToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+}
+
+.questionEditor {
+  border: 1px solid var(--color-pen);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.mcOptionsEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mcOptionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mcOptionRow input[type="radio"] {
+  accent-color: var(--color-pen);
+}

@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
+import { formatQuizMarkdown } from "../../domain/quiz/export";
 import { format, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
@@ -40,6 +41,33 @@ export function ResourceDetail({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [showAnswers, setShowAnswers] = useState(true);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
+    "idle",
+  );
+
+  const handleCopyMarkdown = async () => {
+    if (!resource || resource.kind !== "quiz") return;
+    const qPage = m.pages.quizGenerator;
+    try {
+      const md = formatQuizMarkdown(
+        resource.content,
+        {
+          answerTrue: qPage.answerTrue,
+          answerFalse: qPage.answerFalse,
+          answerLabel: detail.answerLabel,
+          sampleAnswerLabel: qPage.sampleAnswerLabel,
+          guidanceLabel: qPage.guidanceLabel,
+          explanationLabel: detail.explanationLabel,
+        },
+        showAnswers,
+      );
+      await navigator.clipboard.writeText(md);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
+    } catch {
+      setCopyState("error");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -157,14 +185,29 @@ export function ResourceDetail({
                     count: String(resource.content.questions.length),
                   })}
                 </h2>
-                <Button
-                  size="sm"
-                  aria-pressed={showAnswers}
-                  onClick={() => setShowAnswers((prev) => !prev)}
-                >
-                  {showAnswers ? detail.hideAnswerKey : detail.showAnswerKey}
-                </Button>
+                <div className={styles.sectionActions}>
+                  <Button
+                    size="sm"
+                    aria-pressed={showAnswers}
+                    onClick={() => setShowAnswers((prev) => !prev)}
+                  >
+                    {showAnswers ? detail.hideAnswerKey : detail.showAnswerKey}
+                  </Button>
+                  <Button size="sm" onClick={handleCopyMarkdown}>
+                    {copyState === "copied"
+                      ? detail.copiedMarkdown
+                      : detail.copyMarkdown}
+                  </Button>
+                  <Button size="sm" onClick={() => window.print()}>
+                    {detail.printQuiz}
+                  </Button>
+                </div>
               </div>
+              {copyState === "error" && (
+                <p className={styles.deleteError} role="alert">
+                  {detail.copyError}
+                </p>
+              )}
               <ol className={styles.questions}>
                 {resource.content.questions.map((q, i) => (
                   <li key={i}>

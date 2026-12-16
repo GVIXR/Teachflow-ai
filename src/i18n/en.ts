@@ -1,0 +1,396 @@
+/**
+ * English UI strings: the source catalog. Its shape defines `Messages`, so
+ * every other locale must provide exactly these keys (checked at compile time).
+ * Placeholders use `{name}` and are filled with `format()`.
+ */
+export const en = {
+  app: {
+    name: "TeachFlow AI",
+  },
+  nav: {
+    label: "Main navigation",
+    groups: {
+      workspace: "Workspace",
+      setup: "Setup",
+    },
+    items: {
+      dashboard: "Dashboard",
+      tools: "Discover Tools",
+      resources: "My Resources",
+      aiProviders: "AI Providers",
+      quizGenerator: "Quiz Generator",
+      device: "This Device",
+      settings: "Settings",
+    },
+  },
+  labels: {
+    educationLevels: {
+      primary: "Primary (Grades 1–6)",
+      "lower-secondary": "Lower Secondary (Grades 7–9)",
+      "upper-secondary": "Upper Secondary (Grades 10–12)",
+      vocational: "Vocational (Grades 10–12)",
+    },
+    outputLanguages: {
+      en: "English",
+      id: "Bahasa Indonesia",
+    },
+    resourceKinds: {
+      quiz: "Quiz",
+    },
+    providerKinds: {
+      cloud: "Cloud",
+      local: "Local",
+    },
+    protocols: {
+      openai: "OpenAI",
+      anthropic: "Anthropic",
+      gemini: "Google Gemini",
+      "openai-compatible": "OpenAI Compatible",
+      ollama: "Ollama",
+    },
+    questionTypes: {
+      "multiple-choice": "Multiple Choice",
+      "true-false": "True/False",
+      "short-answer": "Short Answer",
+      essay: "Essay",
+    },
+  },
+  pages: {
+    dashboard: {
+      title: "Dashboard",
+      description: "Prepare teaching materials with guided tools.",
+      gettingStarted: "Getting started",
+      steps: {
+        connect: {
+          title: "Connect an AI provider",
+          body: "Choose a cloud service or a model running on this computer. You decide where your content is sent.",
+        },
+        pickTool: {
+          title: "Pick a tool",
+          body: "Start from a task, such as a quiz or a lesson plan, and fill in the details step by step.",
+        },
+        review: {
+          title: "Review and save",
+          body: "Edit the result, then save it to your resources or export it.",
+        },
+      },
+      notAvailable: "Not available yet",
+    },
+    tools: {
+      title: "Discover Tools",
+      description:
+        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
+      emptyTitle: "No tools yet",
+      emptyBody:
+        "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",
+    },
+    resources: {
+      title: "My Resources",
+      description: "Materials you created and saved.",
+      emptyTitle: "Nothing saved yet",
+      emptyBody: "Results you save from a tool appear here.",
+      loadError: "Could not load your resources.",
+      retry: "Retry",
+      updated: "Updated {date}",
+      detail: {
+        back: "Back to list",
+        subject: "Subject",
+        topic: "Topic",
+        level: "Education Level",
+        grade: "Grade",
+        language: "Language",
+        created: "Created",
+        updated: "Last Updated",
+        questions: "{count} questions",
+        origin: "Origin",
+        provider: "Provider",
+        model: "Model",
+        deleteButton: "Delete Resource",
+        deleteConfirm: 'Delete "{title}"? This cannot be undone.',
+        deleteError: "Could not delete this resource.",
+        loadError: "Could not load this resource.",
+      },
+      pagination: {
+        previous: "Previous",
+        next: "Next",
+      },
+    },
+    aiProviders: {
+      title: "AI Providers",
+      description: "Services and local models TeachFlow AI can use.",
+      emptyTitle: "No provider connected",
+      emptyBody:
+        "Add a provider to use AI-powered tools. API keys are stored in your system's secure storage, never in plain files.",
+      sections: {
+        identity: "Provider",
+        credential: "Credential",
+        activeProvider: "Active Provider",
+      },
+      providerNotFound: "Provider not found.",
+      addProvider: "Add Provider",
+      editProvider: "Edit Provider",
+      retry: "Retry",
+      loadError: "Could not load your providers.",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Provider saved.",
+      saveError: "Could not save this provider.",
+      cancel: "Cancel",
+      deleteProvider: "Delete Provider",
+      deleteConfirm: "Delete this provider? This cannot be undone.",
+      deleteError: "Could not delete this provider.",
+      active: "Active",
+      setActive: "Use as active provider",
+      unsetActive: "Remove as active provider",
+      setActiveError: "Could not update active provider.",
+      credentialStored: "API key stored",
+      credentialNone: "No API key",
+      credentialNotRequired: "No credential needed",
+      addApiKey: "Add API Key",
+      addApiKeyHint: "Save the provider first, then add your API key.",
+      replaceApiKey: "Replace API Key",
+      removeApiKey: "Remove API Key",
+      apiKeyLabel: "API Key",
+      apiKeyPlaceholder: "Paste your API key here",
+      saveApiKey: "Save Key",
+      savingApiKey: "Saving…",
+      apiKeySaved: "API key saved.",
+      apiKeyRemoved: "API key removed.",
+      apiKeySaveError: "Could not save the API key.",
+      apiKeyRemoveError: "Could not remove the API key.",
+      credentialUnavailable:
+        "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
+      testConnection: "Test Connection",
+      testingConnection: "Testing…",
+      hubTitle: "AI Provider Hub",
+      configureProvider: "Configure",
+      testConnectionHint:
+        "Connection testing will be available in a future update.",
+      fields: {
+        label: "Name",
+        protocol: "Protocol",
+        kind: "Type",
+        baseUrl: "Base URL",
+        model: "Model",
+        id: "Provider ID",
+        modelSource: "Model Source",
+        suggestedModel: "Suggested Model",
+        customModel: "Custom Model ID",
+      },
+      hints: {
+        baseUrlCloud: "Must use HTTPS, e.g. https://api.openai.com/v1",
+        baseUrlLocal:
+          "Must point to this computer, e.g. http://localhost:11434",
+        id: "Generated automatically from the provider name.",
+        geminiNotSupported:
+          "Native Gemini protocol is not yet supported. Use OpenAI Compatible with the Gemini OpenAI-compatible endpoint (https://generativelanguage.googleapis.com/v1beta/openai).",
+        customModelHint:
+          "Enter any model ID supported by your provider. This overrides the suggested model selection.",
+        ollamaModelsLoading: "Loading available models…",
+        ollamaModelsError: "Could not load models from Ollama.",
+        ollamaModelsEmpty:
+          "No models found. Pull a model with: ollama pull llama3",
+      },
+    },
+    quizGenerator: {
+      title: "Quiz Generator",
+      description: "Create a quiz from any topic using AI.",
+      sectionInput: "Quiz Parameters",
+      subjectLabel: "Subject",
+      subjectPlaceholder: "e.g. Science, History, Mathematics",
+      topicLabel: "Topic",
+      topicPlaceholder: "e.g. The French Revolution",
+      educationLevelLabel: "Education Level",
+      gradeLabel: "Grade",
+      questionCountLabel: "Number of Questions",
+      questionTypesLabel: "Question Types",
+      difficultyLabel: "Difficulty",
+      outputLanguageLabel: "Output Language",
+      learningObjectivesLabel: "Learning Objectives",
+      learningObjectivesPlaceholder: "One objective per line (optional)",
+      generate: "Generate Quiz",
+      generating: "Generating…",
+      cancel: "Cancel",
+      regenerate: "Regenerate",
+      acceptAndSave: "Accept & Save",
+      editQuestion: "Edit",
+      reviewTitle: "Review Your Quiz",
+      reviewDescription:
+        "Check the generated quiz before saving it as a resource.",
+      question: "Question",
+      of: "of",
+      acceptedTitle: "Quiz Saved",
+      acceptedBody: "Your quiz was saved to Resources.",
+      goToResources: "Go to Resources",
+      generateAnother: "Generate Another",
+      noProvider: "No AI provider selected.",
+      noProviderHint:
+        "Go to AI Providers to configure a provider and set it as active.",
+      goToProviders: "Go to AI Providers",
+      noCredential: "API key required.",
+      noCredentialHint:
+        "Add an API key for the active provider in AI Provider settings.",
+      providerError: "Could not reach the provider.",
+      invalidOutput:
+        "The AI returned an unexpected response format. Try regenerating.",
+      saveError: "Could not save the quiz.",
+      unsupportedProtocol:
+        "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
+      retrySave: "Retry Save",
+      staleConfig:
+        "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",
+      fallbackBanner: "Using fallback: {{name}}",
+      fallbackSuccess: "Generated with fallback provider",
+      retryHint: "Try again or choose a different provider.",
+      answerTrue: "True",
+      answerFalse: "False",
+      sampleAnswerLabel: "Sample answer:",
+      guidanceLabel: "Guidance:",
+      difficultyOptions: {
+        easy: "Easy",
+        medium: "Medium",
+        hard: "Hard",
+        mixed: "Mixed",
+      },
+      questionTypeLabels: {
+        "multiple-choice": "Multiple Choice",
+        "true-false": "True / False",
+        "short-answer": "Short Answer",
+        essay: "Essay",
+      },
+    },
+    device: {
+      title: "This Device",
+      description: "Hardware specs and local AI capability for this computer.",
+      refreshButton: "Refresh",
+      refreshing: "Refreshing…",
+      loadError: "Could not read device information.",
+      retry: "Try Again",
+      sections: {
+        hardware: "Hardware",
+        capability: "Local AI Capability",
+        localSoftware: "Local AI Software",
+        modelRecommendations: "Model Recommendations",
+      },
+      hardware: {
+        cpu: "CPU",
+        cores: "cores",
+        threads: "threads",
+        ram: "RAM",
+        available: "available",
+        swap: "Swap",
+        gpu: "GPU",
+        vram: "VRAM",
+        computeCapability: "Compute Capability",
+        gpuAcceleration: "LLM Acceleration",
+        accelerationYes: "Estimated available (SM ≥ 5.0)",
+        accelerationNo: "Not available",
+        accelerationUnknown: "Unknown",
+        storage: "Storage",
+        free: "free",
+        os: "Operating System",
+        kernel: "Kernel",
+        arch: "Architecture",
+        unknown: "—",
+        detectedVia: "Detected via",
+      },
+      capability: {
+        tier0: "Not Supported for Local AI",
+        tier1: "Limited",
+        tier2: "Capable",
+        tier3: "Strong",
+        tier4: "Powerhouse",
+        estimateNote:
+          "This is an estimate based on hardware specs. Actual performance depends on model quantization, Ollama version, and system conditions at runtime.",
+        factors: "Factors considered:",
+      },
+      software: {
+        ollama: "Ollama",
+        lmStudio: "LM Studio",
+        running: "Running",
+        notFound: "Not found",
+        timeout: "Not responding (timeout)",
+        error: "Error",
+        installHint:
+          "Ollama is not running. Install from ollama.com and run: ollama pull llama3.2",
+      },
+      models: {
+        comfortable: "Comfortable",
+        possible: "Possible (tight)",
+        notRecommended: "Not Recommended",
+        comfortableHint:
+          "Should run with 25% RAM headroom. Low risk of swapping.",
+        possibleHint:
+          "Fits in available RAM but no headroom. May swap under load.",
+        notRecommendedHint:
+          "Does not fit in currently available RAM or requires more CPU threads.",
+        pullCommand: "ollama pull",
+        estimateDisclaimer:
+          "Sizes estimated for Q4_K_M quantization at 4096-token context. Actual usage varies.",
+      },
+    },
+    settings: {
+      title: "Settings",
+      description: "Preferences for TeachFlow AI.",
+      loadError: "Could not load your preferences.",
+      saveError: "Could not save your preferences.",
+      saved: "Preferences saved.",
+      save: "Save",
+      saving: "Saving…",
+      retry: "Retry",
+      themeLabel: "Theme",
+      themeMode: {
+        light: "Light",
+        dark: "Dark",
+        system: "System",
+      },
+      sections: {
+        defaults: "Workflow Defaults",
+        interface: "Interface",
+      },
+      workflowRouting: {
+        title: "Workflow Routing",
+        description:
+          "Configure which AI provider handles each tool. Falls back to your global active provider when no override is set.",
+        workflowLabel: "Quiz Generator",
+        primaryLabel: "Primary provider",
+        fallbackLabel: "Fallback provider",
+        primaryHint:
+          "Override the global active provider for this workflow. Leave as default to use the global setting.",
+        fallbackHint:
+          "Automatically retried if the primary provider fails due to availability or server errors. Must differ from primary.",
+        globalDefault: "Global default",
+        noFallback: "No fallback",
+        staleWarning:
+          "This provider no longer exists. Clear the selection to fix.",
+        samePrimaryFallbackWarning:
+          "Fallback cannot be the same as primary. It will be ignored.",
+      },
+      fields: {
+        defaultOutputLanguage: {
+          label: "Output language",
+          description: "Language for generated content in new tools.",
+        },
+        defaultEducationLevel: {
+          label: "Education level",
+          description:
+            "Pre-filled in new tools. You can always change it per tool.",
+          none: "Not set",
+        },
+        uiLocale: {
+          label: "Interface language",
+          description: "Only English is available for now.",
+        },
+      },
+    },
+  },
+  states: {
+    loading: "Loading…",
+    errorTitle: "Something went wrong",
+    errorBody: "This page stopped working. Reload to try again.",
+    errorDetails: "Error details",
+    reload: "Reload",
+  },
+};
+
+export type Messages = typeof en;

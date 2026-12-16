@@ -1,0 +1,20 @@
+/* Hub header: Add Provider button aligned right */
+.hubHeader {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-5);
+}
+
+/* Card grid — responsive, min 22rem per card */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: var(--space-4);
+  max-width: var(--content-max);
+}
+
+@media (max-width: 520px) {
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,152 @@
+import { useCallback, useState } from "react";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { testProviderConnection } from "../../lib/ai";
+import { useMessages } from "../../i18n";
+import type { ProviderConfig } from "../../domain/providers";
+import styles from "./ProviderCard.module.css";
+
+interface ProviderCardProps {
+  provider: ProviderConfig;
+  isActive: boolean;
+  onEdit: () => void;
+  onSetActive: () => void;
+}
+
+type TestState =
+  | { status: "idle" }
+  | { status: "testing" }
+  | { status: "ok"; message: string; latencyMs: number }
+  | { status: "fail"; message: string };
+
+function protocolIcon(kind: "cloud" | "local"): string {
+  return kind === "cloud" ? "☁" : "⬡";
+}
+
+export function ProviderCard({
+  provider,
+  isActive,
+  onEdit,
+  onSetActive,
+}: ProviderCardProps) {
+  const m = useMessages();
+  const page = m.pages.aiProviders;
+  const labels = m.labels;
+
+  const [testState, setTestState] = useState<TestState>({ status: "idle" });
+
+  const handleTest = useCallback(async () => {
+    setTestState({ status: "testing" });
+    const result = await testProviderConnection(provider.id);
+    if (result.ok) {
+      if (result.value.ok) {
+        setTestState({
+          status: "ok",
+          message: result.value.message,
+          latencyMs: result.value.latencyMs,
+        });
+      } else {
+        setTestState({ status: "fail", message: result.value.message });
+      }
+    } else {
+      setTestState({ status: "fail", message: result.error.message });
+    }
+  }, [provider.id]);
+
+  const credentialStatus = () => {
+    if (provider.kind === "local") {
+      return (
+        <span className={styles.credentialNeutral}>
+          {page.credentialNotRequired}
+        </span>
+      );
+    }
+    if (provider.credential === "stored") {
+      return (
+        <span className={styles.credentialOk}>
+          {"✓"} {page.credentialStored}
+        </span>
+      );
+    }
+    return (
+      <span className={styles.credentialMissing}>{page.credentialNone}</span>
+    );
+  };
+
+  return (
+    <article
+      className={[styles.card, isActive ? styles.cardActive : ""]
+        .filter(Boolean)
+        .join(" ")}
+      aria-label={provider.label}
+    >
+      <div className={styles.cardBody}>
+        {/* Header */}
+        <header className={styles.cardHeader}>
+          <div className={styles.titleRow}>
+            <span className={styles.icon} aria-hidden="true">
+              {protocolIcon(provider.kind)}
+            </span>
+            <h3 className={styles.title}>{provider.label}</h3>
+            {isActive && (
+              <Badge variant="active" size="sm">
+                {page.active}
+              </Badge>
+            )}
+          </div>
+        </header>
+
+        {/* Meta */}
+        <div className={styles.meta}>
+          <span className={styles.metaItem}>
+            <span className={styles.metaLabel}>Protocol</span>{" "}
+            {labels.protocols[provider.protocol]}
+          </span>
+          <span className={styles.metaDot} aria-hidden="true">
+            {"·"}
+          </span>
+          <span className={styles.metaItem}>
+            <span className={styles.metaLabel}>Model</span>{" "}
+            <code className={styles.modelId}>{provider.model}</code>
+          </span>
+          <span className={styles.metaDot} aria-hidden="true">
+            {"·"}
+          </span>
+          <Badge variant="muted" size="sm">
+            {labels.providerKinds[provider.kind]}
+          </Badge>
+        </div>
+
+        {/* Credential */}
+        <div className={styles.credential}>{credentialStatus()}</div>
+
+        {/* Test result */}
+        {testState.status === "ok" && (
+          <p className={styles.testOk}>
+            {"✓"} {testState.message}{" "}
+            <span className={styles.latency}>{testState.latencyMs}ms</span>
+          </p>
+        )}
+        {testState.status === "fail" && (
+          <p className={styles.testFail}>
+            {"✕"} {testState.message}
+          </p>
+        )}
+      </div>
+
+      {/* Footer actions */}
+      <footer className={styles.cardFooter}>
+        <Button onClick={onEdit}>{page.editProvider}</Button>
+        <Button onClick={handleTest} disabled={testState.status === "testing"}>
+          {testState.status === "testing"
+            ? page.testingConnection
+            : page.testConnection}
+        </Button>
+        <span className={styles.footerSpacer} />
+        <Button onClick={onSetActive}>
+          {isActive ? page.unsetActive : page.setActive}
+        </Button>
+      </footer>
+    </article>
+  );
+}

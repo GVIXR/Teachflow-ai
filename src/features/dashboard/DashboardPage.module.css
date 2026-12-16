@@ -1,0 +1,57 @@
+.heading {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* A real sequence, so the numbers carry meaning: they sit in the margin. */
+.steps {
+  max-width: var(--measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  padding: var(--space-4) 0 var(--space-4) var(--space-7);
+  border-top: 1px solid var(--color-rule);
+  counter-increment: step;
+}
+
+.step:last-child {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: var(--space-4);
+  width: 2rem;
+  padding-right: var(--space-3);
+  border-right: 2px solid var(--color-margin);
+  text-align: right;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-ink-muted);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.stepBody {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+}
+
+.status {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}

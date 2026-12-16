@@ -1,0 +1,39 @@
+.state {
+  max-width: var(--measure);
+  padding: var(--space-5) 0;
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.body {
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.action {
+  margin-top: var(--space-4);
+}
+
+.danger .title {
+  color: var(--color-danger);
+}
+
+.details {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.details pre {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
+}

@@ -1,0 +1,163 @@
+.card {
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-rule-strong);
+}
+
+.cardActive {
+  border-color: var(--color-pen);
+}
+
+.cardActive:hover {
+  border-color: var(--color-pen-hover);
+}
+
+/* Accent bar on the left for active provider */
+.cardActive::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--color-pen);
+}
+
+.cardBody {
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1;
+}
+
+/* Offset body content when active bar is present */
+.cardActive .cardBody {
+  padding-left: calc(var(--space-5) + 3px);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.icon {
+  font-size: var(--text-lg);
+  flex-shrink: 0;
+  line-height: 1;
+  color: var(--color-ink-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+  line-height: var(--leading-tight);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.metaLabel {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.metaDot {
+  color: var(--color-rule-strong);
+}
+
+.modelId {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  background: var(--color-rule);
+  border-radius: var(--radius-sm);
+  padding: 0.1em var(--space-1);
+  color: var(--color-ink);
+}
+
+.credential {
+  font-size: var(--text-sm);
+}
+
+.credentialOk {
+  color: var(--color-success);
+}
+
+.credentialMissing {
+  color: var(--color-ink-muted);
+}
+
+.credentialNeutral {
+  color: var(--color-ink-muted);
+}
+
+.testOk {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-success);
+}
+
+.testFail {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+.latency {
+  opacity: 0.75;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  flex-wrap: wrap;
+}
+
+.cardActive .cardFooter {
+  padding-left: calc(var(--space-5) + 3px);
+}
+
+.footerSpacer {
+  flex: 1;
+}

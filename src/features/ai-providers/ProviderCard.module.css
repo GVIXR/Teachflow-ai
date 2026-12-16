@@ -19,21 +19,13 @@
 
 .cardActive {
   border-color: var(--color-pen);
+  box-shadow:
+    0 0 0 1px var(--color-pen),
+    var(--shadow-sm);
 }
 
 .cardActive:hover {
   border-color: var(--color-pen-hover);
-}
-
-/* Accent bar on the left for active provider */
-.cardActive::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--color-pen);
 }
 
 .cardBody {
@@ -42,11 +34,6 @@
   flex-direction: column;
   gap: var(--space-3);
   flex: 1;
-}
-
-/* Offset body content when active bar is present */
-.cardActive .cardBody {
-  padding-left: calc(var(--space-5) + 3px);
 }
 
 .cardHeader {
@@ -104,7 +91,7 @@
 }
 
 .modelId {
-  font-family: var(--font-ui);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   background: var(--color-rule);
   border-radius: var(--radius-sm);
@@ -117,6 +104,9 @@
 }
 
 .credentialOk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-success);
 }
 
@@ -135,19 +125,25 @@
 }
 
 .testOk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0;
   font-size: var(--text-xs);
   color: var(--color-success);
 }
 
 .testFail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0;
   font-size: var(--text-xs);
   color: var(--color-danger);
 }
 
 .latency {
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .cardFooter {
@@ -158,10 +154,6 @@
   border-top: 1px solid var(--color-rule);
   background: var(--color-paper);
   flex-wrap: wrap;
-}
-
-.cardActive .cardFooter {
-  padding-left: calc(var(--space-5) + 3px);
 }
 
 .footerSpacer {

@@ -25,6 +25,7 @@
 .value {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
   color: var(--color-ink);
   line-height: var(--leading-tight);
   white-space: nowrap;

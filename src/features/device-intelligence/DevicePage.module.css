@@ -168,11 +168,13 @@
 }
 
 .modelComfortable {
-  border-left: 3px solid var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-success) 5%, var(--color-surface));
 }
 
 .modelPossible {
-  border-left: 3px solid var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-warning) 5%, var(--color-surface));
 }
 
 .modelName {
@@ -201,7 +203,7 @@
   border-radius: var(--radius-sm);
   padding: 0.1em var(--space-2);
   color: var(--color-ink);
-  font-family: var(--font-ui);
+  font-family: var(--font-mono);
 }
 
 .disclaimerNote {

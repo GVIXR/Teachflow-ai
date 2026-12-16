@@ -91,7 +91,7 @@
 }
 
 .idDisplay {
-  font-family: ui-monospace, "Cascadia Mono", "Fira Code", monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
   margin: 0;

@@ -1,6 +1,13 @@
 import { useCallback, useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
+import {
+  CheckIcon,
+  CloseIcon,
+  CloudIcon,
+  CpuIcon,
+  TerminalIcon,
+} from "../../components/ui/Icons";
 import { testProviderConnection } from "../../lib/ai";
 import { useMessages } from "../../i18n";
 import {
@@ -23,10 +30,6 @@ type TestState =
   | { status: "testing" }
   | { status: "ok"; message: string; latencyMs: number }
   | { status: "fail"; message: string };
-
-function protocolIcon(kind: "cloud" | "local"): string {
-  return kind === "cloud" ? "☁" : "⬡";
-}
 
 export function ProviderCard({
   provider,
@@ -79,7 +82,7 @@ export function ProviderCard({
     if (provider.credential === "stored") {
       return (
         <span className={styles.credentialOk}>
-          {"✓"} {page.credentialStored}
+          <CheckIcon size={14} /> {page.credentialStored}
         </span>
       );
     }
@@ -100,7 +103,13 @@ export function ProviderCard({
         <header className={styles.cardHeader}>
           <div className={styles.titleRow}>
             <span className={styles.icon} aria-hidden="true">
-              {protocolIcon(provider.kind)}
+              {isCli ? (
+                <TerminalIcon size={16} />
+              ) : provider.kind === "cloud" ? (
+                <CloudIcon size={16} />
+              ) : (
+                <CpuIcon size={16} />
+              )}
             </span>
             <h3 className={styles.title}>{provider.label}</h3>
             {isActive && (
@@ -144,14 +153,14 @@ export function ProviderCard({
 
         {/* Test result */}
         {testState.status === "ok" && (
-          <p className={styles.testOk}>
-            {"✓"} {testState.message}{" "}
+          <p className={styles.testOk} role="status">
+            <CheckIcon size={14} /> {testState.message}{" "}
             <span className={styles.latency}>{testState.latencyMs}ms</span>
           </p>
         )}
         {testState.status === "fail" && (
-          <p className={styles.testFail}>
-            {"✕"} {testState.message}
+          <p className={styles.testFail} role="alert">
+            <CloseIcon size={14} /> {testState.message}
           </p>
         )}
       </div>

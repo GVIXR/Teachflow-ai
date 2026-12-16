@@ -2,6 +2,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { useMessages } from "../../i18n";
 import styles from "./ThemeToggle.module.css";
 import type { ThemeMode } from "../../domain/preferences";
+import { MonitorIcon, MoonIcon, SunIcon } from "./Icons";
 
 const CYCLE: ThemeMode[] = ["system", "light", "dark"];
 
@@ -14,7 +15,6 @@ export function ThemeToggle() {
     setMode(next);
   };
 
-  const icon = mode === "light" ? "☀︎" : mode === "dark" ? "☽" : "⊙";
   const label = m.pages.settings.themeMode[mode];
 
   return (
@@ -26,9 +26,17 @@ export function ThemeToggle() {
       title={`${m.pages.settings.themeLabel}: ${label}`}
     >
       <span className={styles.icon} aria-hidden="true">
-        {icon}
+        {mode === "light" ? (
+          <SunIcon size={16} />
+        ) : mode === "dark" ? (
+          <MoonIcon size={16} />
+        ) : (
+          <MonitorIcon size={16} />
+        )}
       </span>
-      <span className={styles.label}>{label}</span>
+      <span className={styles.label}>
+        {m.pages.settings.themeLabel}: {label}
+      </span>
     </button>
   );
 }

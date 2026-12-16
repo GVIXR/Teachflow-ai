@@ -474,6 +474,21 @@ export const en = {
     errorDetails: "Error details",
     reload: "Reload",
   },
+  validation: {
+    required: "This field is required.",
+    tooLong: "Must be {max} characters or fewer.",
+    tooLongItem: "Item {index} must be {max} characters or fewer.",
+    notInteger: "Please enter a whole number.",
+    outOfRange: "Enter a value between {min} and {max}.",
+    tooManyItems: "Enter at most {max} items.",
+    invalidOption: "Please select a valid option.",
+    duplicate: "Duplicate entries are not allowed.",
+    invalidFormat: "Please enter a valid value format.",
+    notAllowed: "This value is not allowed here.",
+    httpsRequired: "Cloud provider URLs must start with https://.",
+    loopbackRequired:
+      "Local provider URLs must point to this computer (localhost or 127.0.0.1).",
+  },
 };
 
 export type Messages = typeof en;

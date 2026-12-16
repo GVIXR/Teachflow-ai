@@ -13,7 +13,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
-import { useMessages } from "../../i18n";
+import { formatFieldError, useMessages } from "../../i18n";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { FieldError } from "../../domain/core/validation";
 import {
@@ -553,11 +553,11 @@ function QuizForm({
     }
   };
 
+  const m = useMessages();
+
   const fieldError = (field: string): string | undefined => {
     const fe = fieldErrors.find((e) => e.field === field);
-    return fe
-      ? `${fe.code}${fe.params ? ` (${JSON.stringify(fe.params)})` : ""}`
-      : undefined;
+    return fe ? formatFieldError(fe, m.validation) : undefined;
   };
 
   const handleTypeToggle = (type: QuestionType) => {
@@ -755,7 +755,13 @@ function QuizForm({
             value={objectives}
             onChange={(e) => setObjectives(e.target.value)}
             placeholder={page.learningObjectivesPlaceholder}
+            aria-invalid={fieldError("learningObjectives") ? "true" : undefined}
           />
+          {fieldError("learningObjectives") && (
+            <p className={styles.fieldError}>
+              {fieldError("learningObjectives")}
+            </p>
+          )}
         </div>
       </fieldset>
 

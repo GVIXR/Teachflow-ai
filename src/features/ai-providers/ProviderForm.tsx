@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { format, useMessages } from "../../i18n";
+import { format, formatFieldError, useMessages } from "../../i18n";
 import {
   cliCommandDefaults,
   cliProviderProtocols,
@@ -70,11 +70,11 @@ function defaultFormState(): FormState {
   };
 }
 
-function fieldErrorCode(
+function findFieldError(
   errors: FieldError[],
   field: string,
-): string | undefined {
-  return errors.find((e) => e.field === field)?.code;
+): FieldError | undefined {
+  return errors.find((e) => e.field === field);
 }
 
 export function ProviderForm({
@@ -311,6 +311,11 @@ export function ProviderForm({
     credPhase === "saving" ||
     credPhase === "removing";
 
+  const getFieldError = (field: string): string | undefined => {
+    const fe = findFieldError(fieldErrors, field);
+    return fe ? formatFieldError(fe, m.validation) : undefined;
+  };
+
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <fieldset className={styles.section}>
@@ -331,14 +336,14 @@ export function ProviderForm({
             maxLength={60}
             disabled={isBusy}
             aria-describedby={
-              fieldErrorCode(fieldErrors, "label") ? "pf-label-err" : undefined
+              getFieldError("label") ? "pf-label-err" : undefined
             }
-            aria-invalid={!!fieldErrorCode(fieldErrors, "label")}
+            aria-invalid={!!getFieldError("label")}
             onChange={(e) => update("label", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "label") && (
+          {getFieldError("label") && (
             <p id="pf-label-err" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "label")}
+              {getFieldError("label")}
             </p>
           )}
         </div>
@@ -414,17 +419,23 @@ export function ProviderForm({
               maxLength={300}
               disabled={isBusy}
               aria-describedby="pf-cli-hint"
-              aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+              aria-invalid={!!getFieldError("baseUrl")}
               onChange={(e) => update("baseUrl", e.target.value)}
             />
-            <p id="pf-cli-hint" className={styles.hint}>
-              {format(page.cliCommandHint, {
-                command:
-                  cliCommandDefaults[
-                    form.protocol as keyof typeof cliCommandDefaults
-                  ],
-              })}
-            </p>
+            {getFieldError("baseUrl") ? (
+              <p id="pf-cli-hint" className={styles.fieldError}>
+                {getFieldError("baseUrl")}
+              </p>
+            ) : (
+              <p id="pf-cli-hint" className={styles.hint}>
+                {format(page.cliCommandHint, {
+                  command:
+                    cliCommandDefaults[
+                      form.protocol as keyof typeof cliCommandDefaults
+                    ],
+                })}
+              </p>
+            )}
           </div>
         ) : (
           <div className={styles.field}>
@@ -439,15 +450,12 @@ export function ProviderForm({
               maxLength={300}
               disabled={isBusy}
               aria-describedby="pf-url-hint"
-              aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+              aria-invalid={!!getFieldError("baseUrl")}
               onChange={(e) => update("baseUrl", e.target.value)}
             />
-            {fieldErrorCode(fieldErrors, "baseUrl") ? (
+            {getFieldError("baseUrl") ? (
               <p id="pf-url-hint" className={styles.fieldError}>
-                {fieldErrorCode(fieldErrors, "baseUrl") === "not_allowed" &&
-                form.kind === "local"
-                  ? page.hints.baseUrlLocal
-                  : page.hints.baseUrlCloud}
+                {getFieldError("baseUrl")}
               </p>
             ) : (
               <p id="pf-url-hint" className={styles.hint}>
@@ -466,7 +474,7 @@ export function ProviderForm({
             baseUrl={form.baseUrl}
             value={form.model}
             onChange={(model) => update("model", model)}
-            fieldError={fieldErrorCode(fieldErrors, "model")}
+            fieldError={getFieldError("model")}
             disabled={isBusy}
           />
         </div>

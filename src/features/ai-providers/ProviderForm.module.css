@@ -150,3 +150,17 @@
   margin-left: auto;
   color: var(--color-danger);
 }
+
+.geminiWarning {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+  background: color-mix(
+    in srgb,
+    var(--color-warning) 8%,
+    var(--color-surface)
+  );
+  border: 1px solid color-mix(in srgb, var(--color-warning) 25%, transparent);
+  border-radius: var(--radius-sm);
+}

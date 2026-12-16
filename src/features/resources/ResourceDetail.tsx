@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
+import { ConfirmBar } from "../../components/ui/ConfirmBar";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
@@ -39,6 +40,7 @@ export function ResourceDetail({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [showAnswers, setShowAnswers] = useState(true);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
@@ -100,10 +102,6 @@ export function ResourceDetail({
   const handleDelete = async () => {
     if (!resource) return;
     setDeleteError(false);
-    const confirmed = window.confirm(
-      format(detail.deleteConfirm, { title: resource.title }),
-    );
-    if (!confirmed) return;
     setDeleting(true);
     const result = await deleteResource(id);
     if (result.ok) {
@@ -111,6 +109,7 @@ export function ResourceDetail({
     } else {
       setDeleteError(true);
       setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -224,13 +223,26 @@ export function ResourceDetail({
           )}
 
           <div className={styles.dangerZone}>
-            <Button
-              variant="secondary"
-              disabled={deleting}
-              onClick={handleDelete}
-            >
-              {detail.deleteButton}
-            </Button>
+            {confirmDelete ? (
+              <ConfirmBar
+                message={format(detail.deleteConfirm, {
+                  title: resource.title,
+                })}
+                confirmLabel={deleting ? detail.deleting : detail.deleteButton}
+                cancelLabel={m.pages.aiProviders.cancel}
+                busy={deleting}
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmDelete(false)}
+              />
+            ) : (
+              <Button
+                variant="danger"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(true)}
+              >
+                {deleting ? detail.deleting : detail.deleteButton}
+              </Button>
+            )}
             {deleteError && (
               <p className={styles.deleteError} role="alert">
                 {detail.deleteError}

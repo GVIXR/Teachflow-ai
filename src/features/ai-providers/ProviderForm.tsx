@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { ConfirmBar } from "../../components/ui/ConfirmBar";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, formatFieldError, useMessages } from "../../i18n";
@@ -135,6 +136,8 @@ export function ProviderForm({
   const [credPhase, setCredPhase] = useState<CredPhase>("idle");
   const [credError, setCredError] = useState<string | undefined>();
   const [apiKeyInput, setApiKeyInput] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemoveKey, setConfirmRemoveKey] = useState(false);
   const savedProviderIdRef = useRef<string | null>(null);
 
   const labelRef = useRef<HTMLInputElement>(null);
@@ -299,9 +302,7 @@ export function ProviderForm({
 
   const handleDelete = async () => {
     if (!providerId) return;
-    const confirmed = window.confirm(page.deleteConfirm);
-    if (!confirmed) return;
-
+    setConfirmDelete(false);
     setPhase("deleting");
     setErrorMessage(undefined);
 
@@ -346,8 +347,7 @@ export function ProviderForm({
 
   const handleRemoveKey = async () => {
     if (!form.id) return;
-    const confirmed = window.confirm(page.removeApiKey + "?");
-    if (!confirmed) return;
+    setConfirmRemoveKey(false);
     setCredPhase("removing");
     setCredError(undefined);
     const result = await deleteProviderCredential(form.id);
@@ -653,24 +653,6 @@ export function ProviderForm({
               </div>
             )}
 
-            {/* Edit mode: full credential management */}
-            {mode === "add" && (
-              <fieldset className={styles.section}>
-                <legend className={styles.sectionTitle}>
-                  {page.sections.activeProvider}
-                </legend>
-                <label className={styles.checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={setActiveOnSave}
-                    disabled={isBusy}
-                    onChange={(e) => setSetActiveOnSave(e.target.checked)}
-                  />
-                  {page.setActiveOnSave}
-                </label>
-              </fieldset>
-            )}
-
             {mode === "edit" && form.id && (
               <>
                 {/* Status display */}
@@ -687,7 +669,7 @@ export function ProviderForm({
                 </div>
 
                 {/* Idle: action buttons */}
-                {credPhase === "idle" && (
+                {credPhase === "idle" && !confirmRemoveKey && (
                   <div className={styles.credActions}>
                     {form.credential === "none" ? (
                       <Button
@@ -708,14 +690,28 @@ export function ProviderForm({
                         </Button>
                         <Button
                           type="button"
+                          variant="danger"
                           disabled={isBusy}
-                          onClick={handleRemoveKey}
+                          onClick={() => setConfirmRemoveKey(true)}
                         >
                           {page.removeApiKey}
                         </Button>
                       </>
                     )}
                   </div>
+                )}
+
+                {credPhase === "idle" && confirmRemoveKey && (
+                  <ConfirmBar
+                    message={format(page.removeApiKeyConfirm, {
+                      name: form.label || form.id,
+                    })}
+                    confirmLabel={page.removeApiKey}
+                    cancelLabel={page.cancel}
+                    busy={isBusy}
+                    onConfirm={handleRemoveKey}
+                    onCancel={() => setConfirmRemoveKey(false)}
+                  />
                 )}
 
                 {/* Entering: password input */}
@@ -762,7 +758,7 @@ export function ProviderForm({
 
                 {/* Removing indicator */}
                 {credPhase === "removing" && (
-                  <p className={styles.hint}>{page.savingApiKey}</p>
+                  <p className={styles.hint}>{page.removingApiKey}</p>
                 )}
 
                 {/* Credential errors */}
@@ -817,6 +813,23 @@ export function ProviderForm({
         </p>
       )}
 
+      {confirmDelete && mode === "edit" && providerId && (
+        <div className={styles.confirmRow}>
+          <ConfirmBar
+            message={format(page.deleteConfirm, {
+              name: form.label || providerId,
+            })}
+            confirmLabel={
+              phase === "deleting" ? page.deleting : page.deleteProvider
+            }
+            cancelLabel={page.cancel}
+            busy={isBusy}
+            onConfirm={handleDelete}
+            onCancel={() => setConfirmDelete(false)}
+          />
+        </div>
+      )}
+
       <div className={styles.actions}>
         <Button type="submit" variant="primary" disabled={isBusy}>
           {phase === "saving" ? page.saving : page.save}
@@ -824,14 +837,15 @@ export function ProviderForm({
         <Button type="button" disabled={isBusy} onClick={onCancel}>
           {page.cancel}
         </Button>
-        {mode === "edit" && providerId && (
+        {mode === "edit" && providerId && !confirmDelete && (
           <Button
             type="button"
+            variant="danger"
             disabled={isBusy}
             className={styles.deleteButton}
-            onClick={handleDelete}
+            onClick={() => setConfirmDelete(true)}
           >
-            {phase === "deleting" ? page.saving : page.deleteProvider}
+            {phase === "deleting" ? page.deleting : page.deleteProvider}
           </Button>
         )}
       </div>

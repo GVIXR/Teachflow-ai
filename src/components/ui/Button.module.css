@@ -46,6 +46,15 @@
   background: var(--color-rule);
 }
 
+.danger {
+  background: var(--color-danger);
+  color: var(--color-pen-contrast);
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 85%, #000000);
+}
+
 .sm {
   min-height: 1.75rem;
   padding: 0 var(--space-3);

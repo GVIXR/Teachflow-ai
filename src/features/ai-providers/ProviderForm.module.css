@@ -171,6 +171,10 @@
   accent-color: var(--color-pen);
 }
 
+.confirmRow {
+  margin-bottom: var(--space-3);
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -181,5 +185,4 @@
 
 .deleteButton {
   margin-left: auto;
-  color: var(--color-danger);
 }

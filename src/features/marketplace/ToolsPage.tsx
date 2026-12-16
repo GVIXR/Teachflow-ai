@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { requiresCredential } from "../../domain/providers";
 import { bundledToolCatalog, type PluginStatus } from "../../domain/tools";
 import { format, useMessages } from "../../i18n";
+import { useNavigate } from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
 import { loadPreferences } from "../../lib/storage";
 import styles from "./ToolsPage.module.css";
@@ -14,6 +15,7 @@ type FilterValue = "all" | PluginStatus;
 export function ToolsPage() {
   const m = useMessages();
   const page = m.pages.tools;
+  const navigate = useNavigate();
 
   const [filter, setFilter] = useState<FilterValue>("all");
   const [activeProviderLabel, setActiveProviderLabel] = useState<string | null>(
@@ -137,16 +139,34 @@ export function ToolsPage() {
               </div>
 
               <div className={styles.cardFooter}>
-                <span className={styles.cardCategory}>{copy.category}</span>
-                <span className={styles.footerNote}>
-                  {isInstalled
-                    ? activeProviderLabel
-                      ? format(page.providerReady, {
-                          name: activeProviderLabel,
-                        })
-                      : page.providerMissing
-                    : page.badges.requiresBackend}
-                </span>
+                <div className={styles.footerInfo}>
+                  <span className={styles.cardCategory}>{copy.category}</span>
+                  <span className={styles.footerNote}>
+                    {isInstalled
+                      ? activeProviderLabel
+                        ? format(page.providerReady, {
+                            name: activeProviderLabel,
+                          })
+                        : page.providerMissing
+                      : page.badges.requiresBackend}
+                  </span>
+                </div>
+                {isInstalled && tool.workflowId === "quiz-generator" && (
+                  <div className={styles.footerActions}>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => navigate("quizGenerator")}
+                    >
+                      {page.openTool}
+                    </Button>
+                    {!activeProviderLabel && (
+                      <Button size="sm" onClick={() => navigate("aiProviders")}>
+                        {page.connectProvider}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           );

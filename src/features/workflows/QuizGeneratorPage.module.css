@@ -160,9 +160,11 @@
   color: var(--color-ink-muted);
 }
 
-.successActions {
+.successActions,
+.emptyActions {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 

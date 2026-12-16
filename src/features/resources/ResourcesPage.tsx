@@ -7,6 +7,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages } from "../../i18n";
 import type { ResourceSummary } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
+import { useNavigate, useNavigationIntent } from "../../lib/navigation";
 import { listResources } from "../../lib/storage";
 import { ResourceDetail } from "./ResourceDetail";
 import styles from "./ResourcesPage.module.css";
@@ -27,13 +28,23 @@ export function ResourcesPage() {
   const m = useMessages();
   const page = m.pages.resources;
   const labels = m.labels;
+  const navigate = useNavigate();
+  const { intent, clearIntent } = useNavigationIntent();
 
   const [items, setItems] = useState<ResourceSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => intent?.resourceId ?? null,
+  );
+
+  useEffect(() => {
+    if (intent?.resourceId) {
+      clearIntent();
+    }
+  }, [intent, clearIntent]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +109,15 @@ export function ResourcesPage() {
           }
         />
       ) : items.length === 0 && offset === 0 ? (
-        <EmptyState title={page.emptyTitle} body={page.emptyBody} />
+        <EmptyState
+          title={page.emptyTitle}
+          body={page.emptyBody}
+          action={
+            <Button variant="primary" onClick={() => navigate("quizGenerator")}>
+              {page.openQuizGenerator}
+            </Button>
+          }
+        />
       ) : (
         <>
           <ul className={styles.list} role="list">

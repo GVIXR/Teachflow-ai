@@ -38,8 +38,8 @@ import type { Quiz } from "../../domain/quiz/output";
 import { quizWorkflow } from "../../domain/quiz/definition";
 import { createQuizExecutor } from "./quizExecutor";
 import { createWorkflowSession } from "../../domain/workflow/session";
-import { loadPreferences } from "../../lib/storage";
-import { saveResource } from "../../lib/storage";
+import { loadPreferences, saveResource } from "../../lib/storage";
+import { useNavigate } from "../../lib/navigation";
 import { saveAndAccept } from "./quizSave";
 import { listProviders } from "../../lib/providers";
 import {
@@ -60,6 +60,7 @@ export function QuizGeneratorPage() {
   const m = useMessages();
   const page = m.pages.quizGenerator;
   const labels = m.labels;
+  const navigate = useNavigate();
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -166,7 +167,14 @@ export function QuizGeneratorPage() {
         <EmptyState
           title={page.noProvider}
           body={page.staleConfig}
-          action={<Button onClick={reload}>{m.states.reload}</Button>}
+          action={
+            <div className={styles.emptyActions}>
+              <Button variant="primary" onClick={() => navigate("settings")}>
+                {page.goToSettings}
+              </Button>
+              <Button onClick={reload}>{m.states.reload}</Button>
+            </div>
+          }
         />
       </Page>
     );
@@ -175,7 +183,15 @@ export function QuizGeneratorPage() {
   if (phase === "no-provider") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noProvider} body={page.noProviderHint} />
+        <EmptyState
+          title={page.noProvider}
+          body={page.noProviderHint}
+          action={
+            <Button variant="primary" onClick={() => navigate("aiProviders")}>
+              {page.goToProviders}
+            </Button>
+          }
+        />
       </Page>
     );
   }
@@ -183,7 +199,15 @@ export function QuizGeneratorPage() {
   if (phase === "no-credential") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noCredential} body={page.noCredentialHint} />
+        <EmptyState
+          title={page.noCredential}
+          body={page.noCredentialHint}
+          action={
+            <Button variant="primary" onClick={() => navigate("aiProviders")}>
+              {page.goToProviders}
+            </Button>
+          }
+        />
       </Page>
     );
   }
@@ -219,6 +243,7 @@ function QuizWorkflow({
   onReset: () => void;
 }) {
   const m = useMessages();
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const pendingResourceRef = useRef<ReturnType<
@@ -420,6 +445,9 @@ function QuizWorkflow({
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
         <div className={styles.successActions}>
+          <Button variant="primary" onClick={() => navigate("resources")}>
+            {page.goToResources}
+          </Button>
           <Button onClick={onReset}>{page.generateAnother}</Button>
         </div>
       </div>

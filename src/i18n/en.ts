@@ -65,7 +65,13 @@ export const en = {
       gettingStarted: "Workspace status",
       recentResources: "Recent resources",
       openResourceHint:
-        "Open My Resources in the sidebar to view full quizzes.",
+        "Open My Resources to review full quizzes or manage saved materials.",
+      actions: {
+        openProviders: "Open AI Providers",
+        openQuizGenerator: "Open Quiz Generator",
+        browseTools: "Browse Tools",
+        openResources: "Open My Resources",
+      },
       statusUnavailable: "Could not read live workspace status.",
       steps: {
         connect: {
@@ -106,6 +112,8 @@ export const en = {
         comingSoon: "Coming soon",
         requiresBackend: "Backend plugin support pending",
       },
+      openTool: "Open Tool",
+      connectProvider: "Connect AI Provider",
       providerReady: "Active provider: {name}",
       providerMissing:
         "Add or activate an AI provider in AI Providers before running tools.",
@@ -144,6 +152,7 @@ export const en = {
       description: "Materials you created and saved.",
       emptyTitle: "Nothing saved yet",
       emptyBody: "Results you save from a tool appear here.",
+      openQuizGenerator: "Open Quiz Generator",
       loadError: "Could not load your resources.",
       retry: "Retry",
       updated: "Updated {date}",
@@ -310,6 +319,7 @@ export const en = {
       noProviderHint:
         "Go to AI Providers to configure a provider and set it as active.",
       goToProviders: "Go to AI Providers",
+      goToSettings: "Go to Settings",
       noCredential: "API key required.",
       noCredentialHint:
         "Add an API key for the active provider in AI Provider settings.",

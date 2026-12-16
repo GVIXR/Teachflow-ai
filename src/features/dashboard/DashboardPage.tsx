@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
 import { LoadingState } from "../../components/ui/LoadingState";
 import {
   requiresCredential,
@@ -9,6 +10,7 @@ import {
 import type { ResourceSummary } from "../../domain/resources";
 import { bundledToolCatalog } from "../../domain/tools";
 import { format, useMessages } from "../../i18n";
+import { useNavigate } from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
 import { loadPreferences, listResources } from "../../lib/storage";
 import styles from "./DashboardPage.module.css";
@@ -25,6 +27,7 @@ export function DashboardPage() {
   const m = useMessages();
   const page = m.pages.dashboard;
   const labels = m.labels;
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<DashboardStatus>({
@@ -144,6 +147,13 @@ export function DashboardPage() {
               <p className={styles.stepBody}>{page.steps.connect.body}</p>
               <div className={styles.statusRow}>
                 <Badge variant={connect.variant}>{connect.text}</Badge>
+                <Button
+                  size="sm"
+                  variant={status.activeReady ? "secondary" : "primary"}
+                  onClick={() => navigate("aiProviders")}
+                >
+                  {page.actions.openProviders}
+                </Button>
               </div>
             </div>
           </li>
@@ -158,6 +168,16 @@ export function DashboardPage() {
                     count: String(installedCount),
                   })}
                 </Badge>
+                <Button
+                  size="sm"
+                  variant={status.activeReady ? "primary" : "secondary"}
+                  onClick={() => navigate("quizGenerator")}
+                >
+                  {page.actions.openQuizGenerator}
+                </Button>
+                <Button size="sm" onClick={() => navigate("tools")}>
+                  {page.actions.browseTools}
+                </Button>
               </div>
             </div>
           </li>
@@ -168,6 +188,9 @@ export function DashboardPage() {
               <p className={styles.stepBody}>{page.steps.review.body}</p>
               <div className={styles.statusRow}>
                 <Badge variant={review.variant}>{review.text}</Badge>
+                <Button size="sm" onClick={() => navigate("resources")}>
+                  {page.actions.openResources}
+                </Button>
               </div>
             </div>
           </li>
@@ -185,13 +208,19 @@ export function DashboardPage() {
           <ul className={styles.recentList}>
             {status.recentResources.map((item) => (
               <li key={item.id} className={styles.recentItem}>
-                <span className={styles.recentTitle}>{item.title}</span>
-                <span className={styles.recentMeta}>
-                  <Badge variant="muted" size="sm">
-                    {labels.resourceKinds[item.kind]}
-                  </Badge>
-                  <span>{item.subject}</span>
-                </span>
+                <button
+                  type="button"
+                  className={styles.recentButton}
+                  onClick={() => navigate("resources", { resourceId: item.id })}
+                >
+                  <span className={styles.recentTitle}>{item.title}</span>
+                  <span className={styles.recentMeta}>
+                    <Badge variant="muted" size="sm">
+                      {labels.resourceKinds[item.kind]}
+                    </Badge>
+                    <span>{item.subject}</span>
+                  </span>
+                </button>
               </li>
             ))}
           </ul>

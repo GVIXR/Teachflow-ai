@@ -128,6 +128,12 @@
   color: var(--color-ink-muted);
 }
 
+.hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
 .testOk {
   margin: 0;
   font-size: var(--text-xs);

@@ -49,6 +49,9 @@ describe("protocol-to-kind constraints in form", () => {
     expect(enforceKind("openai", "local")).toBe("cloud");
     expect(enforceKind("openai-compatible", "cloud")).toBe("cloud");
     expect(enforceKind("openai-compatible", "local")).toBe("local");
+    expect(enforceKind("claude-code", "local")).toBe("cloud");
+    expect(enforceKind("agy", "local")).toBe("cloud");
+    expect(enforceKind("codex", "local")).toBe("cloud");
   });
 });
 

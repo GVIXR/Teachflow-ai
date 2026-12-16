@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { format, useMessages } from "../../i18n";
 import {
+  cliCommandDefaults,
+  cliProviderProtocols,
   generateProviderId,
+  httpProviderProtocols,
+  isCliProtocol,
   kindsForProtocol,
-  providerProtocols,
   requiresCredential,
   validateProviderConfig,
   type ProviderConfig,
@@ -149,9 +152,20 @@ export function ProviderForm({
     setForm((prev) => {
       const next = { ...prev, [key]: value };
       if (key === "protocol") {
-        const kinds = kindsForProtocol(value as ProviderProtocol);
+        const nextProto = value as ProviderProtocol;
+        const wasCli = isCliProtocol(prev.protocol);
+        const willBeCli = isCliProtocol(nextProto);
+        const kinds = kindsForProtocol(nextProto);
         if (!kinds.includes(next.kind)) {
           next.kind = kinds[0];
+        }
+        if (wasCli !== willBeCli) {
+          next.baseUrl = "";
+        }
+        if (willBeCli && (!next.model || wasCli === false)) {
+          next.model = "default";
+        } else if (!willBeCli && wasCli && next.model === "default") {
+          next.model = "";
         }
       }
       if (key === "label" && mode === "add") {
@@ -168,6 +182,7 @@ export function ProviderForm({
 
   const availableKinds = kindsForProtocol(form.protocol);
   const isActive = form.id === activeProviderId;
+  const isCli = isCliProtocol(form.protocol);
   const needsCredential = requiresCredential(form as ProviderConfig);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -186,7 +201,13 @@ export function ProviderForm({
     const result = await saveProvider(validated.value);
     if (!result.ok) {
       setPhase("save-error");
-      setErrorMessage(result.error.message);
+      const isPendingCliBackend =
+        isCliProtocol(validated.value.protocol) &&
+        (result.error.code === "validation_failed" ||
+          result.error.code === "unsupported_protocol");
+      setErrorMessage(
+        isPendingCliBackend ? page.cliBackendSaveNotice : page.saveError,
+      );
       return;
     }
     onSaved();
@@ -335,11 +356,22 @@ export function ProviderForm({
               update("protocol", e.target.value as ProviderProtocol)
             }
           >
-            {providerProtocols.map((p) => (
-              <option key={p} value={p}>
-                {labels.protocols[p]}
-              </option>
-            ))}
+            {httpProviderProtocols.length > 0 && (
+              <optgroup label={page.protocolGroups.http}>
+                {httpProviderProtocols.map((p) => (
+                  <option key={p} value={p}>
+                    {labels.protocols[p]}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label={page.protocolGroups.cli}>
+              {cliProviderProtocols.map((p) => (
+                <option key={p} value={p}>
+                  {labels.protocols[p]}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 
@@ -364,39 +396,72 @@ export function ProviderForm({
           </div>
         )}
 
-        <div className={styles.field}>
-          <label htmlFor="pf-url" className={styles.label}>
-            {page.fields.baseUrl}
-          </label>
-          <input
-            id="pf-url"
-            type="url"
-            className={styles.input}
-            value={form.baseUrl}
-            maxLength={300}
-            disabled={isBusy}
-            aria-describedby="pf-url-hint"
-            aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
-            onChange={(e) => update("baseUrl", e.target.value)}
-          />
-          {fieldErrorCode(fieldErrors, "baseUrl") ? (
-            <p id="pf-url-hint" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "baseUrl") === "not_allowed" &&
-              form.kind === "local"
-                ? page.hints.baseUrlLocal
-                : page.hints.baseUrlCloud}
+        {isCli ? (
+          <div className={styles.field}>
+            <label htmlFor="pf-cli-cmd" className={styles.label}>
+              {page.cliCommandLabel}
+            </label>
+            <input
+              id="pf-cli-cmd"
+              type="text"
+              className={styles.input}
+              value={form.baseUrl}
+              placeholder={
+                cliCommandDefaults[
+                  form.protocol as keyof typeof cliCommandDefaults
+                ]
+              }
+              maxLength={300}
+              disabled={isBusy}
+              aria-describedby="pf-cli-hint"
+              aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+              onChange={(e) => update("baseUrl", e.target.value)}
+            />
+            <p id="pf-cli-hint" className={styles.hint}>
+              {format(page.cliCommandHint, {
+                command:
+                  cliCommandDefaults[
+                    form.protocol as keyof typeof cliCommandDefaults
+                  ],
+              })}
             </p>
-          ) : (
-            <p id="pf-url-hint" className={styles.hint}>
-              {form.kind === "cloud"
-                ? page.hints.baseUrlCloud
-                : page.hints.baseUrlLocal}
-            </p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className={styles.field}>
+            <label htmlFor="pf-url" className={styles.label}>
+              {page.fields.baseUrl}
+            </label>
+            <input
+              id="pf-url"
+              type="url"
+              className={styles.input}
+              value={form.baseUrl}
+              maxLength={300}
+              disabled={isBusy}
+              aria-describedby="pf-url-hint"
+              aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+              onChange={(e) => update("baseUrl", e.target.value)}
+            />
+            {fieldErrorCode(fieldErrors, "baseUrl") ? (
+              <p id="pf-url-hint" className={styles.fieldError}>
+                {fieldErrorCode(fieldErrors, "baseUrl") === "not_allowed" &&
+                form.kind === "local"
+                  ? page.hints.baseUrlLocal
+                  : page.hints.baseUrlCloud}
+              </p>
+            ) : (
+              <p id="pf-url-hint" className={styles.hint}>
+                {form.kind === "cloud"
+                  ? page.hints.baseUrlCloud
+                  : page.hints.baseUrlLocal}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className={styles.field}>
           <ModelSelector
+            key={form.protocol}
             protocol={form.protocol}
             baseUrl={form.baseUrl}
             value={form.model}
@@ -421,8 +486,23 @@ export function ProviderForm({
           {page.sections.credential}
         </legend>
 
-        {/* Local providers: no credential needed */}
-        {!needsCredential && (
+        {/* CLI or local providers: no API key stored */}
+        {isCli && (
+          <div className={styles.cliNotice} role="note">
+            <p className={styles.cliSessionTitle}>{page.cliSessionStatus}</p>
+            <p className={styles.hint}>
+              {format(page.cliNoScrapingNote, {
+                command:
+                  cliCommandDefaults[
+                    form.protocol as keyof typeof cliCommandDefaults
+                  ],
+              })}
+            </p>
+            <p className={styles.hint}>{page.cliConnectionPending}</p>
+          </div>
+        )}
+
+        {!isCli && !needsCredential && (
           <p className={styles.hint}>{page.credentialNotRequired}</p>
         )}
 
@@ -565,8 +645,8 @@ export function ProviderForm({
       )}
 
       {(phase === "save-error" || phase === "delete-error") && errorMessage && (
-        <p className={styles.saveError}>
-          {phase === "delete-error" ? page.deleteError : page.saveError}
+        <p className={styles.saveError} role="alert">
+          {phase === "delete-error" ? page.deleteError : errorMessage}
         </p>
       )}
 

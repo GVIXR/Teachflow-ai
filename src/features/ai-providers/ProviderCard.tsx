@@ -3,7 +3,11 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { testProviderConnection } from "../../lib/ai";
 import { useMessages } from "../../i18n";
-import type { ProviderConfig } from "../../domain/providers";
+import {
+  isCliProtocol,
+  providerAuthMode,
+  type ProviderConfig,
+} from "../../domain/providers";
 import styles from "./ProviderCard.module.css";
 
 interface ProviderCardProps {
@@ -32,6 +36,8 @@ export function ProviderCard({
   const m = useMessages();
   const page = m.pages.aiProviders;
   const labels = m.labels;
+  const isCli = isCliProtocol(provider.protocol);
+  const authMode = providerAuthMode(provider.protocol, provider.kind);
 
   const [testState, setTestState] = useState<TestState>({ status: "idle" });
 
@@ -54,7 +60,14 @@ export function ProviderCard({
   }, [provider.id]);
 
   const credentialStatus = () => {
-    if (provider.kind === "local") {
+    if (authMode === "cli-session") {
+      return (
+        <span className={styles.credentialNeutral}>
+          {page.cliSessionStatus}
+        </span>
+      );
+    }
+    if (authMode === "none") {
       return (
         <span className={styles.credentialNeutral}>
           {page.credentialNotRequired}
@@ -93,20 +106,25 @@ export function ProviderCard({
                 {page.active}
               </Badge>
             )}
+            {isCli && (
+              <Badge variant="info" size="sm">
+                {page.cliBadge}
+              </Badge>
+            )}
           </div>
         </header>
 
         {/* Meta */}
         <div className={styles.meta}>
           <span className={styles.metaItem}>
-            <span className={styles.metaLabel}>Protocol</span>{" "}
+            <span className={styles.metaLabel}>{page.fields.protocol}</span>{" "}
             {labels.protocols[provider.protocol]}
           </span>
           <span className={styles.metaDot} aria-hidden="true">
             {"·"}
           </span>
           <span className={styles.metaItem}>
-            <span className={styles.metaLabel}>Model</span>{" "}
+            <span className={styles.metaLabel}>{page.fields.model}</span>{" "}
             <code className={styles.modelId}>{provider.model}</code>
           </span>
           <span className={styles.metaDot} aria-hidden="true">
@@ -119,6 +137,8 @@ export function ProviderCard({
 
         {/* Credential */}
         <div className={styles.credential}>{credentialStatus()}</div>
+
+        {isCli && <p className={styles.hint}>{page.cliConnectionPending}</p>}
 
         {/* Test result */}
         {testState.status === "ok" && (
@@ -137,7 +157,11 @@ export function ProviderCard({
       {/* Footer actions */}
       <footer className={styles.cardFooter}>
         <Button onClick={onEdit}>{page.editProvider}</Button>
-        <Button onClick={handleTest} disabled={testState.status === "testing"}>
+        <Button
+          onClick={handleTest}
+          disabled={isCli || testState.status === "testing"}
+          title={isCli ? page.cliConnectionPending : undefined}
+        >
           {testState.status === "testing"
             ? page.testingConnection
             : page.testConnection}

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { generateProviderId, kindsForProtocol } from "./providers";
+import {
+  cliCommandDefaults,
+  generateProviderId,
+  isCliProtocol,
+  kindsForProtocol,
+  providerAuthMode,
+} from "./providers";
 
 describe("generateProviderId", () => {
   it("produces a non-empty string for any label", () => {
@@ -41,10 +47,13 @@ describe("generateProviderId", () => {
 });
 
 describe("kindsForProtocol", () => {
-  it("returns [cloud] for openai, anthropic, gemini", () => {
+  it("returns [cloud] for openai, anthropic, gemini, and CLI cloud agents", () => {
     expect(kindsForProtocol("openai")).toEqual(["cloud"]);
     expect(kindsForProtocol("anthropic")).toEqual(["cloud"]);
     expect(kindsForProtocol("gemini")).toEqual(["cloud"]);
+    expect(kindsForProtocol("agy")).toEqual(["cloud"]);
+    expect(kindsForProtocol("claude-code")).toEqual(["cloud"]);
+    expect(kindsForProtocol("codex")).toEqual(["cloud"]);
   });
 
   it("returns [cloud, local] for openai-compatible", () => {
@@ -53,5 +62,27 @@ describe("kindsForProtocol", () => {
 
   it("returns [local] for ollama", () => {
     expect(kindsForProtocol("ollama")).toEqual(["local"]);
+  });
+});
+
+describe("CLI cloud provider helpers", () => {
+  it("identifies CLI protocols and default commands", () => {
+    expect(isCliProtocol("agy")).toBe(true);
+    expect(isCliProtocol("claude-code")).toBe(true);
+    expect(isCliProtocol("codex")).toBe(true);
+    expect(isCliProtocol("openai")).toBe(false);
+    expect(isCliProtocol("ollama")).toBe(false);
+
+    expect(cliCommandDefaults.agy).toBe("agy");
+    expect(cliCommandDefaults["claude-code"]).toBe("claude");
+    expect(cliCommandDefaults.codex).toBe("codex");
+  });
+
+  it("resolves auth modes without requiring API keys for CLI sessions", () => {
+    expect(providerAuthMode("claude-code", "cloud")).toBe("cli-session");
+    expect(providerAuthMode("agy", "cloud")).toBe("cli-session");
+    expect(providerAuthMode("codex", "cloud")).toBe("cli-session");
+    expect(providerAuthMode("openai", "cloud")).toBe("api-key");
+    expect(providerAuthMode("ollama", "local")).toBe("none");
   });
 });

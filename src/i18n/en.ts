@@ -47,6 +47,9 @@ export const en = {
       gemini: "Google Gemini",
       "openai-compatible": "OpenAI Compatible",
       ollama: "Ollama",
+      agy: "Antigravity CLI (agy)",
+      "claude-code": "Claude Code CLI",
+      codex: "OpenAI Codex CLI",
     },
     questionTypes: {
       "multiple-choice": "Multiple Choice",
@@ -166,6 +169,28 @@ export const en = {
       configureProvider: "Configure",
       testConnectionHint:
         "Connection testing will be available in a future update.",
+      protocolGroups: {
+        http: "API & Local Servers",
+        cli: "CLI Cloud Agents (Headless)",
+      },
+      stats: {
+        providerSingular: "Provider",
+        providerPlural: "Providers",
+        activeProvider: "Active Provider",
+        cloud: "Cloud",
+        local: "Local",
+      },
+      cliBadge: "CLI Headless",
+      cliSessionStatus: "Uses logged-in CLI session (headless mode)",
+      cliNoScrapingNote:
+        "Prompts are passed to your already logged-in {command} CLI in headless mode. TeachFlow AI never reads or scrapes CLI auth tokens.",
+      cliCommandLabel: "CLI Command Override (Optional)",
+      cliCommandHint:
+        "Leave blank to use default `{command}`, or enter a custom executable path.",
+      cliConnectionPending:
+        "CLI connection testing and execution await the Rust backend runner.",
+      cliBackendSaveNotice:
+        "CLI provider UI is ready, but this build's Rust backend does not yet store CLI protocols. Saving will work once the backend CLI connector is added.",
       fields: {
         label: "Name",
         protocol: "Protocol",
@@ -235,7 +260,7 @@ export const en = {
         "The AI returned an unexpected response format. Try regenerating.",
       saveError: "Could not save the quiz.",
       unsupportedProtocol:
-        "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
+        "This provider protocol is not yet supported by the backend. Switch to OpenAI, Anthropic, Ollama, or OpenAI Compatible for now.",
       retrySave: "Retry Save",
       staleConfig:
         "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",

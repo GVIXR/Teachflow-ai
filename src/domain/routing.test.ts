@@ -31,7 +31,7 @@ function prefs(overrides?: {
   return {
     activeProviderId:
       overrides && "activeProviderId" in overrides
-        ? overrides.activeProviderId ?? null
+        ? (overrides.activeProviderId ?? null)
         : "p1",
     workflowRouting: overrides?.routing ?? {},
   };
@@ -152,11 +152,7 @@ describe("resolveWorkflowRoute — fallback", () => {
   });
 
   it("returns null fallback when not configured", () => {
-    const result = resolveWorkflowRoute(
-      "quiz-generator",
-      prefs(),
-      providers,
-    );
+    const result = resolveWorkflowRoute("quiz-generator", prefs(), providers);
     expect(result.fallback).toBeNull();
     expect(result.fallbackStale).toBe(false);
   });

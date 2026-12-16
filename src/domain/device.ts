@@ -84,8 +84,7 @@ const TIER_DEFINITIONS: Record<
   },
   3: {
     label: "Strong",
-    description:
-      "Medium to large models (7–13B parameters). Good performance.",
+    description: "Medium to large models (7–13B parameters). Good performance.",
   },
   4: {
     label: "Powerhouse",

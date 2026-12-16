@@ -120,9 +120,9 @@ describe("classifyCapability — memory pressure", () => {
       noGpu,
     );
     expect(r.level).toBe(2);
-    expect(
-      r.factors.some((f) => f.includes("Moderate memory pressure")),
-    ).toBe(true);
+    expect(r.factors.some((f) => f.includes("Moderate memory pressure"))).toBe(
+      true,
+    );
   });
 });
 

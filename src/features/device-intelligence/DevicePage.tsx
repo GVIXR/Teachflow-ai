@@ -109,7 +109,9 @@ export function DevicePage() {
             <h2 className={styles.sectionTitle}>{page.sections.hardware}</h2>
             <dl className={styles.specs}>
               <HwRow label={page.hardware.cpu}>
-                {hardware.cpu.model === "Unknown" ? page.hardware.unknown : hardware.cpu.model}
+                {hardware.cpu.model === "Unknown"
+                  ? page.hardware.unknown
+                  : hardware.cpu.model}
                 {" · "}
                 {hardware.cpu.logicalCores} {page.hardware.threads}
                 {hardware.cpu.physicalCores !== null &&
@@ -129,26 +131,20 @@ export function DevicePage() {
               )}
               <HwRow label={page.hardware.os}>
                 {hardware.os.name} {hardware.os.version}
-                {hardware.os.kernelVersion &&
-                  ` · ${hardware.os.kernelVersion}`}
+                {hardware.os.kernelVersion && ` · ${hardware.os.kernelVersion}`}
               </HwRow>
               {hardware.disk.totalGib !== null && (
                 <HwRow label={page.hardware.storage}>
-                  {hardware.disk.totalGib} GiB ·{" "}
-                  {hardware.disk.availableGib} GiB {page.hardware.free}
-                  {hardware.disk.mountPoint &&
-                    ` (${hardware.disk.mountPoint})`}
+                  {hardware.disk.totalGib} GiB · {hardware.disk.availableGib}{" "}
+                  GiB {page.hardware.free}
+                  {hardware.disk.mountPoint && ` (${hardware.disk.mountPoint})`}
                 </HwRow>
               )}
 
               {gpus.length > 0 ? (
-                gpus.map((gpu, i) => (
-                  <GpuRow key={i} gpu={gpu} page={page} />
-                ))
+                gpus.map((gpu, i) => <GpuRow key={i} gpu={gpu} page={page} />)
               ) : (
-                <HwRow label={page.hardware.gpu}>
-                  {page.hardware.unknown}
-                </HwRow>
+                <HwRow label={page.hardware.gpu}>{page.hardware.unknown}</HwRow>
               )}
             </dl>
           </section>
@@ -199,10 +195,7 @@ export function DevicePage() {
                   <ProbeStatusDisplay status={software.ollama} page={page} />
                 </HwRow>
                 <HwRow label={page.software.lmStudio}>
-                  <ProbeStatusDisplay
-                    status={software.lmStudio}
-                    page={page}
-                  />
+                  <ProbeStatusDisplay status={software.lmStudio} page={page} />
                 </HwRow>
               </dl>
               {software.ollama.status === "NotFound" && (
@@ -397,9 +390,7 @@ function ModelGroup({
             <div className={styles.modelName}>{m.name}</div>
             <div className={styles.modelMeta}>
               {m.params} · ~
-              {Math.round(
-                (m.weightsMib + m.kvCacheMib + m.runtimeMib) / 1024,
-              )}{" "}
+              {Math.round((m.weightsMib + m.kvCacheMib + m.runtimeMib) / 1024)}{" "}
               GiB min · {m.minThreads}+ threads
             </div>
             <div className={styles.modelNote}>{m.note}</div>

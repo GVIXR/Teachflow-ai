@@ -293,7 +293,9 @@ export function ProviderForm({
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <fieldset className={styles.section}>
-        <legend className={styles.sectionTitle}>{page.sections.identity}</legend>
+        <legend className={styles.sectionTitle}>
+          {page.sections.identity}
+        </legend>
 
         <div className={styles.field}>
           <label htmlFor="pf-label" className={styles.label}>
@@ -415,7 +417,9 @@ export function ProviderForm({
 
       {/* Credential section */}
       <fieldset className={styles.section}>
-        <legend className={styles.sectionTitle}>{page.sections.credential}</legend>
+        <legend className={styles.sectionTitle}>
+          {page.sections.credential}
+        </legend>
 
         {/* Local providers: no credential needed */}
         {!needsCredential && (
@@ -442,9 +446,13 @@ export function ProviderForm({
                 {/* Status display */}
                 <div className={styles.credentialStatus}>
                   {form.credential === "stored" ? (
-                    <p className={styles.credentialStored}>{page.credentialStored}</p>
+                    <p className={styles.credentialStored}>
+                      {page.credentialStored}
+                    </p>
                   ) : (
-                    <p className={styles.credentialNone}>{page.credentialNone}</p>
+                    <p className={styles.credentialNone}>
+                      {page.credentialNone}
+                    </p>
                   )}
                 </div>
 
@@ -507,7 +515,9 @@ export function ProviderForm({
                         disabled={credPhase === "saving"}
                         onClick={handleSaveKey}
                       >
-                        {credPhase === "saving" ? page.savingApiKey : page.saveApiKey}
+                        {credPhase === "saving"
+                          ? page.savingApiKey
+                          : page.saveApiKey}
                       </Button>
                       <Button
                         type="button"
@@ -537,7 +547,9 @@ export function ProviderForm({
 
       {mode === "edit" && form.id && (
         <fieldset className={styles.section}>
-          <legend className={styles.sectionTitle}>{page.sections.activeProvider}</legend>
+          <legend className={styles.sectionTitle}>
+            {page.sections.activeProvider}
+          </legend>
           <div className={styles.field}>
             <Button
               type="button"

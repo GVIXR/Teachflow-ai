@@ -8,10 +8,13 @@
   border: none;
   border-radius: var(--radius-sm);
   color: var(--color-ink-muted);
-  font: var(--weight-regular) var(--text-sm) / var(--leading-normal) var(--font-ui);
+  font: var(--weight-regular) var(--text-sm) / var(--leading-normal)
+    var(--font-ui);
   cursor: pointer;
   text-align: left;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .toggle:hover {

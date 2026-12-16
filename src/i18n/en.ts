@@ -178,8 +178,7 @@ export const en = {
         customModel: "Custom Model ID",
       },
       hints: {
-        baseUrlCloud:
-          "Must use HTTPS, e.g. https://api.openai.com/v1",
+        baseUrlCloud: "Must use HTTPS, e.g. https://api.openai.com/v1",
         baseUrlLocal:
           "Must point to this computer, e.g. http://localhost:11434",
         id: "Generated automatically from the provider name.",

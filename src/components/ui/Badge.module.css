@@ -30,12 +30,20 @@
 }
 .success {
   color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  background: color-mix(
+    in srgb,
+    var(--color-success) 12%,
+    var(--color-surface)
+  );
   border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
 }
 .warning {
   color: var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+  background: color-mix(
+    in srgb,
+    var(--color-warning) 12%,
+    var(--color-surface)
+  );
   border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
 }
 .danger {

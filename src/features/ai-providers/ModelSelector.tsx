@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMessages } from "../../i18n";
-import {
-  getCatalogModels,
-  hasCatalog,
-} from "../../domain/model-catalog";
+import { getCatalogModels, hasCatalog } from "../../domain/model-catalog";
 import type { ProviderProtocol } from "../../domain/providers";
 import { listOllamaModels, type OllamaModelInfo } from "../../lib/ai";
 import styles from "./ModelSelector.module.css";
@@ -45,7 +42,9 @@ export function ModelSelector({
     showCatalog && isCatalogValue ? "catalog" : "custom",
   );
 
-  const [ollamaState, setOllamaState] = useState<OllamaState>({ status: "idle" });
+  const [ollamaState, setOllamaState] = useState<OllamaState>({
+    status: "idle",
+  });
 
   const fetchOllamaModels = useCallback(async () => {
     if (protocol !== "ollama" || !baseUrl) return;
@@ -93,7 +92,9 @@ export function ModelSelector({
         <p className={styles.notice}>{page.hints.geminiNotSupported}</p>
         <input
           type="text"
-          className={[styles.input, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+          className={[styles.input, fieldError ? styles.inputError : ""]
+            .filter(Boolean)
+            .join(" ")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="e.g. gemini-2.0-flash"
@@ -101,14 +102,17 @@ export function ModelSelector({
           aria-describedby={fieldError ? "model-error" : undefined}
         />
         {fieldError && (
-          <span id="model-error" className={styles.fieldError}>{fieldError}</span>
+          <span id="model-error" className={styles.fieldError}>
+            {fieldError}
+          </span>
         )}
       </div>
     );
   }
 
   if (protocol === "ollama") {
-    const ollamaModels = resolvedOllamaState.status === "ok" ? resolvedOllamaState.models : [];
+    const ollamaModels =
+      resolvedOllamaState.status === "ok" ? resolvedOllamaState.models : [];
 
     return (
       <div className={styles.root}>
@@ -153,7 +157,8 @@ export function ModelSelector({
           />
         )}
 
-        {(resolvedOllamaState.status === "ok" || resolvedOllamaState.status === "idle") && (
+        {(resolvedOllamaState.status === "ok" ||
+          resolvedOllamaState.status === "idle") && (
           <>
             {ollamaModels.length > 0 && (
               <div className={styles.modeToggle}>
@@ -178,9 +183,11 @@ export function ModelSelector({
               </div>
             )}
 
-            {(mode === "catalog" && ollamaModels.length > 0) ? (
+            {mode === "catalog" && ollamaModels.length > 0 ? (
               <select
-                className={[styles.select, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+                className={[styles.select, fieldError ? styles.inputError : ""]
+                  .filter(Boolean)
+                  .join(" ")}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 disabled={disabled}
@@ -194,7 +201,9 @@ export function ModelSelector({
             ) : (
               <input
                 type="text"
-                className={[styles.input, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+                className={[styles.input, fieldError ? styles.inputError : ""]
+                  .filter(Boolean)
+                  .join(" ")}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder="e.g. llama3:latest"
@@ -240,7 +249,9 @@ export function ModelSelector({
         {mode === "catalog" ? (
           <>
             <select
-              className={[styles.select, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+              className={[styles.select, fieldError ? styles.inputError : ""]
+                .filter(Boolean)
+                .join(" ")}
               value={value}
               onChange={(e) => onChange(e.target.value)}
               disabled={disabled}
@@ -248,14 +259,19 @@ export function ModelSelector({
             >
               {catalogModels.map((cm) => (
                 <option key={cm.id} value={cm.id}>
-                  {cm.name}{cm.contextWindow ? ` — ${(cm.contextWindow / 1000).toFixed(0)}k ctx` : ""}
+                  {cm.name}
+                  {cm.contextWindow
+                    ? ` — ${(cm.contextWindow / 1000).toFixed(0)}k ctx`
+                    : ""}
                 </option>
               ))}
             </select>
             {(() => {
               const selected = catalogModels.find((cm) => cm.id === value);
               return selected?.description ? (
-                <p className={styles.modelDescription}>{selected.description}</p>
+                <p className={styles.modelDescription}>
+                  {selected.description}
+                </p>
               ) : null;
             })()}
           </>
@@ -263,14 +279,14 @@ export function ModelSelector({
           <>
             <input
               type="text"
-              className={[styles.input, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+              className={[styles.input, fieldError ? styles.inputError : ""]
+                .filter(Boolean)
+                .join(" ")}
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="e.g. gpt-4o"
               disabled={disabled}
-              aria-describedby={
-                fieldError ? "model-error" : "model-hint"
-              }
+              aria-describedby={fieldError ? "model-error" : "model-hint"}
             />
             <p id="model-hint" className={styles.hint}>
               {page.hints.customModelHint}
@@ -292,7 +308,9 @@ export function ModelSelector({
       <label className={styles.label}>{page.fields.model}</label>
       <input
         type="text"
-        className={[styles.input, fieldError ? styles.inputError : ""].filter(Boolean).join(" ")}
+        className={[styles.input, fieldError ? styles.inputError : ""]
+          .filter(Boolean)
+          .join(" ")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. gpt-4o"

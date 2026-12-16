@@ -167,10 +167,7 @@ export function AiProvidersPage() {
       ) : (
         <>
           {/* Stats overview */}
-          <HubStats
-            providers={providers}
-            activeProviderId={activeProviderId}
-          />
+          <HubStats providers={providers} activeProviderId={activeProviderId} />
 
           {/* Provider cards grid */}
           <div className={styles.cardGrid} role="list">

@@ -25,7 +25,9 @@ export function ThemeToggle() {
       aria-label={`${m.pages.settings.themeLabel}: ${label}`}
       title={`${m.pages.settings.themeLabel}: ${label}`}
     >
-      <span className={styles.icon} aria-hidden="true">{icon}</span>
+      <span className={styles.icon} aria-hidden="true">
+        {icon}
+      </span>
       <span className={styles.label}>{label}</span>
     </button>
   );

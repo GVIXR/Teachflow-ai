@@ -163,7 +163,10 @@ describe("setProviderCredential", () => {
 
   it("calls set_provider_credential with id and apiKey", async () => {
     invoke.mockResolvedValue(null);
-    const result = await setProviderCredential("openai-prod-ab12", "sk-test-key");
+    const result = await setProviderCredential(
+      "openai-prod-ab12",
+      "sk-test-key",
+    );
     expect(result).toEqual({ ok: true, value: null });
     expect(invoke).toHaveBeenCalledWith("set_provider_credential", {
       id: "openai-prod-ab12",
@@ -173,7 +176,10 @@ describe("setProviderCredential", () => {
 
   it("returns credential_unavailable when keyring is inaccessible", async () => {
     invoke.mockImplementationOnce(() =>
-      Promise.reject({ code: "credential_unavailable", message: "No storage access." }),
+      Promise.reject({
+        code: "credential_unavailable",
+        message: "No storage access.",
+      }),
     );
     const result = await setProviderCredential("p1", "some-key");
     expect(result.ok).toBe(false);

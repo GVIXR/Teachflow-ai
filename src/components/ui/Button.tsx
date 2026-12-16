@@ -16,7 +16,12 @@ export function Button({
   return (
     <button
       type={type}
-      className={[styles.button, styles[variant], size !== "default" ? styles[size] : "", className]
+      className={[
+        styles.button,
+        styles[variant],
+        size !== "default" ? styles[size] : "",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       {...props}

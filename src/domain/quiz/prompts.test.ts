@@ -36,12 +36,7 @@ describe("buildQuizMessages", () => {
   it("includes domain field names (prompt, answer, sampleAnswer)", () => {
     const msgs = buildQuizMessages({
       ...baseInput,
-      questionTypes: [
-        "multiple-choice",
-        "true-false",
-        "short-answer",
-        "essay",
-      ],
+      questionTypes: ["multiple-choice", "true-false", "short-answer", "essay"],
     });
     const system = msgs[0].content;
     expect(system).toContain('"prompt"');

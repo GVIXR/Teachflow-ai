@@ -70,7 +70,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       const stored = result.value.uiTheme;
       if (stored && stored !== mode) {
         setModeState(stored);
-        try { localStorage.setItem(LS_KEY, stored); } catch { /* ignore */ }
+        try {
+          localStorage.setItem(LS_KEY, stored);
+        } catch {
+          /* ignore */
+        }
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,7 +83,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const setMode = useCallback((next: ThemeMode) => {
     userChangedRef.current = true;
     setModeState(next);
-    try { localStorage.setItem(LS_KEY, next); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(LS_KEY, next);
+    } catch {
+      /* ignore */
+    }
     loadPreferences().then((result) => {
       if (!result.ok) return;
       savePreferences({ ...result.value, uiTheme: next });

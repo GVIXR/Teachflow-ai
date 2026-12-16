@@ -15,10 +15,7 @@ import type { AppError } from "../../domain/core/errors";
 import { loadPreferences, savePreferences } from "../../lib/storage";
 import { listProviders } from "../../lib/providers";
 import type { ProviderConfig } from "../../domain/providers";
-import {
-  resolveWorkflowRoute,
-  type WorkflowRoute,
-} from "../../domain/routing";
+import { resolveWorkflowRoute, type WorkflowRoute } from "../../domain/routing";
 import type { WorkflowId } from "../../domain/workflow/definition";
 import styles from "./SettingsPage.module.css";
 
@@ -40,20 +37,22 @@ export function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadPreferences(), listProviders()]).then(([prefsResult, providersResult]) => {
-      if (!active) return;
-      if (prefsResult.ok) {
-        setPrefs(prefsResult.value);
-      } else {
-        setError(prefsResult.error);
-        setPhase("load-error");
-        return;
-      }
-      if (providersResult.ok) {
-        setProviders(providersResult.value);
-      }
-      setPhase("ready");
-    });
+    Promise.all([loadPreferences(), listProviders()]).then(
+      ([prefsResult, providersResult]) => {
+        if (!active) return;
+        if (prefsResult.ok) {
+          setPrefs(prefsResult.value);
+        } else {
+          setError(prefsResult.error);
+          setPhase("load-error");
+          return;
+        }
+        if (providersResult.ok) {
+          setProviders(providersResult.value);
+        }
+        setPhase("ready");
+      },
+    );
     return () => {
       active = false;
       clearTimeout(savedTimer.current);
@@ -318,7 +317,8 @@ export function SettingsPage() {
                     </p>
                   )}
                   {route.fallbackProviderId &&
-                    route.fallbackProviderId === (route.providerId ?? p.activeProviderId) && (
+                    route.fallbackProviderId ===
+                      (route.providerId ?? p.activeProviderId) && (
                       <p className={styles.staleWarning}>
                         {page.workflowRouting.samePrimaryFallbackWarning}
                       </p>
@@ -335,7 +335,10 @@ export function SettingsPage() {
                   >
                     <option value="">{page.workflowRouting.noFallback}</option>
                     {providers
-                      .filter((pv) => pv.id !== (route.providerId ?? p.activeProviderId))
+                      .filter(
+                        (pv) =>
+                          pv.id !== (route.providerId ?? p.activeProviderId),
+                      )
                       .map((pv) => (
                         <option key={pv.id} value={pv.id}>
                           {pv.label}

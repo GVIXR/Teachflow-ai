@@ -29,13 +29,13 @@ export function App() {
 
   return (
     <ThemeProvider>
-    <I18nProvider>
-      <AppShell sidebar={<Sidebar current={route} onNavigate={setRoute} />}>
-        <ErrorBoundary key={route}>
-          <CurrentPage />
-        </ErrorBoundary>
-      </AppShell>
-    </I18nProvider>
+      <I18nProvider>
+        <AppShell sidebar={<Sidebar current={route} onNavigate={setRoute} />}>
+          <ErrorBoundary key={route}>
+            <CurrentPage />
+          </ErrorBoundary>
+        </AppShell>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

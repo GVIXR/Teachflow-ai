@@ -44,9 +44,11 @@ const validQuizJson = JSON.stringify({
 
 describe("createQuizExecutor", () => {
   it("returns parsed JSON on success", async () => {
-    const mockExecuteAi = vi.fn<ExecuteAiFn>().mockResolvedValue(
-      ok({ content: validQuizJson, model: "gpt-4o", usage: null }),
-    );
+    const mockExecuteAi = vi
+      .fn<ExecuteAiFn>()
+      .mockResolvedValue(
+        ok({ content: validQuizJson, model: "gpt-4o", usage: null }),
+      );
     const executor = createQuizExecutor("test-provider", mockExecuteAi);
     const result = await executor(mockRequest, new AbortController().signal);
     expect(typeof result).toBe("object");
@@ -67,9 +69,9 @@ describe("createQuizExecutor", () => {
   });
 
   it("throws AppError on provider_failed", async () => {
-    const mockExecuteAi = vi.fn<ExecuteAiFn>().mockResolvedValue(
-      err(appError("provider_failed", "Network error.")),
-    );
+    const mockExecuteAi = vi
+      .fn<ExecuteAiFn>()
+      .mockResolvedValue(err(appError("provider_failed", "Network error.")));
     const executor = createQuizExecutor("test-provider", mockExecuteAi);
     await expect(
       executor(mockRequest, new AbortController().signal),
@@ -81,15 +83,15 @@ describe("createQuizExecutor", () => {
     ctrl.abort();
     const mockExecuteAi = vi.fn<ExecuteAiFn>();
     const executor = createQuizExecutor("test-provider", mockExecuteAi);
-    await expect(
-      executor(mockRequest, ctrl.signal),
-    ).rejects.toMatchObject({ code: "cancelled" });
+    await expect(executor(mockRequest, ctrl.signal)).rejects.toMatchObject({
+      code: "cancelled",
+    });
   });
 
   it("passes providerId and built messages to executeAi", async () => {
-    const mockExecuteAi = vi.fn<ExecuteAiFn>().mockResolvedValue(
-      ok({ content: validQuizJson }),
-    );
+    const mockExecuteAi = vi
+      .fn<ExecuteAiFn>()
+      .mockResolvedValue(ok({ content: validQuizJson }));
     const executor = createQuizExecutor("my-provider", mockExecuteAi);
     await executor(mockRequest, new AbortController().signal);
     expect(mockExecuteAi).toHaveBeenCalledWith(

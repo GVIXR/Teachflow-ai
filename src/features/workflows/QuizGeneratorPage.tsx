@@ -64,7 +64,8 @@ export function QuizGeneratorPage() {
   const [activeProvider, setActiveProvider] = useState<ProviderConfig | null>(
     null,
   );
-  const [fallbackProvider, setFallbackProvider] = useState<ProviderConfig | null>(null);
+  const [fallbackProvider, setFallbackProvider] =
+    useState<ProviderConfig | null>(null);
   const [defaults, setDefaults] = useState<{
     educationLevel: EducationLevel | null;
     outputLanguage: string;
@@ -80,54 +81,56 @@ export function QuizGeneratorPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([loadPreferences(), listProviders()]).then(async ([prefsResult, providersResult]) => {
-      if (!active) return;
+    Promise.all([loadPreferences(), listProviders()]).then(
+      async ([prefsResult, providersResult]) => {
+        if (!active) return;
 
-      if (!prefsResult.ok) {
-        setLoadError(prefsResult.error);
-        setPhase("error");
-        return;
-      }
-      if (!providersResult.ok) {
-        setLoadError(providersResult.error);
-        setPhase("error");
-        return;
-      }
+        if (!prefsResult.ok) {
+          setLoadError(prefsResult.error);
+          setPhase("error");
+          return;
+        }
+        if (!providersResult.ok) {
+          setLoadError(providersResult.error);
+          setPhase("error");
+          return;
+        }
 
-      const prefs = prefsResult.value;
-      setDefaults({
-        educationLevel: prefs.defaultEducationLevel,
-        outputLanguage: prefs.defaultOutputLanguage,
-      });
+        const prefs = prefsResult.value;
+        setDefaults({
+          educationLevel: prefs.defaultEducationLevel,
+          outputLanguage: prefs.defaultOutputLanguage,
+        });
 
-      const route = resolveWorkflowRoute(
-        quizWorkflow.id,
-        prefs,
-        providersResult.value,
-      );
+        const route = resolveWorkflowRoute(
+          quizWorkflow.id,
+          prefs,
+          providersResult.value,
+        );
 
-      if (route.primaryStale) {
-        setPhase("stale-config");
-        return;
-      }
+        if (route.primaryStale) {
+          setPhase("stale-config");
+          return;
+        }
 
-      if (!route.primary) {
-        setPhase("no-provider");
-        return;
-      }
+        if (!route.primary) {
+          setPhase("no-provider");
+          return;
+        }
 
-      const provider = route.primary;
-      if (requiresCredential(provider) && provider.credential !== "stored") {
+        const provider = route.primary;
+        if (requiresCredential(provider) && provider.credential !== "stored") {
+          setActiveProvider(provider);
+          setFallbackProvider(null);
+          setPhase("no-credential");
+          return;
+        }
+
         setActiveProvider(provider);
-        setFallbackProvider(null);
-        setPhase("no-credential");
-        return;
-      }
-
-      setActiveProvider(provider);
-      setFallbackProvider(route.fallback);
-      setPhase("ready");
-    });
+        setFallbackProvider(route.fallback);
+        setPhase("ready");
+      },
+    );
 
     return () => {
       active = false;
@@ -215,7 +218,9 @@ function QuizWorkflow({
 }) {
   const m = useMessages();
   const [saveError, setSaveError] = useState(false);
-  const pendingResourceRef = useRef<ReturnType<typeof createQuizResource> | null>(null);
+  const pendingResourceRef = useRef<ReturnType<
+    typeof createQuizResource
+  > | null>(null);
 
   const [useFallback, setUseFallback] = useState(false);
 
@@ -225,11 +230,9 @@ function QuizWorkflow({
 
   const primarySession = useMemo(
     () =>
-      createWorkflowSession(
-        quizWorkflow,
-        createQuizExecutor(provider.id),
-        { executionId: crypto.randomUUID() },
-      ),
+      createWorkflowSession(quizWorkflow, createQuizExecutor(provider.id), {
+        executionId: crypto.randomUUID(),
+      }),
     [provider.id],
   );
 
@@ -270,7 +273,8 @@ function QuizWorkflow({
   );
 
   const state = useFallback && fallbackSession ? fallbackState : primaryState;
-  const session = useFallback && fallbackSession ? activeFallbackSession : primarySession;
+  const session =
+    useFallback && fallbackSession ? activeFallbackSession : primarySession;
 
   // Reset to primary when the user deliberately goes back to draft (via Edit).
   // This gives the primary provider another chance rather than permanently
@@ -320,7 +324,9 @@ function QuizWorkflow({
         workflowId: quizWorkflow.id,
         workflowVersion: quizWorkflow.version,
         executionId: session.executionId,
-        provider: summarizeProvider(useFallback && fallbackProvider ? fallbackProvider : provider),
+        provider: summarizeProvider(
+          useFallback && fallbackProvider ? fallbackProvider : provider,
+        ),
       },
     });
     pendingResourceRef.current = resource;
@@ -435,9 +441,7 @@ function QuizWorkflow({
   if (state.status === "cancelled") {
     return (
       <div className={styles.actions}>
-        <Button onClick={() => session.regenerate()}>
-          {page.regenerate}
-        </Button>
+        <Button onClick={() => session.regenerate()}>{page.regenerate}</Button>
         <Button onClick={() => session.edit()}>{page.editQuestion}</Button>
       </div>
     );
@@ -483,9 +487,8 @@ function QuizForm({
   const [topic, setTopic] = useState(
     typeof draftRecord.topic === "string" ? draftRecord.topic : "",
   );
-  const [educationLevel, setEducationLevel] = useState<EducationLevel>(
-    initLevel,
-  );
+  const [educationLevel, setEducationLevel] =
+    useState<EducationLevel>(initLevel);
   const [grade, setGrade] = useState(() => {
     const val = draftRecord.grade;
     if (typeof val === "number") return val;
@@ -539,7 +542,9 @@ function QuizForm({
 
   const fieldError = (field: string): string | undefined => {
     const fe = fieldErrors.find((e) => e.field === field);
-    return fe ? `${fe.code}${fe.params ? ` (${JSON.stringify(fe.params)})` : ""}` : undefined;
+    return fe
+      ? `${fe.code}${fe.params ? ` (${JSON.stringify(fe.params)})` : ""}`
+      : undefined;
   };
 
   const handleTypeToggle = (type: QuestionType) => {
@@ -574,9 +579,7 @@ function QuizForm({
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       <fieldset className={styles.section}>
-        <legend className={styles.sectionTitle}>
-          {page.sectionInput}
-        </legend>
+        <legend className={styles.sectionTitle}>{page.sectionInput}</legend>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="qg-subject">
@@ -670,9 +673,7 @@ function QuizForm({
             aria-invalid={fieldError("questionCount") ? "true" : undefined}
           />
           {fieldError("questionCount") && (
-            <p className={styles.fieldError}>
-              {fieldError("questionCount")}
-            </p>
+            <p className={styles.fieldError}>{fieldError("questionCount")}</p>
           )}
         </div>
 
@@ -691,9 +692,7 @@ function QuizForm({
             ))}
           </div>
           {fieldError("questionTypes") && (
-            <p className={styles.fieldError}>
-              {fieldError("questionTypes")}
-            </p>
+            <p className={styles.fieldError}>{fieldError("questionTypes")}</p>
           )}
         </div>
 

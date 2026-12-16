@@ -1,13 +1,7 @@
 import styles from "./Badge.module.css";
 
 type BadgeVariant =
-  | "default"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info"
-  | "active"
-  | "muted";
+  "default" | "success" | "warning" | "danger" | "info" | "active" | "muted";
 type BadgeSize = "sm" | "md";
 
 interface BadgeProps {

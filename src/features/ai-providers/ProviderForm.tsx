@@ -6,16 +6,20 @@ import { format, formatFieldError, useMessages } from "../../i18n";
 import {
   cliCommandDefaults,
   cliProviderProtocols,
+  defaultBaseUrlFor,
   generateProviderId,
   httpProviderProtocols,
   isCliProtocol,
   kindsForProtocol,
+  providerPresets,
   requiresCredential,
   validateProviderConfig,
   type ProviderConfig,
   type ProviderKind,
+  type ProviderPreset,
   type ProviderProtocol,
 } from "../../domain/providers";
+import type { NavigationIntent } from "../../lib/navigation";
 import type { FieldError } from "../../domain/core/validation";
 import {
   deleteProvider,
@@ -31,6 +35,7 @@ interface ProviderFormProps {
   mode: "add" | "edit";
   providerId?: string;
   activeProviderId: string | null;
+  initialPreset?: NavigationIntent["addProviderPreset"];
   onSaved: () => void;
   onDeleted: (id: string) => void;
   onCancel: () => void;
@@ -58,16 +63,40 @@ interface FormState {
   credential: "none" | "stored";
 }
 
-function defaultFormState(): FormState {
+function defaultFormState(
+  preset?: NavigationIntent["addProviderPreset"],
+): FormState {
+  if (preset) {
+    return {
+      id: generateProviderId(preset.label),
+      label: preset.label,
+      protocol: preset.protocol,
+      kind: preset.kind,
+      baseUrl: preset.baseUrl,
+      model: preset.model ?? "",
+      credential: "none",
+    };
+  }
   return {
     id: "",
     label: "",
     protocol: "openai",
     kind: "cloud",
-    baseUrl: "",
-    model: "",
+    baseUrl: defaultBaseUrlFor("openai", "cloud"),
+    model: "gpt-4o-mini",
     credential: "none",
   };
+}
+
+function isKnownDefaultUrl(url: string): boolean {
+  const normalized = url.trim().replace(/\/+$/, "");
+  if (!normalized) return true;
+  return (
+    normalized === "https://api.openai.com/v1" ||
+    normalized === "https://api.anthropic.com" ||
+    normalized === "http://localhost:11434" ||
+    normalized === "http://localhost:1234/v1"
+  );
 }
 
 function findFieldError(
@@ -81,6 +110,7 @@ export function ProviderForm({
   mode,
   providerId,
   activeProviderId,
+  initialPreset,
   onSaved,
   onDeleted,
   onCancel,
@@ -93,13 +123,19 @@ export function ProviderForm({
   const [phase, setPhase] = useState<FormPhase>(
     mode === "edit" ? "loading" : "ready",
   );
-  const [form, setForm] = useState<FormState>(defaultFormState);
+  const [form, setForm] = useState<FormState>(() =>
+    mode === "add" ? defaultFormState(initialPreset) : defaultFormState(),
+  );
   const [fieldErrors, setFieldErrors] = useState<FieldError[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const [settingActive, setSettingActive] = useState(false);
+  const [setActiveOnSave, setSetActiveOnSave] = useState(
+    () => mode === "add" && activeProviderId === null,
+  );
   const [credPhase, setCredPhase] = useState<CredPhase>("idle");
   const [credError, setCredError] = useState<string | undefined>();
   const [apiKeyInput, setApiKeyInput] = useState("");
+  const savedProviderIdRef = useRef<string | null>(null);
 
   const labelRef = useRef<HTMLInputElement>(null);
   const apiKeyRef = useRef<HTMLInputElement>(null);
@@ -160,7 +196,9 @@ export function ProviderForm({
           next.kind = kinds[0];
         }
         if (wasCli !== willBeCli) {
-          next.baseUrl = "";
+          next.baseUrl = defaultBaseUrlFor(nextProto, next.kind);
+        } else if (!willBeCli && isKnownDefaultUrl(prev.baseUrl)) {
+          next.baseUrl = defaultBaseUrlFor(nextProto, next.kind);
         }
         if (willBeCli && (!next.model || wasCli === false)) {
           next.model = "default";
@@ -168,7 +206,13 @@ export function ProviderForm({
           next.model = "";
         }
       }
-      if (key === "label" && mode === "add") {
+      if (key === "kind" && !isCliProtocol(next.protocol)) {
+        const nextKind = value as ProviderKind;
+        if (isKnownDefaultUrl(prev.baseUrl)) {
+          next.baseUrl = defaultBaseUrlFor(next.protocol, nextKind);
+        }
+      }
+      if (key === "label" && mode === "add" && !savedProviderIdRef.current) {
         next.id = generateProviderId(value as string);
       }
       return next;
@@ -180,6 +224,21 @@ export function ProviderForm({
     }
   };
 
+  const applyPreset = (preset: ProviderPreset) => {
+    setFieldErrors([]);
+    setCredError(undefined);
+    setErrorMessage(undefined);
+    setForm((prev) => ({
+      ...prev,
+      id: savedProviderIdRef.current ?? generateProviderId(preset.label),
+      label: preset.label,
+      protocol: preset.protocol,
+      kind: preset.kind,
+      baseUrl: preset.baseUrl,
+      model: preset.model,
+    }));
+  };
+
   const availableKinds = kindsForProtocol(form.protocol);
   const isActive = form.id === activeProviderId;
   const isCli = isCliProtocol(form.protocol);
@@ -188,6 +247,7 @@ export function ProviderForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors([]);
+    setCredError(undefined);
 
     const validated = validateProviderConfig(form);
     if (!validated.ok) {
@@ -210,6 +270,30 @@ export function ProviderForm({
       );
       return;
     }
+
+    savedProviderIdRef.current = validated.value.id;
+
+    if (mode === "add" && needsCredential && apiKeyInput.trim()) {
+      const credResult = await setProviderCredential(
+        validated.value.id,
+        apiKeyInput.trim(),
+      );
+      if (!credResult.ok) {
+        setPhase("ready");
+        setCredError(
+          credResult.error.code === "credential_unavailable"
+            ? page.credentialUnavailable
+            : page.apiKeySaveError,
+        );
+        return;
+      }
+      setApiKeyInput("");
+    }
+
+    if (mode === "add" && setActiveOnSave) {
+      await onSetActive(validated.value.id);
+    }
+
     onSaved();
   };
 
@@ -316,8 +400,32 @@ export function ProviderForm({
     return fe ? formatFieldError(fe, m.validation) : undefined;
   };
 
+  const selectableHttpProtocols = httpProviderProtocols.filter(
+    (p) => p !== "gemini" || form.protocol === "gemini",
+  );
+
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      {mode === "add" && (
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>{page.presetsLabel}</legend>
+          <p className={styles.hint}>{page.presetsHint}</p>
+          <div className={styles.presetRow}>
+            {providerPresets.map((preset) => (
+              <Button
+                key={preset.id}
+                size="sm"
+                type="button"
+                disabled={isBusy}
+                onClick={() => applyPreset(preset)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <fieldset className={styles.section}>
         <legend className={styles.sectionTitle}>
           {page.sections.identity}
@@ -361,9 +469,9 @@ export function ProviderForm({
               update("protocol", e.target.value as ProviderProtocol)
             }
           >
-            {httpProviderProtocols.length > 0 && (
+            {selectableHttpProtocols.length > 0 && (
               <optgroup label={page.protocolGroups.http}>
-                {httpProviderProtocols.map((p) => (
+                {selectableHttpProtocols.map((p) => (
                   <option key={p} value={p}>
                     {labels.protocols[p]}
                   </option>
@@ -517,18 +625,52 @@ export function ProviderForm({
         {/* Cloud providers: credential management */}
         {needsCredential && (
           <>
-            {/* Add mode: credential not yet possible */}
+            {/* Add mode: optional direct API key input */}
             {mode === "add" && (
-              <>
-                <p className={styles.credentialNone}>{page.credentialNone}</p>
-                <div className={styles.field}>
-                  <Button disabled>{page.addApiKey}</Button>
-                  <p className={styles.hint}>{page.addApiKeyHint}</p>
-                </div>
-              </>
+              <div className={styles.field}>
+                <label htmlFor="pf-add-apikey" className={styles.label}>
+                  {page.apiKeyLabel}
+                </label>
+                <input
+                  id="pf-add-apikey"
+                  type="password"
+                  autoComplete="off"
+                  className={styles.input}
+                  value={apiKeyInput}
+                  placeholder={page.apiKeyPlaceholder}
+                  disabled={isBusy}
+                  onChange={(e) => {
+                    setApiKeyInput(e.target.value);
+                    setCredError(undefined);
+                  }}
+                />
+                <p className={styles.hint}>{page.addApiKeyOptionalHint}</p>
+                {credError && (
+                  <p className={styles.credentialError} role="alert">
+                    {credError}
+                  </p>
+                )}
+              </div>
             )}
 
             {/* Edit mode: full credential management */}
+            {mode === "add" && (
+              <fieldset className={styles.section}>
+                <legend className={styles.sectionTitle}>
+                  {page.sections.activeProvider}
+                </legend>
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    checked={setActiveOnSave}
+                    disabled={isBusy}
+                    onChange={(e) => setSetActiveOnSave(e.target.checked)}
+                  />
+                  {page.setActiveOnSave}
+                </label>
+              </fieldset>
+            )}
+
             {mode === "edit" && form.id && (
               <>
                 {/* Status display */}
@@ -632,6 +774,23 @@ export function ProviderForm({
           </>
         )}
       </fieldset>
+
+      {mode === "add" && (
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>
+            {page.sections.activeProvider}
+          </legend>
+          <label className={styles.checkboxLabel}>
+            <input
+              type="checkbox"
+              checked={setActiveOnSave}
+              disabled={isBusy}
+              onChange={(e) => setSetActiveOnSave(e.target.checked)}
+            />
+            {page.setActiveOnSave}
+          </label>
+        </fieldset>
+      )}
 
       {mode === "edit" && form.id && (
         <fieldset className={styles.section}>

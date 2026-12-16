@@ -41,6 +41,84 @@ export const cliCommandDefaults: Readonly<Record<CliProviderProtocol, string>> =
     codex: "codex",
   };
 
+export interface ProviderPreset {
+  id: string;
+  label: string;
+  protocol: ProviderProtocol;
+  kind: ProviderKind;
+  baseUrl: string;
+  model: string;
+}
+
+export const providerPresets: readonly ProviderPreset[] = [
+  {
+    id: "ollama",
+    label: "Local Ollama",
+    protocol: "ollama",
+    kind: "local",
+    baseUrl: "http://localhost:11434",
+    model: "",
+  },
+  {
+    id: "lm-studio",
+    label: "LM Studio",
+    protocol: "openai-compatible",
+    kind: "local",
+    baseUrl: "http://localhost:1234/v1",
+    model: "",
+  },
+  {
+    id: "openai",
+    label: "OpenAI",
+    protocol: "openai",
+    kind: "cloud",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+  },
+  {
+    id: "anthropic",
+    label: "Anthropic",
+    protocol: "anthropic",
+    kind: "cloud",
+    baseUrl: "https://api.anthropic.com",
+    model: "claude-sonnet-4-6",
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    protocol: "openai-compatible",
+    kind: "cloud",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.0-flash",
+  },
+  {
+    id: "claude-code",
+    label: "Claude Code CLI",
+    protocol: "claude-code",
+    kind: "cloud",
+    baseUrl: "",
+    model: "default",
+  },
+];
+
+export function defaultBaseUrlFor(
+  protocol: ProviderProtocol,
+  kind: ProviderKind,
+): string {
+  switch (protocol) {
+    case "openai":
+      return "https://api.openai.com/v1";
+    case "anthropic":
+      return "https://api.anthropic.com";
+    case "ollama":
+      return "http://localhost:11434";
+    case "openai-compatible":
+      return kind === "local" ? "http://localhost:1234/v1" : "";
+    default:
+      return "";
+  }
+}
+
 /** `local` = runs on this computer; content never leaves the device. */
 export type ProviderKind = "cloud" | "local";
 

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   cliCommandDefaults,
+  defaultBaseUrlFor,
   generateProviderId,
   isCliProtocol,
   kindsForProtocol,
   providerAuthMode,
+  providerPresets,
+  validateProviderConfig,
 } from "./providers";
 
 describe("generateProviderId", () => {
@@ -84,5 +87,41 @@ describe("CLI cloud provider helpers", () => {
     expect(providerAuthMode("codex", "cloud")).toBe("cli-session");
     expect(providerAuthMode("openai", "cloud")).toBe("api-key");
     expect(providerAuthMode("ollama", "local")).toBe("none");
+  });
+});
+
+describe("defaultBaseUrlFor and providerPresets", () => {
+  it("returns standard base URLs per protocol and kind", () => {
+    expect(defaultBaseUrlFor("openai", "cloud")).toBe(
+      "https://api.openai.com/v1",
+    );
+    expect(defaultBaseUrlFor("anthropic", "cloud")).toBe(
+      "https://api.anthropic.com",
+    );
+    expect(defaultBaseUrlFor("ollama", "local")).toBe("http://localhost:11434");
+    expect(defaultBaseUrlFor("openai-compatible", "local")).toBe(
+      "http://localhost:1234/v1",
+    );
+    expect(defaultBaseUrlFor("claude-code", "cloud")).toBe("");
+  });
+
+  it("provides valid presets including Gemini via openai-compatible", () => {
+    const gemini = providerPresets.find((p) => p.id === "gemini");
+    expect(gemini?.protocol).toBe("openai-compatible");
+    expect(gemini?.baseUrl).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/openai",
+    );
+    for (const preset of providerPresets) {
+      if (!preset.model) continue;
+      const res = validateProviderConfig({
+        id: `test-${preset.id}`,
+        label: preset.label,
+        kind: preset.kind,
+        protocol: preset.protocol,
+        baseUrl: preset.baseUrl,
+        model: preset.model,
+      });
+      expect(res.ok).toBe(true);
+    }
   });
 });

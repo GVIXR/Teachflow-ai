@@ -220,7 +220,15 @@ export const en = {
       credentialNone: "No API key",
       credentialNotRequired: "No credential needed",
       addApiKey: "Add API Key",
-      addApiKeyHint: "Save the provider first, then add your API key.",
+      addApiKeyHint:
+        "Stored in your system's secure keyring right after saving this provider.",
+      addApiKeyOptionalHint:
+        "Optional now—you can enter your API key here or add it later.",
+      setActiveOnSave: "Use as active provider right after saving",
+      presetsLabel: "Quick Presets",
+      presetsHint:
+        "Choose a provider preset to fill standard settings, or configure manually below.",
+      switchToGeminiPreset: "Switch to Gemini (OpenAI Compatible)",
       replaceApiKey: "Replace API Key",
       removeApiKey: "Remove API Key",
       apiKeyLabel: "API Key",

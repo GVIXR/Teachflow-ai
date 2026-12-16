@@ -11,6 +11,7 @@ export interface NavigationIntent {
     label: string;
     baseUrl: string;
     kind: ProviderKind;
+    model?: string;
   };
 }
 

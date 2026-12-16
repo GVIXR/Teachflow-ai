@@ -81,8 +81,8 @@ export function QuizGeneratorPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([loadPreferences(), listProviders()]).then(
-      async ([prefsResult, providersResult]) => {
+    Promise.all([loadPreferences(), listProviders()])
+      .then(async ([prefsResult, providersResult]) => {
         if (!active) return;
 
         if (!prefsResult.ok) {
@@ -129,8 +129,14 @@ export function QuizGeneratorPage() {
         setActiveProvider(provider);
         setFallbackProvider(route.fallback);
         setPhase("ready");
-      },
-    );
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoadError(
+          appError("unexpected", "An unexpected error occurred while loading."),
+        );
+        setPhase("error");
+      });
 
     return () => {
       active = false;
@@ -299,7 +305,9 @@ function QuizWorkflow({
     ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time fallback trigger
       setUseFallback(true);
-      void fallbackSession.submit(primaryState.input as unknown);
+      fallbackSession.submit(primaryState.input as unknown).catch(() => {
+        // submit() uses the state machine's internal error handling.
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryState.status]);

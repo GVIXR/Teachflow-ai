@@ -61,20 +61,31 @@ export const en = {
   pages: {
     dashboard: {
       title: "Dashboard",
-      description: "Prepare teaching materials with guided tools.",
-      gettingStarted: "Getting started",
+      description: "Prepare teaching materials with guided plugins.",
+      gettingStarted: "Workspace status",
+      recentResources: "Recent resources",
+      openResourceHint:
+        "Open My Resources in the sidebar to view full quizzes.",
+      statusUnavailable: "Could not read live workspace status.",
       steps: {
         connect: {
-          title: "Connect an AI provider",
-          body: "Choose a cloud service or a model running on this computer. You decide where your content is sent.",
+          title: "Connect an AI provider or CLI agent",
+          body: "Choose a cloud service, a local Ollama model, or a CLI cloud agent. You decide where your content is sent.",
+          ready: "Ready — using {name}",
+          needsSetup:
+            "{count} provider configured — set active or add an API key",
+          empty: "No provider configured yet — open AI Providers to connect",
         },
         pickTool: {
-          title: "Pick a tool",
-          body: "Start from a task, such as a quiz or a lesson plan, and fill in the details step by step.",
+          title: "Browse & pick a plugin tool",
+          body: "Start from a classroom task in Discover Tools or launch the bundled Quiz Generator directly.",
+          ready: "{count} bundled plugin ready (Quiz Generator)",
         },
         review: {
-          title: "Review and save",
-          body: "Edit the result, then save it to your resources or export it.",
+          title: "Review, edit, and save",
+          body: "Check generated questions and answer keys, then save them to My Resources.",
+          hasItems: "{count} saved resources in your library",
+          empty: "No saved resources yet — generate a quiz to get started",
         },
       },
       notAvailable: "Not available yet",
@@ -82,7 +93,48 @@ export const en = {
     tools: {
       title: "Discover Tools",
       description:
-        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
+        "Browse classroom plugins. Bundled tools run directly; marketplace plugins expand over time.",
+      filters: {
+        label: "Filter plugins",
+        all: "All ({count})",
+        installed: "Installed ({count})",
+        comingSoon: "Coming soon ({count})",
+      },
+      badges: {
+        installed: "Installed",
+        bundled: "Bundled",
+        comingSoon: "Coming soon",
+        requiresBackend: "Backend plugin support pending",
+      },
+      providerReady: "Active provider: {name}",
+      providerMissing:
+        "Add or activate an AI provider in AI Providers before running tools.",
+      catalog: {
+        quizGenerator: {
+          title: "Quiz Generator",
+          category: "Assessment",
+          description:
+            "Generate multiple-choice, true/false, short-answer, and essay questions by subject, grade, and learning objectives.",
+        },
+        essayFromPdf: {
+          title: "Essay Builder from PDF",
+          category: "Writing & Reading",
+          description:
+            "Upload a .pdf reading or handout and generate structured essay prompts and grading guidance.",
+        },
+        lessonBrainstorm: {
+          title: "Lesson Idea Brainstormer",
+          category: "Lesson Planning",
+          description:
+            "Turn curriculum topics and classroom constraints into engaging teaching activities and discussion prompts.",
+        },
+        presentationMaker: {
+          title: "Slide Deck Creator",
+          category: "Presentations",
+          description:
+            "Outline and export classroom PowerPoint presentations directly from your lesson materials.",
+        },
+      },
       emptyTitle: "No tools yet",
       emptyBody:
         "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",

@@ -9,6 +9,9 @@ export const en = {
   },
   nav: {
     label: "Main navigation",
+    skipToContent: "Skip to main content",
+    openMenu: "Open navigation",
+    closeMenu: "Close navigation",
     groups: {
       workspace: "Workspace",
       setup: "Setup",

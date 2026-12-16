@@ -142,3 +142,11 @@ export function MonitorIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function MenuIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 5.5H17M3 10H17M3 14.5H17" />
+    </Svg>
+  );
+}

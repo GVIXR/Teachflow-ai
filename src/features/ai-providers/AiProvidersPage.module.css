@@ -5,6 +5,17 @@
   margin-bottom: var(--space-5);
 }
 
+.activeError {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+}
+
 /* Card grid — responsive, min 22rem per card */
 .cardGrid {
   display: grid;

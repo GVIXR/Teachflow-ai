@@ -36,6 +36,8 @@ export function AiProvidersPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<AppError | null>(null);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
+  const [activeError, setActiveError] = useState(false);
+  const [updatingActiveId, setUpdatingActiveId] = useState<string | null>(null);
   const [loadTrigger, setLoadTrigger] = useState(0);
 
   useEffect(() => {
@@ -94,14 +96,25 @@ export function AiProvidersPage() {
   };
 
   const handleSetActive = async (id: string) => {
+    setActiveError(false);
+    setUpdatingActiveId(id);
     const prefsResult = await loadPreferences();
-    if (!prefsResult.ok) return;
+    if (!prefsResult.ok) {
+      setUpdatingActiveId(null);
+      setActiveError(true);
+      return;
+    }
     const newId = id === activeProviderId ? null : id;
     const result = await savePreferences({
       ...prefsResult.value,
       activeProviderId: newId,
     });
-    if (result.ok) setActiveProviderId(newId);
+    setUpdatingActiveId(null);
+    if (result.ok) {
+      setActiveProviderId(newId);
+    } else {
+      setActiveError(true);
+    }
   };
 
   /* ── Loading / Error ─────────────────────────────────────── */
@@ -175,6 +188,12 @@ export function AiProvidersPage() {
         </Button>
       </div>
 
+      {activeError && (
+        <p className={styles.activeError} role="alert">
+          {page.setActiveError}
+        </p>
+      )}
+
       {providers.length === 0 ? (
         <EmptyState
           title={page.emptyTitle}
@@ -197,6 +216,7 @@ export function AiProvidersPage() {
                 <ProviderCard
                   provider={p}
                   isActive={p.id === activeProviderId}
+                  updatingActive={updatingActiveId === p.id}
                   onEdit={() => setView({ edit: p.id })}
                   onSetActive={() => handleSetActive(p.id)}
                 />

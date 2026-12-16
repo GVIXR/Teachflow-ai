@@ -13,6 +13,7 @@ import styles from "./ProviderCard.module.css";
 interface ProviderCardProps {
   provider: ProviderConfig;
   isActive: boolean;
+  updatingActive?: boolean;
   onEdit: () => void;
   onSetActive: () => void;
 }
@@ -30,6 +31,7 @@ function protocolIcon(kind: "cloud" | "local"): string {
 export function ProviderCard({
   provider,
   isActive,
+  updatingActive = false,
   onEdit,
   onSetActive,
 }: ProviderCardProps) {
@@ -167,8 +169,12 @@ export function ProviderCard({
             : page.testConnection}
         </Button>
         <span className={styles.footerSpacer} />
-        <Button onClick={onSetActive}>
-          {isActive ? page.unsetActive : page.setActive}
+        <Button onClick={onSetActive} disabled={updatingActive}>
+          {updatingActive
+            ? page.saving
+            : isActive
+              ? page.unsetActive
+              : page.setActive}
         </Button>
       </footer>
     </article>

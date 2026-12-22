@@ -1,3 +1,4 @@
+mod agents;
 mod ai;
 mod commands;
 pub mod db;
@@ -40,6 +41,8 @@ pub fn run() {
             commands::cancel_run,
             commands::test_provider_connection,
             commands::list_ollama_models,
+            commands::list_agents,
+            commands::save_agent_settings,
             commands::get_device_info,
             commands::get_local_software,
         ])

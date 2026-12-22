@@ -7,6 +7,7 @@
 //! runtime worker is never stuck waiting on SQLite or the lock, and the main
 //! (UI) thread is never involved.
 
+use crate::agents::{self, AgentId, AgentStatus};
 use crate::ai;
 use crate::ai::http::{self, HttpClient};
 use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
@@ -470,6 +471,30 @@ pub async fn list_ollama_models(
         .into_iter()
         .map(|e| crate::ai::types::OllamaModelInfo { name: e.name })
         .collect())
+}
+
+// --- Agent CLIs (Codex, agy) ---
+
+/// Each agent's detection result, version, sign-in status and settings.
+#[tauri::command]
+pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<AgentStatus>, CommandError> {
+    let settings = blocking(&db, db::agent_settings::list).await?;
+    let setting_for = |id: AgentId| settings.iter().find(|s| s.id == id.as_str()).cloned();
+    let (codex, agy) = tokio::join!(
+        agents::status(AgentId::Codex, setting_for(AgentId::Codex)),
+        agents::status(AgentId::Agy, setting_for(AgentId::Agy)),
+    );
+    Ok(vec![codex, agy])
+}
+
+/// Saves an agent's program path and model overrides (empty clears them).
+#[tauri::command]
+pub async fn save_agent_settings(
+    db: State<'_, Database>,
+    settings: db::agent_settings::AgentSettingsInput,
+) -> Result<(), CommandError> {
+    let now = now_iso();
+    blocking(&db, move |db| db::agent_settings::save(db, &settings, &now)).await
 }
 
 #[tauri::command]

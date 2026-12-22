@@ -1,0 +1,23 @@
+{
+  "description": "A quiz is an object.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 4,
+    "questionTypes": ["multiple-choice", "true-false", "short-answer", "essay"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": [
+    {
+      "title": "T"
+    }
+  ],
+  "expected": {
+    "valid": false,
+    "error": "Quiz output is not an object."
+  }
+}

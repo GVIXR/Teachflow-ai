@@ -1,0 +1,39 @@
+{
+  "description": "Wrong value types and unknown options.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "college",
+    "grade": "7",
+    "questionCount": 2.5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "extreme",
+    "outputLanguage": 5
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "educationLevel",
+        "code": "invalid_option"
+      },
+      {
+        "field": "grade",
+        "code": "not_integer"
+      },
+      {
+        "field": "questionCount",
+        "code": "not_integer"
+      },
+      {
+        "field": "difficulty",
+        "code": "invalid_option"
+      },
+      {
+        "field": "outputLanguage",
+        "code": "invalid_option"
+      }
+    ]
+  }
+}

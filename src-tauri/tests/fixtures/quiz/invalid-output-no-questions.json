@@ -1,0 +1,21 @@
+{
+  "description": "A quiz needs a questions list.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 4,
+    "questionTypes": ["multiple-choice", "true-false", "short-answer", "essay"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T"
+  },
+  "expected": {
+    "valid": false,
+    "error": "Quiz output has no questions list."
+  }
+}

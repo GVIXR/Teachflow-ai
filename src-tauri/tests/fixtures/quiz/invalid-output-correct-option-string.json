@@ -1,0 +1,29 @@
+{
+  "description": "correctOption must be a number, not text.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["multiple-choice"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "multiple-choice",
+        "prompt": "Pick one",
+        "options": ["A", "B", "C", "D"],
+        "correctOption": "1"
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: correctOption out of range."
+  }
+}

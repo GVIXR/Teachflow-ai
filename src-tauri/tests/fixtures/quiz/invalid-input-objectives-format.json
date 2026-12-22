@@ -1,0 +1,24 @@
+{
+  "description": "Learning objectives must be a list of strings.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en",
+    "learningObjectives": ["ok", 7]
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "learningObjectives",
+        "code": "invalid_format"
+      }
+    ]
+  }
+}

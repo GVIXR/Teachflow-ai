@@ -1,0 +1,28 @@
+{
+  "description": "At most 5 learning objectives.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en",
+    "learningObjectives": ["a", "b", "c", "d", "e", "f"]
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "learningObjectives",
+        "code": "out_of_range",
+        "params": {
+          "min": 0,
+          "max": 5
+        }
+      }
+    ]
+  }
+}

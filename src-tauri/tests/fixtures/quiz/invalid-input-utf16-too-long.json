@@ -1,0 +1,26 @@
+{
+  "description": "41 emoji are 82 UTF-16 units: over the 80-unit subject limit.",
+  "check": "input",
+  "input": {
+    "subject": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "subject",
+        "code": "too_long",
+        "params": {
+          "max": 80
+        }
+      }
+    ]
+  }
+}

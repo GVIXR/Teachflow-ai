@@ -1,0 +1,29 @@
+{
+  "description": "Options must differ, ignoring case and surrounding spaces.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["multiple-choice"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "multiple-choice",
+        "prompt": "Pick one",
+        "options": ["Yes", " yes ", "No"],
+        "correctOption": 0
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: duplicate options."
+  }
+}

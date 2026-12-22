@@ -1,0 +1,27 @@
+{
+  "description": "A non-string type is shown as JavaScript String() would.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["multiple-choice"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": 5,
+        "prompt": "Why?"
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: type \"5\" not requested."
+  }
+}

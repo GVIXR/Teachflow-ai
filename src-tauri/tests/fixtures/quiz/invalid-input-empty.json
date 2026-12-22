@@ -1,0 +1,42 @@
+{
+  "description": "Every required field is missing.",
+  "check": "input",
+  "input": {},
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "subject",
+        "code": "required"
+      },
+      {
+        "field": "topic",
+        "code": "required"
+      },
+      {
+        "field": "educationLevel",
+        "code": "required"
+      },
+      {
+        "field": "grade",
+        "code": "required"
+      },
+      {
+        "field": "questionCount",
+        "code": "required"
+      },
+      {
+        "field": "questionTypes",
+        "code": "required"
+      },
+      {
+        "field": "difficulty",
+        "code": "required"
+      },
+      {
+        "field": "outputLanguage",
+        "code": "required"
+      }
+    ]
+  }
+}

@@ -5,6 +5,7 @@ pub mod db;
 mod device;
 pub mod error;
 mod net;
+pub mod quiz;
 mod runs;
 
 use tauri::Manager;

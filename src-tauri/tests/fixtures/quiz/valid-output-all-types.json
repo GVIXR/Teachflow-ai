@@ -1,0 +1,73 @@
+{
+  "description": "One question of each type: texts trimmed, null and empty optional texts and unknown fields dropped.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 4,
+    "questionTypes": ["multiple-choice", "true-false", "short-answer", "essay"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "  Photosynthesis Quiz ",
+    "extra": "dropped",
+    "questions": [
+      {
+        "type": "multiple-choice",
+        "prompt": " Which gas do plants take in? ",
+        "options": ["Oxygen", " Carbon dioxide ", "Nitrogen", "Helium"],
+        "correctOption": 1,
+        "explanation": null,
+        "difficulty": "dropped"
+      },
+      {
+        "type": "true-false",
+        "prompt": "Plants release oxygen.",
+        "answer": true,
+        "explanation": " Oxygen is a by-product. "
+      },
+      {
+        "type": "short-answer",
+        "prompt": "Name the green pigment.",
+        "sampleAnswer": "Chlorophyll"
+      },
+      {
+        "type": "essay",
+        "prompt": "Explain why photosynthesis matters.",
+        "guidance": ""
+      }
+    ]
+  },
+  "expected": {
+    "valid": true,
+    "value": {
+      "title": "Photosynthesis Quiz",
+      "questions": [
+        {
+          "type": "multiple-choice",
+          "prompt": "Which gas do plants take in?",
+          "options": ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"],
+          "correctOption": 1
+        },
+        {
+          "type": "true-false",
+          "prompt": "Plants release oxygen.",
+          "answer": true,
+          "explanation": "Oxygen is a by-product."
+        },
+        {
+          "type": "short-answer",
+          "prompt": "Name the green pigment.",
+          "sampleAnswer": "Chlorophyll"
+        },
+        {
+          "type": "essay",
+          "prompt": "Explain why photosynthesis matters."
+        }
+      ]
+    }
+  }
+}

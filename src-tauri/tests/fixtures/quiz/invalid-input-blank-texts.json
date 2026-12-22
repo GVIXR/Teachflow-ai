@@ -1,0 +1,35 @@
+{
+  "description": "Blank strings are missing; empty strings count as missing for options.",
+  "check": "input",
+  "input": {
+    "subject": "   ",
+    "topic": "",
+    "educationLevel": "lower-secondary",
+    "grade": "",
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "subject",
+        "code": "required"
+      },
+      {
+        "field": "topic",
+        "code": "required"
+      },
+      {
+        "field": "grade",
+        "code": "required"
+      },
+      {
+        "field": "difficulty",
+        "code": "required"
+      }
+    ]
+  }
+}

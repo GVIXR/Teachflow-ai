@@ -1,0 +1,18 @@
+{
+  "description": "Guidance, when present, must be text.",
+  "check": "stored",
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "essay",
+        "prompt": "Discuss.",
+        "guidance": 5
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: invalid guidance."
+  }
+}

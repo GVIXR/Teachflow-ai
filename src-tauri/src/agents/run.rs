@@ -68,16 +68,12 @@ impl OutputSchema {
         }
     }
 
-    /// Checks the agent's answer; the message says what is wrong with it.
-    fn check(self, value: &Value) -> Result<(), String> {
+    /// Checks the agent's answer and returns it cleaned; the error says
+    /// what is wrong with it. The frontend checks a quiz against the request
+    /// (count, types) again; here any well-formed quiz passes.
+    fn check(self, value: &Value) -> Result<Value, String> {
         match self {
-            OutputSchema::Quiz => {
-                if value.is_object() {
-                    Ok(())
-                } else {
-                    Err("Quiz output is not an object.".into())
-                }
-            }
+            OutputSchema::Quiz => crate::quiz::validate::validate_quiz(value, None),
         }
     }
 }
@@ -290,12 +286,12 @@ async fn run_with_prompt(run: AgentRun, full_prompt: String) -> Result<AiRespons
         AgentId::Codex => run_codex(&run, dir.path(), full_prompt).await?,
         AgentId::Agy => run_agy(&run, dir.path(), full_prompt).await?,
     };
-    if let Err(problem) = run.schema.check(&answer) {
-        return Err(invalid_output(format!(
+    let answer = run.schema.check(&answer).map_err(|problem| {
+        invalid_output(format!(
             "{} answered in the wrong format: {problem}",
             run.agent.name()
-        )));
-    }
+        ))
+    })?;
     drop(dir);
     Ok(AiResponse {
         content: answer.to_string(),
@@ -700,6 +696,7 @@ mod tests {
             let cases = [
                 ("MODE=bad-json", ErrorCode::InvalidOutput),
                 ("MODE=not-object", ErrorCode::InvalidOutput),
+                ("MODE=wrong-shape", ErrorCode::InvalidOutput),
                 ("MODE=no-answer", ErrorCode::ProviderFailed),
                 ("MODE=fail secret teacher text", ErrorCode::ProviderFailed),
             ];

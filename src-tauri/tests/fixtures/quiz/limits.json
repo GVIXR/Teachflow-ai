@@ -1,0 +1,43 @@
+{
+  "description": "Lists and limits of the Quiz Generator, from src/domain/quiz/input.ts, src/domain/quiz/output.ts and src/domain/education.ts. Both validators are pinned to this file.",
+  "questionTypes": ["multiple-choice", "true-false", "short-answer", "essay"],
+  "difficulties": ["easy", "medium", "hard", "mixed"],
+  "educationLevels": [
+    "primary",
+    "lower-secondary",
+    "upper-secondary",
+    "vocational"
+  ],
+  "gradeRanges": {
+    "primary": {
+      "min": 1,
+      "max": 6
+    },
+    "lower-secondary": {
+      "min": 7,
+      "max": 9
+    },
+    "upper-secondary": {
+      "min": 10,
+      "max": 12
+    },
+    "vocational": {
+      "min": 10,
+      "max": 12
+    }
+  },
+  "outputLanguages": ["en", "id"],
+  "quizLimits": {
+    "subjectMaxLength": 80,
+    "topicMaxLength": 200,
+    "minQuestions": 1,
+    "maxQuestions": 50,
+    "maxLearningObjectives": 5,
+    "learningObjectiveMaxLength": 200
+  },
+  "output": {
+    "maxTextLength": 4000,
+    "minOptions": 2,
+    "maxOptions": 6
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "description": "Short-answer questions need a sample answer.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["short-answer"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "short-answer",
+        "prompt": "Name it."
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: missing sampleAnswer."
+  }
+}

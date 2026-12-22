@@ -1,0 +1,29 @@
+{
+  "description": "Multiple-choice needs 2-6 options.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["multiple-choice"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "multiple-choice",
+        "prompt": "Pick one",
+        "options": ["A", "B", "C", "D", "E", "F", "G"],
+        "correctOption": 0
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: needs 2–6 options."
+  }
+}

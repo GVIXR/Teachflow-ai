@@ -11,7 +11,8 @@
 //!   - Usage: `input_tokens` / `output_tokens` (not prompt/completion)
 
 use crate::{
-    ai::types::{AiResponse, ConnectionTestResult, Message, TokenUsage},
+    ai::http::{self, HttpClient},
+    ai::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output},
     db::providers::ProviderRecord,
     error::{CommandError, ErrorCode},
 };
@@ -19,8 +20,6 @@ use serde::{Deserialize, Serialize};
 
 const ANTHROPIC_VERSION: &str = "2023-06-01";
 const DEFAULT_MAX_TOKENS: u32 = 4096;
-const CONNECT_TIMEOUT_SECS: u64 = 10;
-const COMPLETION_TIMEOUT_SECS: u64 = 90;
 
 // ── Request shapes ────────────────────────────────────────────
 
@@ -48,6 +47,8 @@ struct AnthropicResponse {
     content: Vec<ContentBlock>,
     model: String,
     #[serde(default)]
+    stop_reason: Option<String>,
+    #[serde(default)]
     usage: Option<AnthropicUsage>,
 }
 
@@ -63,16 +64,6 @@ struct ContentBlock {
 struct AnthropicUsage {
     input_tokens: u32,
     output_tokens: u32,
-}
-
-// ── HTTP client builder ───────────────────────────────────────
-
-fn build_client(timeout_secs: u64) -> Result<reqwest::Client, CommandError> {
-    reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(timeout_secs))
-        .connect_timeout(std::time::Duration::from_secs(CONNECT_TIMEOUT_SECS))
-        .build()
-        .map_err(|_| CommandError::new(ErrorCode::Unexpected, "Failed to initialize HTTP client."))
 }
 
 // ── Error mapping ─────────────────────────────────────────────
@@ -141,6 +132,7 @@ fn completion_url(provider: &ProviderRecord) -> String {
 // ── Public API ────────────────────────────────────────────────
 
 pub async fn execute_completion(
+    http: &HttpClient,
     provider: &ProviderRecord,
     api_key: Option<&str>,
     messages: &[Message],
@@ -168,10 +160,11 @@ pub async fn execute_completion(
     };
 
     let url = completion_url(provider);
-    let client = build_client(COMPLETION_TIMEOUT_SECS)?;
 
-    let resp = client
+    let resp = http
+        .client()
         .post(&url)
+        .timeout(http::completion_timeout(&provider.kind))
         .header("x-api-key", key)
         .header("anthropic-version", ANTHROPIC_VERSION)
         .json(&body)
@@ -193,24 +186,42 @@ pub async fn execute_completion(
         )
     })?;
 
-    let content = parsed
-        .content
-        .into_iter()
-        .find(|b| b.kind == "text")
-        .map(|b| b.text)
-        .unwrap_or_default();
+    let AnthropicResponse {
+        content,
+        model,
+        stop_reason,
+        usage,
+    } = parsed;
+    let content = response_text(content, stop_reason.as_deref())?;
 
     Ok(AiResponse {
         content,
-        model: parsed.model,
-        usage: parsed.usage.map(|u| TokenUsage {
+        model,
+        usage: usage.map(|u| TokenUsage {
             prompt_tokens: u.input_tokens,
             completion_tokens: u.output_tokens,
         }),
     })
 }
 
+/// The first text block. A response cut off at `max_tokens`, or one with no
+/// text at all, is an error rather than an empty or partial answer.
+fn response_text(
+    blocks: Vec<ContentBlock>,
+    stop_reason: Option<&str>,
+) -> Result<String, CommandError> {
+    if stop_reason == Some("max_tokens") {
+        return Err(truncated_output());
+    }
+    blocks
+        .into_iter()
+        .find(|b| b.kind == "text")
+        .map(|b| b.text)
+        .ok_or_else(|| CommandError::new(ErrorCode::InvalidOutput, "Provider returned no text."))
+}
+
 pub async fn test_connection(
+    http: &HttpClient,
     provider: &ProviderRecord,
     api_key: Option<&str>,
 ) -> ConnectionTestResult {
@@ -237,21 +248,12 @@ pub async fn test_connection(
     };
 
     let url = completion_url(provider);
-    let client = match build_client(CONNECT_TIMEOUT_SECS + 5) {
-        Ok(c) => c,
-        Err(e) => {
-            return ConnectionTestResult {
-                ok: false,
-                message: e.message,
-                latency_ms: 0,
-            };
-        }
-    };
-
     let start = std::time::Instant::now();
 
-    let resp = match client
+    let resp = match http
+        .client()
         .post(&url)
+        .timeout(http::TEST_TIMEOUT)
         .header("x-api-key", key)
         .header("anthropic-version", ANTHROPIC_VERSION)
         .json(&body)
@@ -439,5 +441,36 @@ mod tests {
         };
         assert_eq!(mapped.prompt_tokens, 15);
         assert_eq!(mapped.completion_tokens, 42);
+    }
+
+    #[test]
+    fn stopping_at_max_tokens_is_truncation() {
+        let raw = r#"{
+            "content": [{"type":"text","text":"{\"title\":"}],
+            "model": "m",
+            "stop_reason": "max_tokens"
+        }"#;
+        let parsed: AnthropicResponse = serde_json::from_str(raw).unwrap();
+        let error = response_text(parsed.content, parsed.stop_reason.as_deref()).unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidOutput);
+        assert_eq!(error.message, "Provider output was truncated.");
+    }
+
+    #[test]
+    fn a_response_without_a_text_block_is_invalid() {
+        let raw = r#"{"content": [{"type":"tool_use"}], "model": "m", "stop_reason": "end_turn"}"#;
+        let parsed: AnthropicResponse = serde_json::from_str(raw).unwrap();
+        let error = response_text(parsed.content, parsed.stop_reason.as_deref()).unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidOutput);
+    }
+
+    #[test]
+    fn returns_the_first_text_block() {
+        let raw = r#"{"content": [{"type":"thinking"},{"type":"text","text":"ok"}], "model": "m", "stop_reason": "end_turn"}"#;
+        let parsed: AnthropicResponse = serde_json::from_str(raw).unwrap();
+        assert_eq!(
+            response_text(parsed.content, parsed.stop_reason.as_deref()).unwrap(),
+            "ok"
+        );
     }
 }

@@ -3,6 +3,7 @@ mod commands;
 pub mod db;
 mod device;
 pub mod error;
+mod net;
 
 use tauri::Manager;
 
@@ -17,6 +18,7 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let database = db::Database::open(&dir.join(DATABASE_FILE))?;
             app.manage(database);
+            app.manage(ai::http::HttpClient::new()?);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

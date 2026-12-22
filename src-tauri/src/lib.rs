@@ -4,14 +4,18 @@ mod commands;
 pub mod db;
 mod device;
 pub mod error;
+pub mod mcp;
 mod net;
 pub mod quiz;
 mod runs;
+mod time;
 
 use tauri::Manager;
 
 /// File name of the local database inside the app data directory.
 const DATABASE_FILE: &str = "teachflow.sqlite3";
+/// Tauri's `identifier`: the app data directory's name.
+const APP_IDENTIFIER: &str = "com.teachflow.ai";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -45,6 +49,7 @@ pub fn run() {
             commands::list_agents,
             commands::save_agent_settings,
             commands::run_agent,
+            commands::get_mcp_launch_info,
             commands::get_device_info,
             commands::get_local_software,
         ])

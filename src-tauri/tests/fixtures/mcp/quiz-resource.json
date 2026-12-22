@@ -1,0 +1,38 @@
+{
+  "id": "mcp-1766397600000-0",
+  "kind": "quiz",
+  "title": "Photosynthesis",
+  "content": {
+    "title": "Photosynthesis",
+    "questions": [
+      {
+        "type": "multiple-choice",
+        "prompt": "Which gas do plants take in?",
+        "options": ["Oxygen", "Carbon dioxide"],
+        "correctOption": 1
+      },
+      { "type": "true-false", "prompt": "Plants make oxygen.", "answer": true }
+    ]
+  },
+  "metadata": {
+    "createdAt": "2026-12-22T10:00:00.000Z",
+    "updatedAt": "2026-12-22T10:00:00.000Z",
+    "language": "en",
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "tags": [],
+    "origin": {
+      "workflowId": "quiz-generator",
+      "workflowVersion": 1,
+      "executionId": "mcp-mcp-1766397600000-0",
+      "provider": {
+        "providerId": "mcp",
+        "label": "Claude Code",
+        "kind": "cloud",
+        "model": "unknown"
+      }
+    }
+  }
+}

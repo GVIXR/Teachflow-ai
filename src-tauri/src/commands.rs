@@ -19,9 +19,9 @@ use crate::db::{
 };
 use crate::error::{CommandError, ErrorCode};
 use crate::runs::{self, RunRegistry};
+use crate::time::{now_iso, now_ms};
 use keyring::Entry as KeyringEntry;
 use serde_json::Value;
-use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
 
 const KEYRING_SERVICE: &str = "com.teachflow.ai";
@@ -129,39 +129,6 @@ async fn blocking<T: Send + 'static>(
                 format!("Database task failed: {error}"),
             )
         })?
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
-}
-
-fn now_iso() -> String {
-    let millis = now_ms();
-    let secs = millis / 1000;
-    let ms = millis % 1000;
-    // Format as simplified ISO 8601 UTC (matches JS `new Date().toISOString()`).
-    let days_since_epoch = secs / 86400;
-    let time_of_day = secs % 86400;
-    let hours = time_of_day / 3600;
-    let minutes = (time_of_day % 3600) / 60;
-    let seconds = time_of_day % 60;
-
-    // Civil date from days since 1970-01-01 (algorithm from Howard Hinnant).
-    let z = days_since_epoch + 719468;
-    let era = z / 146097;
-    let doe = z - era * 146097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
-
-    format!("{y:04}-{m:02}-{d:02}T{hours:02}:{minutes:02}:{seconds:02}.{ms:03}Z")
 }
 
 #[tauri::command]
@@ -549,6 +516,35 @@ pub async fn run_agent(
     };
     runs.run_cancellable(&run_id, agents::run::run_agent(run))
         .await
+}
+
+/// How an agent app starts TeachFlow's MCP server.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct McpLaunchInfo {
+    pub command: String,
+    pub args: Vec<String>,
+}
+
+/// The command and arguments to put in an agent app's MCP config: this
+/// program (the AppImage itself, not its temporary mount, when run as one)
+/// with `--mcp`.
+#[tauri::command]
+pub fn get_mcp_launch_info() -> Result<McpLaunchInfo, CommandError> {
+    let command = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .map(Ok)
+        .unwrap_or_else(std::env::current_exe)
+        .map_err(|_| {
+            CommandError::new(
+                ErrorCode::Unexpected,
+                "Could not find TeachFlow's own program file.",
+            )
+        })?;
+    Ok(McpLaunchInfo {
+        command: command.to_string_lossy().into_owned(),
+        args: vec!["--mcp".into()],
+    })
 }
 
 #[tauri::command]

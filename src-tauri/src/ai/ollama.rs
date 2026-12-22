@@ -66,7 +66,7 @@ fn build_client(timeout_secs: u64) -> Result<reqwest::Client, CommandError> {
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .connect_timeout(std::time::Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .build()
-        .map_err(|e| CommandError::new(ErrorCode::Unexpected, e.to_string()))
+        .map_err(|_| CommandError::new(ErrorCode::Unexpected, "Failed to initialize HTTP client."))
 }
 
 fn map_transport_error(e: reqwest::Error) -> CommandError {
@@ -78,7 +78,7 @@ fn map_transport_error(e: reqwest::Error) -> CommandError {
             "Could not connect to Ollama. Make sure Ollama is running.",
         )
     } else {
-        CommandError::new(ErrorCode::ProviderFailed, e.to_string())
+        CommandError::new(ErrorCode::ProviderFailed, "Network error.")
     }
 }
 
@@ -130,15 +130,13 @@ pub async fn execute_completion(
     if !(200..=299).contains(&(status as i32)) {
         return Err(CommandError::new(
             ErrorCode::ProviderFailed,
-            format!(
-                "Ollama returned HTTP {status}: {}",
-                &text[..text.len().min(120)]
-            ),
+            format!("Ollama returned HTTP {status}."),
         ));
     }
 
-    let parsed: OllamaResponse = serde_json::from_str(&text)
-        .map_err(|e| CommandError::new(ErrorCode::InvalidOutput, format!("Parse error: {e}")))?;
+    let parsed: OllamaResponse = serde_json::from_str(&text).map_err(|_| {
+        CommandError::new(ErrorCode::InvalidOutput, "Could not parse Ollama response.")
+    })?;
 
     Ok(AiResponse {
         content: parsed.message.content,

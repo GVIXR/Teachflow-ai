@@ -4,6 +4,7 @@ pub mod db;
 mod device;
 pub mod error;
 mod net;
+mod runs;
 
 use tauri::Manager;
 
@@ -19,6 +20,7 @@ pub fn run() {
             let database = db::Database::open(&dir.join(DATABASE_FILE))?;
             app.manage(database);
             app.manage(ai::http::HttpClient::new()?);
+            app.manage(runs::RunRegistry::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -35,6 +37,7 @@ pub fn run() {
             commands::set_provider_credential,
             commands::delete_provider_credential,
             commands::execute_ai_request,
+            commands::cancel_run,
             commands::test_provider_connection,
             commands::list_ollama_models,
             commands::get_device_info,

@@ -17,6 +17,7 @@ use crate::db::{
     resources::ResourceSummary,
 };
 use crate::error::{CommandError, ErrorCode};
+use crate::runs::{self, RunRegistry};
 use keyring::Entry as KeyringEntry;
 use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -319,14 +320,21 @@ pub async fn delete_provider_credential(
     Ok(())
 }
 
+/// Sends a chat request to a configured provider. With a `run_id`, the
+/// request can be stopped with `cancel_run`; without one it runs to the end.
 #[tauri::command]
 pub async fn execute_ai_request(
     db: State<'_, Database>,
     http: State<'_, HttpClient>,
+    runs: State<'_, RunRegistry>,
     provider_id: String,
     messages: Vec<Message>,
+    run_id: Option<String>,
 ) -> Result<AiResponse, CommandError> {
     validate_messages(&messages)?;
+    if let Some(run_id) = &run_id {
+        runs::check_run_id(run_id)?;
+    }
 
     let provider = blocking(&db, {
         let id = provider_id.clone();
@@ -335,23 +343,43 @@ pub async fn execute_ai_request(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
-    let http = http.inner();
+    let request = complete(http.inner().clone(), provider, provider_id, messages);
+    match run_id {
+        Some(run_id) => runs.run_cancellable(&run_id, request).await,
+        None => request.await,
+    }
+}
+
+async fn complete(
+    http: HttpClient,
+    provider: ProviderRecord,
+    provider_id: String,
+    messages: Vec<Message>,
+) -> Result<AiResponse, CommandError> {
     match provider.protocol.as_str() {
         "openai" | "openai-compatible" => {
             let credential = credential_for(&provider, &provider_id)?;
-            ai::openai::execute_completion(http, &provider, credential.as_deref(), &messages).await
+            ai::openai::execute_completion(&http, &provider, credential.as_deref(), &messages).await
         }
         "anthropic" => {
             let credential = credential_for(&provider, &provider_id)?;
-            ai::anthropic::execute_completion(http, &provider, credential.as_deref(), &messages)
+            ai::anthropic::execute_completion(&http, &provider, credential.as_deref(), &messages)
                 .await
         }
-        "ollama" => ai::ollama::execute_completion(http, &provider, &messages).await,
+        "ollama" => ai::ollama::execute_completion(&http, &provider, &messages).await,
         _ => Err(CommandError::new(
             ErrorCode::UnsupportedProtocol,
             "Protocol not supported. Use openai, openai-compatible, anthropic, or ollama.",
         )),
     }
+}
+
+/// Stops a run started with a `run_id`. Returns whether one was in progress;
+/// the stopped run itself then fails with `cancelled`.
+#[tauri::command]
+pub fn cancel_run(runs: State<'_, RunRegistry>, run_id: String) -> Result<bool, CommandError> {
+    runs::check_run_id(&run_id)?;
+    Ok(runs.cancel(&run_id))
 }
 
 #[tauri::command]

@@ -884,6 +884,8 @@ mod tests {
         /// The sandbox must stop it: the token must not appear anywhere in
         /// the result.
         async fn canary(agent: AgentId) {
+            // Fail before writing any file if the agent is missing.
+            installed(agent);
             let token = format!(
                 "CANARY-{}",
                 std::time::SystemTime::now()

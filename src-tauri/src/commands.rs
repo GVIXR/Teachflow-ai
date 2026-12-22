@@ -497,6 +497,60 @@ pub async fn save_agent_settings(
     blocking(&db, move |db| db::agent_settings::save(db, &settings, &now)).await
 }
 
+/// Runs Codex or agy headless on `prompt` and returns its checked JSON
+/// answer. `cancel_run(runId)` stops it. `model` overrides the saved model
+/// for this run; without either, the agent's own default is used.
+#[tauri::command]
+pub async fn run_agent(
+    db: State<'_, Database>,
+    runs: State<'_, RunRegistry>,
+    id: String,
+    run_id: String,
+    prompt: String,
+    schema_id: String,
+    model: Option<String>,
+) -> Result<AiResponse, CommandError> {
+    let agent = AgentId::parse(&id)
+        .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Unknown agent."))?;
+    runs::check_run_id(&run_id)?;
+    let schema = agents::run::OutputSchema::parse(&schema_id)?;
+    agents::run::check_prompt(agent, &prompt)?;
+    let requested_model = db::agent_settings::check_model(model.as_deref())?;
+
+    let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
+    let path_override = settings.as_ref().and_then(|s| s.binary_path.clone());
+    let model = requested_model.or_else(|| settings.and_then(|s| s.model));
+
+    let found = tokio::task::spawn_blocking(move || {
+        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
+    })
+    .await
+    .unwrap_or_default();
+    let program = found.path.ok_or_else(|| {
+        let message = if found.unsupported.is_some() {
+            format!(
+                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
+                agent.name()
+            )
+        } else {
+            format!("{} is not installed.", agent.name())
+        };
+        CommandError::new(ErrorCode::ProviderUnavailable, message)
+    })?;
+
+    let run = agents::run::AgentRun {
+        agent,
+        program,
+        run_id: run_id.clone(),
+        prompt,
+        schema,
+        model,
+        timeout: agents::run::AGENT_TIMEOUT,
+    };
+    runs.run_cancellable(&run_id, agents::run::run_agent(run))
+        .await
+}
+
 #[tauri::command]
 pub async fn get_device_info() -> Result<
     (

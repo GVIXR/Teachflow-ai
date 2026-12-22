@@ -5,6 +5,8 @@
 //! its own flow (`codex login`, `agy` in a terminal); TeachFlow never reads,
 //! stores or forwards their credentials or token files.
 
+pub mod run;
+
 use crate::db::agent_settings::AgentSettings;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
@@ -35,6 +37,14 @@ impl AgentId {
 
     pub fn parse(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|agent| agent.as_str() == id)
+    }
+
+    /// The vendor's product name, in plain text.
+    pub fn name(self) -> &'static str {
+        match self {
+            AgentId::Codex => "Codex",
+            AgentId::Agy => "Antigravity",
+        }
     }
 }
 
@@ -206,7 +216,7 @@ pub(crate) fn agent_command(program: &Path, working_dir: &Path) -> tokio::proces
 }
 
 /// Runs a short probe. `None` if it can't start or exceeds the timeout.
-async fn probe(program: &Path, args: &[&str]) -> Option<std::process::Output> {
+pub(crate) async fn probe(program: &Path, args: &[&str]) -> Option<std::process::Output> {
     let mut command = agent_command(program, &std::env::temp_dir());
     command.args(args);
     tokio::time::timeout(PROBE_TIMEOUT, command.output())
@@ -243,7 +253,7 @@ fn version_line(output: &[u8]) -> Option<String> {
 /// Whether the agent is signed in, if that can be asked without running a
 /// prompt. Codex: `codex login status` exits 0 when signed in. agy has no
 /// status command (its `--help` lists none), so it is unknown.
-async fn signed_in(id: AgentId, program: &Path) -> Option<bool> {
+pub(crate) async fn signed_in(id: AgentId, program: &Path) -> Option<bool> {
     match id {
         AgentId::Codex => probe(program, &["login", "status"])
             .await

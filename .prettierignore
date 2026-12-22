@@ -3,3 +3,5 @@ src-tauri/target
 src-tauri/gen
 .remember
 package-lock.json
+# Agent output captured verbatim from real runs
+src-tauri/tests/fixtures/fake-agents/data

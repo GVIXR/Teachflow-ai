@@ -83,7 +83,7 @@ fn names_agent(id: AgentId, path: &Path) -> bool {
 /// `None` for an empty value; otherwise 1–120 characters of
 /// `A–Z a–z 0–9 . _ : / -`, starting with a letter or digit so it can never be
 /// read as a command-line flag.
-fn check_model(raw: Option<&str>) -> Result<Option<String>, CommandError> {
+pub fn check_model(raw: Option<&str>) -> Result<Option<String>, CommandError> {
     let Some(value) = raw.map(str::trim).filter(|v| !v.is_empty()) else {
         return Ok(None);
     };

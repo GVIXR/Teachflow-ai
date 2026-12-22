@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake Antigravity CLI (agy) that is not signed in.
+case "${1:-}" in
+  --version) echo "1.0.0-fake"; exit 0 ;;
+  *) echo "Error: authentication required. Run agy to sign in." >&2; exit 1 ;;
+esac

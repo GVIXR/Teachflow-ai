@@ -43,6 +43,7 @@ pub fn run() {
             commands::list_ollama_models,
             commands::list_agents,
             commands::save_agent_settings,
+            commands::run_agent,
             commands::get_device_info,
             commands::get_local_software,
         ])

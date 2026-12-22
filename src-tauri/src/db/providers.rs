@@ -34,8 +34,6 @@ const PROTOCOL_KINDS: &[&[&str]] = &[
     &["local"],          // ollama
 ];
 
-const LOOPBACK_HOSTS: &[&str] = &["localhost", "127.0.0.1", "[::1]"];
-
 /// Secret-detection fragments, matching `preferences.rs` logic.
 const SECRET_FRAGMENTS: &[&str] = &[
     "apikey",
@@ -281,7 +279,7 @@ fn validate_url(url_str: &str, kind: &str) -> Result<(), CommandError> {
     if kind == "cloud" && scheme != "https" {
         return Err(invalid("Cloud provider base URL must use https."));
     }
-    if kind == "local" && !LOOPBACK_HOSTS.contains(&authority.host) {
+    if kind == "local" && !crate::net::is_loopback_host(authority.host) {
         return Err(invalid("Local provider base URL must point to localhost."));
     }
 

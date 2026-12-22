@@ -8,6 +8,7 @@
 //! (UI) thread is never involved.
 
 use crate::ai;
+use crate::ai::http::{self, HttpClient};
 use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
 use crate::db::{
     self, Database,
@@ -34,6 +35,66 @@ fn map_keyring_error(e: keyring::Error) -> CommandError {
             "Credential operation failed. The keyring may be locked.",
         ),
     }
+}
+
+/// Whether a provider needs an API key. Only cloud providers do; local servers
+/// (Ollama, LM Studio and other OpenAI-compatible ones on this computer) never
+/// touch the keyring. Ollama is local-only, whatever its stored kind says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CredentialPolicy {
+    NotNeeded,
+    Required,
+}
+
+fn credential_policy(provider: &ProviderRecord) -> CredentialPolicy {
+    if provider.kind == "cloud" && provider.protocol != "ollama" {
+        CredentialPolicy::Required
+    } else {
+        CredentialPolicy::NotNeeded
+    }
+}
+
+/// The key a request must carry, or `None` when the provider needs none.
+fn credential_for(
+    provider: &ProviderRecord,
+    provider_id: &str,
+) -> Result<Option<String>, CommandError> {
+    match credential_policy(provider) {
+        CredentialPolicy::NotNeeded => Ok(None),
+        CredentialPolicy::Required => require_cloud_credential(provider, provider_id).map(Some),
+    }
+}
+
+/// Most messages one request may carry.
+const MAX_MESSAGES: usize = 200;
+/// Most text all messages of one request may carry together, in bytes.
+const MAX_MESSAGES_BYTES: usize = 1024 * 1024;
+
+/// Checks the shape of a chat request before anything is sent anywhere.
+fn validate_messages(messages: &[Message]) -> Result<(), CommandError> {
+    if messages.is_empty() || messages.len() > MAX_MESSAGES {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            format!("A request must have 1–{MAX_MESSAGES} messages."),
+        ));
+    }
+    if messages
+        .iter()
+        .any(|m| !matches!(m.role.as_str(), "system" | "user" | "assistant"))
+    {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            "Message roles must be system, user or assistant.",
+        ));
+    }
+    let total: usize = messages.iter().map(|m| m.content.len()).sum();
+    if total > MAX_MESSAGES_BYTES {
+        return Err(CommandError::new(
+            ErrorCode::ValidationFailed,
+            format!("Messages exceed {MAX_MESSAGES_BYTES} bytes in total."),
+        ));
+    }
+    Ok(())
 }
 
 /// Retrieves the cloud provider API key from the OS keyring.
@@ -261,9 +322,12 @@ pub async fn delete_provider_credential(
 #[tauri::command]
 pub async fn execute_ai_request(
     db: State<'_, Database>,
+    http: State<'_, HttpClient>,
     provider_id: String,
     messages: Vec<Message>,
 ) -> Result<AiResponse, CommandError> {
+    validate_messages(&messages)?;
+
     let provider = blocking(&db, {
         let id = provider_id.clone();
         move |db| db::providers::get(db, &id)
@@ -271,28 +335,18 @@ pub async fn execute_ai_request(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
-    if messages.is_empty() {
-        return Err(CommandError::new(
-            ErrorCode::ValidationFailed,
-            "Messages must not be empty.",
-        ));
-    }
-
-    // Credential lookup is scoped per-protocol so local providers (ollama)
-    // never trigger keyring access, even if incorrectly stored with kind="cloud".
+    let http = http.inner();
     match provider.protocol.as_str() {
         "openai" | "openai-compatible" => {
-            let credential = require_cloud_credential(&provider, &provider_id)?;
-            ai::openai::execute_completion(&provider, Some(&credential), &messages).await
+            let credential = credential_for(&provider, &provider_id)?;
+            ai::openai::execute_completion(http, &provider, credential.as_deref(), &messages).await
         }
         "anthropic" => {
-            let credential = require_cloud_credential(&provider, &provider_id)?;
-            ai::anthropic::execute_completion(&provider, Some(&credential), &messages).await
+            let credential = credential_for(&provider, &provider_id)?;
+            ai::anthropic::execute_completion(http, &provider, credential.as_deref(), &messages)
+                .await
         }
-        "ollama" => {
-            // Local provider — no credential.
-            ai::ollama::execute_completion(&provider, None, &messages).await
-        }
+        "ollama" => ai::ollama::execute_completion(http, &provider, &messages).await,
         _ => Err(CommandError::new(
             ErrorCode::UnsupportedProtocol,
             "Protocol not supported. Use openai, openai-compatible, anthropic, or ollama.",
@@ -303,6 +357,7 @@ pub async fn execute_ai_request(
 #[tauri::command]
 pub async fn test_provider_connection(
     db: State<'_, Database>,
+    http: State<'_, HttpClient>,
     provider_id: String,
 ) -> Result<ConnectionTestResult, CommandError> {
     let provider = blocking(&db, {
@@ -312,30 +367,30 @@ pub async fn test_provider_connection(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
+    // A missing key is not an error here: the test itself reports the 401.
+    let stored_key = || -> Option<String> {
+        if credential_policy(&provider) == CredentialPolicy::Required
+            && provider.credential == "stored"
+        {
+            KeyringEntry::new(KEYRING_SERVICE, &provider_id)
+                .and_then(|e| e.get_password())
+                .ok()
+        } else {
+            None
+        }
+    };
+
+    let http = http.inner();
     let result = match provider.protocol.as_str() {
         "openai" | "openai-compatible" => {
-            let credential: Option<String> =
-                if provider.kind == "cloud" && provider.credential == "stored" {
-                    KeyringEntry::new(KEYRING_SERVICE, &provider_id)
-                        .and_then(|e| e.get_password())
-                        .ok()
-                } else {
-                    None
-                };
-            ai::openai::test_connection(&provider, credential.as_deref()).await
+            let credential = stored_key();
+            ai::openai::test_connection(http, &provider, credential.as_deref()).await
         }
         "anthropic" => {
-            let credential: Option<String> =
-                if provider.kind == "cloud" && provider.credential == "stored" {
-                    KeyringEntry::new(KEYRING_SERVICE, &provider_id)
-                        .and_then(|e| e.get_password())
-                        .ok()
-                } else {
-                    None
-                };
-            ai::anthropic::test_connection(&provider, credential.as_deref()).await
+            let credential = stored_key();
+            ai::anthropic::test_connection(http, &provider, credential.as_deref()).await
         }
-        "ollama" => ai::ollama::test_connection(&provider, None).await,
+        "ollama" => ai::ollama::test_connection(http, &provider).await,
         _ => ConnectionTestResult {
             ok: false,
             message: "Protocol not supported.".to_string(),
@@ -347,38 +402,23 @@ pub async fn test_provider_connection(
 
 #[tauri::command]
 pub async fn list_ollama_models(
+    http: State<'_, HttpClient>,
     base_url: String,
 ) -> Result<Vec<crate::ai::types::OllamaModelInfo>, CommandError> {
-    use serde::Deserialize;
-
-    let parsed = reqwest::Url::parse(&base_url)
-        .map_err(|_| CommandError::new(ErrorCode::ValidationFailed, "Invalid Ollama base URL."))?;
-    let host = parsed.host_str().unwrap_or("");
-    // host_str() returns "::1" without brackets for IPv6 loopback.
-    let is_loopback = matches!(host, "localhost" | "127.0.0.1" | "::1");
-    if !is_loopback {
+    if !crate::net::is_loopback_url(&base_url) {
         return Err(CommandError::new(
             ErrorCode::ValidationFailed,
-            "Ollama base URL must point to this computer (localhost / 127.0.0.1).",
+            "Ollama base URL must point to this computer (localhost, 127.0.0.1 or [::1]).",
         ));
     }
 
-    #[derive(Deserialize)]
-    struct TagsResponse {
-        models: Vec<TagEntry>,
-    }
-    #[derive(Deserialize)]
-    struct TagEntry {
-        name: String,
-    }
-
-    let tags_url = format!("{}/api/tags", base_url.trim_end_matches('/'));
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(8))
-        .build()
-        .map_err(|e| CommandError::new(ErrorCode::Unexpected, e.to_string()))?;
-
-    let resp = match client.get(&tags_url).send().await {
+    let resp = match http
+        .client()
+        .get(ai::ollama::tags_url(&base_url))
+        .timeout(http::TEST_TIMEOUT)
+        .send()
+        .await
+    {
         Ok(r) => r,
         Err(_) => return Ok(Vec::new()),
     };
@@ -390,7 +430,7 @@ pub async fn list_ollama_models(
         ));
     }
 
-    let tags: TagsResponse = resp.json().await.map_err(|_| {
+    let tags: ai::ollama::TagsResponse = resp.json().await.map_err(|_| {
         CommandError::new(
             ErrorCode::InvalidOutput,
             "Could not parse Ollama model list.",
@@ -420,4 +460,98 @@ pub async fn get_device_info() -> Result<
 #[tauri::command]
 pub async fn get_local_software() -> Result<crate::device::software::LocalSoftware, ()> {
     Ok(crate::device::software::detect().await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record(kind: &str, protocol: &str) -> ProviderRecord {
+        ProviderRecord {
+            id: "p1".into(),
+            label: "P".into(),
+            kind: kind.into(),
+            protocol: protocol.into(),
+            base_url: "http://localhost:1234/v1".into(),
+            model: "m".into(),
+            credential: "none".into(),
+            created_at: "2026-01-01T00:00:00.000Z".into(),
+            updated_at: "2026-01-01T00:00:00.000Z".into(),
+        }
+    }
+
+    #[test]
+    fn local_openai_compatible_needs_no_key() {
+        let provider = record("local", "openai-compatible");
+        assert_eq!(credential_policy(&provider), CredentialPolicy::NotNeeded);
+        // And asking for its credential never touches the keyring.
+        assert_eq!(credential_for(&provider, "p1").unwrap(), None);
+    }
+
+    #[test]
+    fn cloud_providers_need_a_key() {
+        for protocol in ["openai", "anthropic", "gemini", "openai-compatible"] {
+            assert_eq!(
+                credential_policy(&record("cloud", protocol)),
+                CredentialPolicy::Required,
+                "{protocol}"
+            );
+        }
+        // No key stored: fails before any keyring lookup.
+        let error = credential_for(&record("cloud", "openai"), "p1").unwrap_err();
+        assert_eq!(error.code, ErrorCode::CredentialFailed);
+    }
+
+    #[test]
+    fn ollama_never_needs_a_key() {
+        assert_eq!(
+            credential_policy(&record("local", "ollama")),
+            CredentialPolicy::NotNeeded
+        );
+        assert_eq!(
+            credential_policy(&record("cloud", "ollama")),
+            CredentialPolicy::NotNeeded
+        );
+    }
+
+    fn message(role: &str, content: &str) -> Message {
+        Message {
+            role: role.into(),
+            content: content.into(),
+        }
+    }
+
+    #[test]
+    fn accepts_ordinary_conversations() {
+        let messages = [
+            message("system", "s"),
+            message("user", "u"),
+            message("assistant", "a"),
+        ];
+        assert!(validate_messages(&messages).is_ok());
+        assert!(validate_messages(&vec![message("user", "x"); MAX_MESSAGES]).is_ok());
+    }
+
+    #[test]
+    fn rejects_empty_and_oversized_conversations() {
+        assert!(validate_messages(&[]).is_err());
+        assert!(validate_messages(&vec![message("user", "x"); MAX_MESSAGES + 1]).is_err());
+        let half = "x".repeat(MAX_MESSAGES_BYTES / 2);
+        assert!(validate_messages(&[message("user", &half), message("user", &half)]).is_ok());
+        let error = validate_messages(&[
+            message("user", &half),
+            message("user", &half),
+            message("user", "x"),
+        ])
+        .unwrap_err();
+        assert_eq!(error.code, ErrorCode::ValidationFailed);
+    }
+
+    #[test]
+    fn rejects_unknown_roles() {
+        for role in ["tool", "developer", "", "User"] {
+            let error = validate_messages(&[message(role, "x")]).unwrap_err();
+            assert_eq!(error.code, ErrorCode::ValidationFailed, "{role:?}");
+        }
+    }
 }

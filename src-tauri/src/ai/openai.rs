@@ -1,14 +1,14 @@
-use reqwest::Client;
+//! OpenAI Chat Completions adapter, also used for OpenAI-compatible servers
+//! (cloud ones, and local ones such as LM Studio).
+
 use serde::{Deserialize, Serialize};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::db::providers::ProviderRecord;
 use crate::error::{CommandError, ErrorCode};
 
-use super::types::{AiResponse, ConnectionTestResult, Message, TokenUsage};
-
-const COMPLETION_TIMEOUT_SECS: u64 = 90;
-const TEST_TIMEOUT_SECS: u64 = 10;
+use super::http::{self, HttpClient};
+use super::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output};
 
 // ── Request shapes ───────────────────────────────────────────────────────────
 
@@ -31,13 +31,15 @@ struct ChatResponse {
 #[derive(Deserialize)]
 struct Choice {
     message: ChoiceMessage,
-    #[allow(dead_code)]
+    #[serde(default)]
     finish_reason: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct ChoiceMessage {
-    content: String,
+    /// `null` when the model refused or only called tools.
+    #[serde(default)]
+    content: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -47,15 +49,6 @@ struct UsagePayload {
 }
 
 // ── Error helpers ────────────────────────────────────────────────────────────
-
-fn build_client(timeout: Duration) -> Result<Client, CommandError> {
-    Client::builder().timeout(timeout).build().map_err(|_| {
-        CommandError::new(
-            ErrorCode::ProviderFailed,
-            "Failed to initialize HTTP client.",
-        )
-    })
-}
 
 fn map_transport_error(e: reqwest::Error) -> CommandError {
     if e.is_timeout() {
@@ -98,12 +91,11 @@ fn map_http_status(status: reqwest::StatusCode) -> CommandError {
 // ── Public entry points ──────────────────────────────────────────────────────
 
 pub async fn execute_completion(
+    http: &HttpClient,
     provider: &ProviderRecord,
     credential: Option<&str>,
     messages: &[Message],
 ) -> Result<AiResponse, CommandError> {
-    let client = build_client(Duration::from_secs(COMPLETION_TIMEOUT_SECS))?;
-
     let url = format!(
         "{}/chat/completions",
         provider.base_url.trim_end_matches('/')
@@ -115,7 +107,11 @@ pub async fn execute_completion(
         temperature: 0.7,
     };
 
-    let mut request = client.post(&url).json(&body);
+    let mut request = http
+        .client()
+        .post(&url)
+        .timeout(http::completion_timeout(&provider.kind))
+        .json(&body);
     if let Some(key) = credential {
         request = request.bearer_auth(key);
     }
@@ -135,41 +131,44 @@ pub async fn execute_completion(
         )
     })?;
 
-    let content = parsed
-        .choices
-        .into_iter()
-        .next()
-        .map(|c| c.message.content)
-        .ok_or_else(|| {
-            CommandError::new(ErrorCode::InvalidOutput, "Provider returned no content.")
-        })?;
+    let ChatResponse {
+        choices,
+        model,
+        usage,
+    } = parsed;
+    let content = completion_content(choices)?;
 
     Ok(AiResponse {
         content,
-        model: parsed.model,
-        usage: parsed.usage.map(|u| TokenUsage {
+        model,
+        usage: usage.map(|u| TokenUsage {
             prompt_tokens: u.prompt_tokens,
             completion_tokens: u.completion_tokens,
         }),
     })
 }
 
+/// The first choice's text. A truncated or empty answer is an error: a cut-off
+/// quiz is not valid JSON and must not reach the parser as if it were whole.
+fn completion_content(choices: Vec<Choice>) -> Result<String, CommandError> {
+    let choice = choices.into_iter().next().ok_or_else(|| {
+        CommandError::new(ErrorCode::InvalidOutput, "Provider returned no content.")
+    })?;
+    if choice.finish_reason.as_deref() == Some("length") {
+        return Err(truncated_output());
+    }
+    choice
+        .message
+        .content
+        .ok_or_else(|| CommandError::new(ErrorCode::InvalidOutput, "Provider returned no content."))
+}
+
 pub async fn test_connection(
+    http: &HttpClient,
     provider: &ProviderRecord,
     credential: Option<&str>,
 ) -> ConnectionTestResult {
     let start = Instant::now();
-
-    let client = match build_client(Duration::from_secs(TEST_TIMEOUT_SECS)) {
-        Ok(c) => c,
-        Err(_) => {
-            return ConnectionTestResult {
-                ok: false,
-                message: "Failed to build HTTP client.".into(),
-                latency_ms: 0,
-            };
-        }
-    };
 
     let url = format!(
         "{}/chat/completions",
@@ -192,7 +191,11 @@ pub async fn test_connection(
         max_tokens: 1,
     };
 
-    let mut request = client.post(&url).json(&body);
+    let mut request = http
+        .client()
+        .post(&url)
+        .timeout(http::TEST_TIMEOUT)
+        .json(&body);
     if let Some(key) = credential {
         request = request.bearer_auth(key);
     }
@@ -209,8 +212,9 @@ pub async fn test_connection(
                     latency_ms: ms,
                 },
                 400 => ConnectionTestResult {
-                    ok: true,
-                    message: "Endpoint reachable (auth OK).".into(),
+                    ok: false,
+                    message: "Provider rejected the request (HTTP 400). Check the model name."
+                        .into(),
                     latency_ms: ms,
                 },
                 401 | 403 => ConnectionTestResult {
@@ -243,6 +247,46 @@ pub async fn test_connection(
                 message: msg.into(),
                 latency_ms: latency_ms(),
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(raw: &str) -> Result<String, CommandError> {
+        let parsed: ChatResponse = serde_json::from_str(raw).unwrap();
+        completion_content(parsed.choices)
+    }
+
+    #[test]
+    fn returns_the_first_choice() {
+        let raw =
+            r#"{"model":"m","choices":[{"message":{"content":"{}"},"finish_reason":"stop"}]}"#;
+        assert_eq!(parse(raw).unwrap(), "{}");
+    }
+
+    #[test]
+    fn truncated_output_is_invalid() {
+        let raw = r#"{"model":"m","choices":[{"message":{"content":"{\"title\":"},"finish_reason":"length"}]}"#;
+        let error = parse(raw).unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidOutput);
+        assert_eq!(error.message, "Provider output was truncated.");
+    }
+
+    #[test]
+    fn missing_or_null_content_is_invalid() {
+        for raw in [
+            r#"{"model":"m","choices":[{"message":{"content":null},"finish_reason":"stop"}]}"#,
+            r#"{"model":"m","choices":[{"message":{},"finish_reason":"stop"}]}"#,
+            r#"{"model":"m","choices":[]}"#,
+        ] {
+            assert_eq!(
+                parse(raw).unwrap_err().code,
+                ErrorCode::InvalidOutput,
+                "{raw}"
+            );
         }
     }
 }

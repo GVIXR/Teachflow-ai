@@ -1,4 +1,10 @@
+use crate::error::{CommandError, ErrorCode};
 use serde::{Deserialize, Serialize};
+
+/// The model stopped at its output limit: the text is cut off mid-way.
+pub fn truncated_output() -> CommandError {
+    CommandError::new(ErrorCode::InvalidOutput, "Provider output was truncated.")
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Message {

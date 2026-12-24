@@ -1,7 +1,7 @@
 # UI Screenshot Pipeline — Validation Report
 
-**Status:** Local end-to-end capture pipeline implemented and validated. GitHub Actions run not executed because it requires commit/push approval. No commit, staging, push, or merge performed.
-**Branch:** `feat/p1c-dashboard-data` · **HEAD:** `cbeb2ae` + working-tree changes.
+**Status:** Pipeline mechanics validated by GitHub Actions run `51504574496` (success), but the run checked out a pipeline-only branch (`efbf837`) and therefore captured the base UI, not the uncommitted Stage 2 UI changes. No publish mode, merge, or push to `main`.**
+**Branch:** `feat/ui-screenshots-pipeline` · **Run head:** `efbf837` · **PR:** #24.
 
 ## 1. Deliverables
 
@@ -53,17 +53,32 @@ Results:
 - Repository app suite remains **30 files / 288 passed**; pipeline scripts do not alter application code.
 - README image links resolve to `docs/screenshots/*.png`; Prettier is clean for README/report/workflow YAML.
 
-Visual inspection of the actual captures confirmed the dashboard shows the sidebar, active Dashboard state, numbered stat cards (01 providers, 02 resources, 03 active provider), AI Providers panel, recent resource card, quick actions, and getting-started steps in both themes. No loading/error/blank state was observed.
+Visual inspection of the actual local captures confirmed the dashboard shows the sidebar, active Dashboard state, numbered stat cards (01 providers, 02 resources, 03 active provider), AI Providers panel, recent resource card, quick actions, and getting-started steps in both themes. No loading/error/blank state was observed.
+
+### 3.1 GitHub Actions evidence
+
+- PR #24: https://github.com/GVIXR/Teachflow-ai/pull/24
+- Successful run: https://github.com/GVIXR/Teachflow-ai/actions/runs/51504574496 (`pull_request`, head `efbf837`, 7m10s, `capture` pass, `publish` skipped).
+- Artifact `ui-screenshots` downloaded and validated: dimensions 1366×716 dashboards / 260×716 sidebars; `validation.json` status `passed`. SHA-256:
+  - dashboard-light: `0ae079865b1a4e74dc5a5d1da9dc3e5fc69a63833d5e5d88b5edc1ce4149ecf1`
+  - dashboard-dark: `92d4976270558d44197eaba933763d679771be7e610982a36e7f947316285f3a`
+  - sidebar-light: `f3b43577038a07c594df6af2fd9ca090147e4872f8b2a82565a6ebc516841d6b`
+  - sidebar-dark: `395d5341a6b2cb7d3d599a4244c2c80bc034c587c064171bb5baa7e1270da50c`
+- Earlier runs: `51502225687` failed because `xdotool` was not installed; fixed by adding the `xdotool` apt package. `51503220800` failed because seeding did not set SQLite `user_version`, so the app re-ran `CREATE TABLE` and panicked; fixed by setting `PRAGMA user_version = 2` and removing the bootstrap step.
+- `workflow_dispatch` returned HTTP 404 because the workflow is not on the default branch; the first real run used the PR `pull_request` event instead. Publish mode was not run.
+
+**Content caveat:** the GH artifact shows the base UI (“Getting started” only, without Stage 2 stat cards/quick actions/panels). The pipeline branch intentionally contains only pipeline files; the Stage 2 UI edits remain uncommitted on `feat/p1c-dashboard-data`. Pixel validation passes, but this artifact is not evidence of the latest Stage 2 visual revision.
 
 ## 4. Known limitations
 
-- **GitHub Actions run not executed.** The pipeline has not been run by GitHub Actions because committing/pushing requires PO approval. The workflow YAML and local scripts are validated, but hosted-runner behavior (package availability, release build time, artifact upload, publish branch push) is not yet proven by a real run.
-- **Local build used the debug binary** for the end-to-end capture; the workflow builds the release binary. Release build is established by the project's prior successful `tauri build`, but this pipeline's release capture path has not been exercised locally.
+- **GitHub Actions run executed via `pull_request`, not `workflow_dispatch`.** Manual dispatch requires the workflow on the default branch and returned 404 from the feature branch. The PR run proves build/capture/artifact mechanics on Ubuntu 22.04; publish remains untested.
+- **GH artifact content is the base UI, not the latest Stage 2 UI.** The pipeline branch includes only pipeline files, while Stage 2 UI edits are uncommitted on `feat/p1c-dashboard-data`. Rerunning on the pipeline branch will keep producing the base UI unless Stage 2 files are included or the pipeline runs on a branch that contains them. This requires a PO scope decision; do not present the GH artifact as latest Stage 2 evidence.
+- **Local debug binary** was used for the local capture; the GH run exercised the release build and capture path successfully.
 - **No hosted-runner matrix / #17 OS evidence**; this task is screenshot capture only, not the WS4 OS matrix.
 - **No live IPC/backend contract test**; the pipeline seeds a standalone SQLite database and launches the app. Backend behavior is unchanged.
 - **Publish job untested** because it requires a commit/push-enabled run. It is gated behind an explicit input and never touches `main`.
 - **Artifacts expire after 30 days**; README images are the durable review evidence, but they only update when the publish job runs.
-- **No OCR/vision assertion in CI.** Validation is pixel-based (dimensions, luminance, variance); human/vision review is still needed for content semantics.
+- **No OCR/vision assertion in CI.** Validation is pixel-based (dimensions, luminance, variance); the GH content caveat was caught by manual vision review. A semantic/content assertion (OCR or known visual fixture) would be needed to prevent old-UI passes.
 - **Window capture** uses the client window at 1366×716 with no window manager decorations; hosted runner may need the same `xvfb-run`/no-WM approach. If a WM is present, the capture strategy must be revalidated.
 
 ## 5. Safety / scope
@@ -75,4 +90,4 @@ Visual inspection of the actual captures confirmed the dashboard shows the sideb
 
 ## 6. Recommended next step
 
-Request PO approval to commit/push this pipeline to a feature branch (or approved UI branch) and run `workflow_dispatch` once with `commit_screenshots: false` to obtain real GitHub Actions evidence. If the run passes, run again with `commit_screenshots: true` to update README/images on that review branch, then PO reviews and decides whether to merge. Do not merge without separate approval.
+PO decision needed before a second run: (a) approve including Stage 2 UI files in the pipeline branch so the rerun captures the latest UI (this expands the current pipeline-only scope), or (b) run the pipeline on a branch that already contains Stage 2 UI, or (c) accept the base-UI mechanics run as pipeline validation only. Do not run `commit_screenshots: true` or merge until PO reviews. If the scope is expanded, commit only the approved UI files plus any necessary pipeline/script changes, rerun, and inspect the artifact content before publish.

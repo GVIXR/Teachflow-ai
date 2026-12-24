@@ -59,7 +59,7 @@ jobs:
             build-essential pkg-config curl wget file \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libssl-dev libsecret-1-dev \
-            xvfb x11-apps x11-utils ffmpeg python3-pil
+            xvfb x11-apps x11-utils xdotool ffmpeg python3-pil
 
       - run: npm ci
 

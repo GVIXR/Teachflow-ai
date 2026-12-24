@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS resources (
 );
 """
 
+SCHEMA_VERSION = 2  # Must match src-tauri/src/db/migrations.rs::LATEST_VERSION
 FIXED_MS = 1_767_225_600_000  # 2026-01-01T00:00:00Z
 FIXED_ISO = "2026-01-01T00:00:00.000Z"
 
@@ -176,6 +177,7 @@ def main() -> int:
                 FIXED_ISO,
             ),
         )
+        con.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         con.commit()
     finally:
         con.close()

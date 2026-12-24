@@ -39,23 +39,6 @@ capture_theme() {
   mkdir -p "$data/com.teachflow.ai"
   export XDG_DATA_HOME="$data"
 
-  # Let the app create and migrate its schema before seeding; the app's
-  # migrations are not idempotent against a pre-seeded empty schema.
-  xvfb-run -a -s "-screen 0 1366x716x24" bash -c '
-    set -euo pipefail
-    bin="$1"
-    log="$2"
-    "$bin" >"$log" 2>&1 &
-    app=$!
-    cleanup() { kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; }
-    trap cleanup EXIT
-    for _ in $(seq 1 100); do
-      xdotool search --onlyvisible --name "TeachFlow AI" >/dev/null 2>&1 && break
-      sleep 0.2
-    done
-    sleep 3
-  ' _ "$BIN" "$log"
-
   python3 "$ROOT/scripts/seed-demo-data.py" \
     "$data/com.teachflow.ai/teachflow.sqlite3" "$theme"
 

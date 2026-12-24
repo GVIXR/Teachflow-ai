@@ -32,7 +32,11 @@ export default defineConfig(() => ({
 
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
+    // Default environment for pure unit tests (domain, lib, routing, etc.)
     environment: "node",
+    // Component tests (*.test.tsx) get a real DOM via happy-dom.
+    // Pure unit tests (*.test.ts) stay on node — no overhead, no regression risk.
+    environmentMatchGlobs: [["src/**/*.test.tsx", "happy-dom"]],
     server: {
       deps: {
         inline: ["@tauri-apps/api"],

@@ -184,6 +184,8 @@ export const en = {
         id: "Generated automatically from the provider name.",
         geminiNotSupported:
           "Native Gemini protocol is not yet supported. Use OpenAI Compatible with the Gemini OpenAI-compatible endpoint (https://generativelanguage.googleapis.com/v1beta/openai).",
+        geminiProtocolWarning:
+          "Google Gemini native protocol is not yet supported. Add an OpenAI Compatible provider with Base URL https://generativelanguage.googleapis.com/v1beta/openai to use Gemini instead.",
         customModelHint:
           "Enter any model ID supported by your provider. This overrides the suggested model selection.",
         ollamaModelsLoading: "Loading available models…",

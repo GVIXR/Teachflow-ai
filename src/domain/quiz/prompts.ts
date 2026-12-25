@@ -8,6 +8,13 @@ export function buildQuizMessages(input: QuizInput): AiMessage[] {
   ];
 }
 
+/** The same request as one prompt, for agent apps (no chat roles). */
+export function buildQuizPrompt(input: QuizInput): string {
+  return buildQuizMessages(input)
+    .map((message) => message.content)
+    .join("\n\n");
+}
+
 function buildSystemPrompt(input: QuizInput): string {
   const examples = input.questionTypes
     .map((t) => questionSchema[t])

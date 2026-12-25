@@ -14,9 +14,14 @@ vi.mock("../../lib/storage", () => ({
 vi.mock("../../lib/providers", () => ({
   listProviders: vi.fn(),
 }));
+vi.mock("../../lib/agents", () => ({
+  listAgents: vi.fn(),
+}));
 
+import { listAgents } from "../../lib/agents";
 import { loadPreferences } from "../../lib/storage";
 import { listProviders } from "../../lib/providers";
+import type { AgentStatus } from "../../domain/agents";
 import { QuizGeneratorPage } from "./QuizGeneratorPage";
 
 function wrap(ui: ReactElement) {
@@ -42,9 +47,30 @@ const validProvider = {
   credential: "stored" as const,
 };
 
+const agy: AgentStatus = {
+  id: "agy",
+  installed: true,
+  path: "/usr/local/bin/agy",
+  version: "1.6.2",
+  signedIn: null,
+  pathOverride: null,
+  model: null,
+  unsupportedPath: null,
+};
+
+const codexMissing: AgentStatus = {
+  ...agy,
+  id: "codex",
+  installed: false,
+  path: null,
+  version: null,
+};
+
 beforeEach(() => {
   vi.mocked(loadPreferences).mockReset();
   vi.mocked(listProviders).mockReset();
+  vi.mocked(listAgents).mockReset();
+  vi.mocked(listAgents).mockResolvedValue({ ok: true, value: [] });
   invoke.mockReset();
 });
 
@@ -168,5 +194,73 @@ describe("QuizGeneratorPage", () => {
         screen.getByRole("button", { name: "Generate Quiz" }),
       ).toBeDefined();
     });
+  });
+
+  it("offers an installed agent app when no provider is set up", async () => {
+    vi.mocked(loadPreferences).mockResolvedValue({
+      ok: true,
+      value: { ...validPrefs, activeProviderId: null },
+    });
+    vi.mocked(listProviders).mockResolvedValue({ ok: true, value: [] });
+    vi.mocked(listAgents).mockResolvedValue({
+      ok: true,
+      value: [codexMissing, agy],
+    });
+
+    wrap(<QuizGeneratorPage />);
+
+    const picker = (await screen.findByLabelText(
+      "Generate With",
+    )) as HTMLSelectElement;
+    expect(Array.from(picker.options).map((o) => o.textContent)).toEqual([
+      "Antigravity by Google (agent app, Cloud)",
+    ]);
+    expect(screen.getByLabelText("Subject")).toBeDefined();
+  });
+
+  it("lets the teacher choose between the active provider and an agent app", async () => {
+    vi.mocked(loadPreferences).mockResolvedValue({
+      ok: true,
+      value: validPrefs,
+    });
+    vi.mocked(listProviders).mockResolvedValue({
+      ok: true,
+      value: [validProvider],
+    });
+    vi.mocked(listAgents).mockResolvedValue({ ok: true, value: [agy] });
+
+    wrap(<QuizGeneratorPage />);
+
+    const picker = (await screen.findByLabelText(
+      "Generate With",
+    )) as HTMLSelectElement;
+    expect(Array.from(picker.options).map((o) => o.textContent)).toEqual([
+      "Test OpenAI, gpt-4o-mini (Cloud)",
+      "Antigravity by Google (agent app, Cloud)",
+    ]);
+    expect(picker.value).toBe("provider:p1");
+  });
+
+  it("uses the provider when agent apps can't be listed", async () => {
+    vi.mocked(loadPreferences).mockResolvedValue({
+      ok: true,
+      value: validPrefs,
+    });
+    vi.mocked(listProviders).mockResolvedValue({
+      ok: true,
+      value: [validProvider],
+    });
+    vi.mocked(listAgents).mockResolvedValue({
+      ok: false,
+      error: { code: "unexpected", message: "probe failed", retryable: false },
+    });
+
+    wrap(<QuizGeneratorPage />);
+
+    const picker = (await screen.findByLabelText(
+      "Generate With",
+    )) as HTMLSelectElement;
+    expect(picker.options).toHaveLength(1);
+    expect(screen.getByLabelText("Subject")).toBeDefined();
   });
 });

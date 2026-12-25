@@ -67,7 +67,7 @@ The order may change on engineering evidence; flag major changes. Docs (`README.
 
 ## Project state
 
-Tauri 2 desktop app (React 19 + TypeScript + Vite frontend, Rust backend). Pages that work: AI Providers (provider configs, keys in the OS keychain, connection tests), Quiz Generator (form → provider → review → save), My Resources, Settings (preferences) and This Device; Dashboard and Discover Tools are placeholders. All Rust commands are in `src-tauri/src/commands.rs`. Backend-only so far (no UI calls them yet): agents (`list_agents`, `save_agent_settings`, `run_agent`), `cancel_run`, and the MCP server (`teachflow-ai --mcp`, `get_mcp_launch_info`).
+Tauri 2 desktop app (React 19 + TypeScript + Vite frontend, Rust backend). Pages that work: AI Providers (provider configs, keys in the OS keychain, connection tests; agent apps Codex/Antigravity with path and model settings; copyable MCP snippets for Claude Code and Claude Desktop), Quiz Generator (pick the active provider or an installed agent app → form → run, cancellable → review → save), My Resources, Settings (preferences) and This Device; Dashboard and Discover Tools are placeholders. All Rust commands are in `src-tauri/src/commands.rs`. Every provider or agent run gets a run id (`crypto.randomUUID()`); Cancel, leaving the page or switching the runner calls `cancel_run` (`features/workflows/quizExecutor.ts`). The agent and MCP UI is minimal wiring for testing, to be replaced by the UI overhaul.
 
 Frontend layout (dependency direction: `app` → `features` → `components`/`i18n`, never the reverse):
 

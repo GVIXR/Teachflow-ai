@@ -20,6 +20,7 @@ vi.mock("../../lib/storage", () => ({
 
 import { saveResource } from "../../lib/storage";
 import { QuizWorkflow } from "./QuizWorkflow";
+import { agentRunner, providerRunner } from "./quizExecutor";
 
 const provider: ProviderConfig = {
   id: "test-openai",
@@ -84,12 +85,20 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
+/** The run id the last call to `command` used. */
+function startedRunId(command: string): string {
+  const calls = invoke.mock.calls.filter(([cmd]) => cmd === command);
+  const runId = calls[calls.length - 1]?.[1]?.runId;
+  expect(typeof runId).toBe("string");
+  return runId;
+}
+
 describe("QuizWorkflow", () => {
   it("renders form fields in draft state", () => {
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
@@ -106,15 +115,15 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
     fillAndSubmit();
 
     await waitFor(() => {
-      expect(screen.getByText("Generating…")).toBeDefined();
+      expect(screen.getByText("Generating with Test OpenAI…")).toBeDefined();
     });
   });
 
@@ -132,8 +141,8 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
@@ -160,8 +169,8 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
@@ -188,8 +197,8 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
@@ -232,8 +241,8 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={null}
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
         onReset={vi.fn()}
       />,
     );
@@ -293,8 +302,8 @@ describe("QuizWorkflow", () => {
 
     wrap(
       <WorkflowWithMessages
-        provider={provider}
-        fallbackProvider={fallback}
+        runner={providerRunner(provider)}
+        fallbackRunner={providerRunner(fallback)}
         onReset={vi.fn()}
       />,
     );
@@ -303,6 +312,148 @@ describe("QuizWorkflow", () => {
     await waitFor(() => {
       expect(screen.getByText("Using fallback: Ollama Fallback")).toBeDefined();
       expect(screen.getByText("Math Quiz")).toBeDefined();
+    });
+  });
+
+  it("stops the backend run with the same run id when cancelled", async () => {
+    invoke.mockImplementation((cmd: string) => {
+      if (cmd === "execute_ai_request") return new Promise(() => {});
+      if (cmd === "cancel_run") return Promise.resolve(true);
+      return Promise.resolve(undefined);
+    });
+
+    wrap(
+      <WorkflowWithMessages
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
+        onReset={vi.fn()}
+      />,
+    );
+    fillAndSubmit();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    const runId = startedRunId("execute_ai_request");
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("cancel_run", { runId });
+    });
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeDefined();
+  });
+
+  it("retries a cancel that arrives before the backend has the run", async () => {
+    let cancelCalls = 0;
+    let runId = "";
+    invoke.mockImplementation((cmd: string, args?: { runId?: string }) => {
+      if (cmd === "execute_ai_request") {
+        runId = args?.runId ?? "";
+        return new Promise(() => {});
+      }
+      if (cmd === "cancel_run" && args?.runId === runId) {
+        cancelCalls++;
+        return Promise.resolve(cancelCalls >= 2);
+      }
+      return Promise.resolve(false);
+    });
+
+    wrap(
+      <WorkflowWithMessages
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
+        onReset={vi.fn()}
+      />,
+    );
+    fillAndSubmit();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(cancelCalls).toBe(2));
+    await new Promise((r) => setTimeout(r, 250));
+    expect(cancelCalls).toBe(2);
+  });
+
+  it("stops a run in progress when the workflow is closed", async () => {
+    invoke.mockImplementation((cmd: string) => {
+      if (cmd === "execute_ai_request") return new Promise(() => {});
+      if (cmd === "cancel_run") return Promise.resolve(true);
+      return Promise.resolve(undefined);
+    });
+
+    const { unmount } = wrap(
+      <WorkflowWithMessages
+        runner={providerRunner(provider)}
+        fallbackRunner={null}
+        onReset={vi.fn()}
+      />,
+    );
+    fillAndSubmit();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
+    });
+    const runId = startedRunId("execute_ai_request");
+    unmount();
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("cancel_run", { runId });
+    });
+  });
+
+  it("runs an agent app and records it as the quiz's origin", async () => {
+    invoke.mockImplementation((cmd: string) => {
+      if (cmd === "run_agent") {
+        return Promise.resolve({
+          content: JSON.stringify(validQuiz),
+          model: "default",
+          usage: null,
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+    vi.mocked(saveResource).mockResolvedValue({ ok: true, value: undefined });
+
+    wrap(
+      <WorkflowWithMessages
+        runner={agentRunner({
+          id: "agy",
+          installed: true,
+          path: "/usr/local/bin/agy",
+          version: "1.6.2",
+          signedIn: null,
+          pathOverride: null,
+          model: null,
+          unsupportedPath: null,
+        })}
+        fallbackRunner={null}
+        onReset={vi.fn()}
+      />,
+    );
+    fillAndSubmit();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Accept & Save" }),
+      ).toBeDefined();
+    });
+    const call = invoke.mock.calls.find(([cmd]) => cmd === "run_agent");
+    expect(call?.[1]).toMatchObject({ id: "agy", schemaId: "quiz" });
+    expect(call?.[1].prompt).toContain("Topic: Algebra");
+    expect(typeof call?.[1].runId).toBe("string");
+    expect(invoke).not.toHaveBeenCalledWith(
+      "execute_ai_request",
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept & Save" }));
+    await waitFor(() => expect(saveResource).toHaveBeenCalled());
+    const saved = vi.mocked(saveResource).mock.calls[0][0];
+    expect(saved.metadata.origin.provider).toEqual({
+      providerId: "agy",
+      label: "Antigravity",
+      kind: "cloud",
+      model: "default",
     });
   });
 });

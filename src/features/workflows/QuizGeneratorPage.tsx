@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { format, useMessages, type Messages } from "../../i18n";
+import { agentProducts } from "../../domain/agents";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { EducationLevel } from "../../domain/education";
-import {
-  requiresCredential,
-  type ProviderConfig,
-} from "../../domain/providers";
+import { requiresCredential } from "../../domain/providers";
 import { quizWorkflow } from "../../domain/quiz/definition";
+import { listAgents } from "../../lib/agents";
 import { loadPreferences } from "../../lib/storage";
 import { listProviders } from "../../lib/providers";
 import { resolveWorkflowRoute } from "../../domain/routing";
+import { agentRunner, providerRunner, type QuizRunner } from "./quizExecutor";
 import { QuizWorkflow } from "./QuizWorkflow";
+import styles from "./QuizGeneratorPage.module.css";
 
 type PagePhase =
   | "loading"
@@ -32,11 +33,11 @@ export function QuizGeneratorPage() {
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [loadError, setLoadError] = useState<AppError | null>(null);
-  const [activeProvider, setActiveProvider] = useState<ProviderConfig | null>(
-    null,
-  );
-  const [fallbackProvider, setFallbackProvider] =
-    useState<ProviderConfig | null>(null);
+  // Runners are kept in state so their identity is stable between renders.
+  const [runners, setRunners] = useState<QuizRunner[]>([]);
+  const [fallbackRunner, setFallbackRunner] = useState<QuizRunner | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const pickerId = useId();
   const [defaults, setDefaults] = useState<{
     educationLevel: EducationLevel | null;
     outputLanguage: string;
@@ -52,8 +53,8 @@ export function QuizGeneratorPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([loadPreferences(), listProviders()])
-      .then(async ([prefsResult, providersResult]) => {
+    Promise.all([loadPreferences(), listProviders(), listAgents()])
+      .then(async ([prefsResult, providersResult, agentsResult]) => {
         if (!active) return;
 
         if (!prefsResult.ok) {
@@ -79,26 +80,34 @@ export function QuizGeneratorPage() {
           providersResult.value,
         );
 
-        if (route.primaryStale) {
-          setPhase("stale-config");
-          return;
-        }
-
-        if (!route.primary) {
-          setPhase("no-provider");
-          return;
-        }
-
+        // Agent apps can't be listed (e.g. probes failed): offer providers only.
+        const installedAgents = agentsResult.ok
+          ? agentsResult.value.filter((a) => a.installed)
+          : [];
         const provider = route.primary;
-        if (requiresCredential(provider) && provider.credential !== "stored") {
-          setActiveProvider(provider);
-          setFallbackProvider(null);
-          setPhase("no-credential");
+        const providerReady =
+          provider !== null &&
+          !(requiresCredential(provider) && provider.credential !== "stored");
+
+        const available = [
+          ...(providerReady ? [providerRunner(provider)] : []),
+          ...installedAgents.map(agentRunner),
+        ];
+
+        if (available.length === 0) {
+          if (route.primaryStale) setPhase("stale-config");
+          else if (!provider) setPhase("no-provider");
+          else setPhase("no-credential");
           return;
         }
 
-        setActiveProvider(provider);
-        setFallbackProvider(route.fallback);
+        setRunners(available);
+        setFallbackRunner(
+          route.fallback ? providerRunner(route.fallback) : null,
+        );
+        setSelectedKey((key) =>
+          available.some((r) => r.key === key) ? key : available[0].key,
+        );
         setPhase("ready");
       })
       .catch(() => {
@@ -163,12 +172,38 @@ export function QuizGeneratorPage() {
     );
   }
 
+  const runner = runners.find((r) => r.key === selectedKey) ?? runners[0];
+  const picker = (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={pickerId}>
+        {page.runWith}
+      </label>
+      <select
+        id={pickerId}
+        className={styles.select}
+        value={runner.key}
+        onChange={(e) => setSelectedKey(e.target.value)}
+      >
+        {runners.map((r) => (
+          <option key={r.key} value={r.key}>
+            {runnerLabel(r, m)}
+          </option>
+        ))}
+      </select>
+      <p className={styles.hint}>
+        {runner.type === "agent" ? page.runWithAgentHint : page.runWithHint}
+      </p>
+    </div>
+  );
+
   return (
     <Page title={page.title} description={page.description}>
       <QuizWorkflow
-        key={`${activeProvider!.id}-${loadTrigger}`}
-        provider={activeProvider!}
-        fallbackProvider={fallbackProvider}
+        key={`${runner.key}-${loadTrigger}`}
+        runner={runner}
+        // A fallback provider backs up the routed provider, not an agent.
+        fallbackRunner={runner.type === "provider" ? fallbackRunner : null}
+        picker={picker}
         defaults={defaults}
         labels={labels}
         page={page}
@@ -176,4 +211,19 @@ export function QuizGeneratorPage() {
       />
     </Page>
   );
+}
+
+function runnerLabel(runner: QuizRunner, m: Messages): string {
+  const { summary } = runner;
+  if (runner.type === "agent") {
+    return format(m.pages.quizGenerator.runnerAgent, {
+      name: summary.label,
+      vendor: agentProducts[runner.agentId].vendor,
+    });
+  }
+  return format(m.pages.quizGenerator.runnerProvider, {
+    name: summary.label,
+    model: summary.model,
+    kind: m.labels.providerKinds[summary.kind],
+  });
 }

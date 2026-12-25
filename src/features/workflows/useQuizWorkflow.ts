@@ -7,25 +7,28 @@ import {
   useSyncExternalStore,
 } from "react";
 import { appError } from "../../domain/core/errors";
-import type { ProviderConfig } from "../../domain/providers";
-import { summarizeProvider } from "../../domain/providers";
 import { createQuizResource } from "../../domain/resources";
 import type { QuizInput } from "../../domain/quiz/input";
 import type { Quiz } from "../../domain/quiz/output";
 import { quizWorkflow } from "../../domain/quiz/definition";
-import { createQuizExecutor } from "./quizExecutor";
+import type { QuizRunner } from "./quizExecutor";
 import { createWorkflowSession } from "../../domain/workflow/session";
 import type { WorkflowSession } from "../../domain/workflow/session";
 import type { ExecutionState } from "../../domain/workflow/execution";
 import { saveResource } from "../../lib/storage";
 import { shouldTriggerFallback } from "../../domain/routing";
 
+/**
+ * Drives one Quiz Generator run on `runner`, falling back to
+ * `fallbackRunner` when the provider is unavailable. Sessions are created
+ * once: key the component by the runners so a change starts a fresh one.
+ */
 export function useQuizWorkflow({
-  provider,
-  fallbackProvider,
+  runner,
+  fallbackRunner,
 }: {
-  provider: ProviderConfig;
-  fallbackProvider: ProviderConfig | null;
+  runner: QuizRunner;
+  fallbackRunner: QuizRunner | null;
 }): {
   state: ExecutionState<QuizInput, Quiz>;
   session: WorkflowSession<QuizInput, Quiz>;
@@ -44,12 +47,10 @@ export function useQuizWorkflow({
 
   const hasEverStartedRef = useRef(false);
 
-  const primarySession = useMemo(
-    () =>
-      createWorkflowSession(quizWorkflow, createQuizExecutor(provider.id), {
-        executionId: crypto.randomUUID(),
-      }),
-    [provider.id],
+  const [primarySession] = useState(() =>
+    createWorkflowSession(quizWorkflow, runner.createExecutor(), {
+      executionId: crypto.randomUUID(),
+    }),
   );
 
   const noopSession = useMemo(
@@ -65,16 +66,23 @@ export function useQuizWorkflow({
     [],
   );
 
-  const fallbackSession = useMemo(
-    () =>
-      fallbackProvider
-        ? createWorkflowSession(
-            quizWorkflow,
-            createQuizExecutor(fallbackProvider.id),
-            { executionId: crypto.randomUUID() },
-          )
-        : null,
-    [fallbackProvider],
+  const [fallbackSession] = useState(() =>
+    fallbackRunner
+      ? createWorkflowSession(quizWorkflow, fallbackRunner.createExecutor(), {
+          executionId: crypto.randomUUID(),
+        })
+      : null,
+  );
+
+  // Leaving the page (or switching runner) stops a run still in progress,
+  // so no request or agent process keeps going in the background.
+  useEffect(
+    () => () => {
+      for (const s of [primarySession, fallbackSession]) {
+        if (s?.getState().status === "running") s.cancel();
+      }
+    },
+    [primarySession, fallbackSession],
   );
 
   const activeFallbackSession = fallbackSession ?? noopSession;
@@ -136,9 +144,10 @@ export function useQuizWorkflow({
         workflowId: quizWorkflow.id,
         workflowVersion: quizWorkflow.version,
         executionId: session.executionId,
-        provider: summarizeProvider(
-          useFallback && fallbackProvider ? fallbackProvider : provider,
-        ),
+        provider:
+          useFallback && fallbackRunner
+            ? fallbackRunner.summary
+            : runner.summary,
       },
     });
     pendingResourceRef.current = resource;
@@ -148,7 +157,7 @@ export function useQuizWorkflow({
     } else {
       pendingResourceRef.current = null;
     }
-  }, [state, session, provider, useFallback, fallbackProvider]);
+  }, [state, session, runner, useFallback, fallbackRunner]);
 
   const handleRetrySave = useCallback(async () => {
     const resource = pendingResourceRef.current;

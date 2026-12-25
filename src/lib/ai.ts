@@ -22,14 +22,30 @@ export interface ConnectionTestResult {
   latencyMs: number;
 }
 
+/**
+ * Sends a chat request to a configured provider. With a `runId`, the request
+ * can be stopped with `cancelRun(runId)`.
+ */
 export async function executeAiRequest(
   providerId: string,
   messages: AiMessage[],
+  runId?: string,
 ): Promise<Result<AiResponse, AppError>> {
   return callCommand<AiResponse>("execute_ai_request", {
     providerId,
     messages,
+    ...(runId === undefined ? {} : { runId }),
   });
+}
+
+/**
+ * Stops a run started with a run id. `true` if it was in progress; the run
+ * itself then fails with `cancelled`.
+ */
+export async function cancelRun(
+  runId: string,
+): Promise<Result<boolean, AppError>> {
+  return callCommand<boolean>("cancel_run", { runId });
 }
 
 export async function testProviderConnection(

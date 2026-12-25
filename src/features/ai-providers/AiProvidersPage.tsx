@@ -9,6 +9,8 @@ import type { ProviderConfig } from "../../domain/providers";
 import type { AppError } from "../../domain/core/errors";
 import { listProviders } from "../../lib/providers";
 import { loadPreferences, savePreferences } from "../../lib/storage";
+import { AgentsSection } from "./AgentsSection";
+import { McpSection } from "./McpSection";
 import { ProviderForm } from "./ProviderForm";
 import { HubStats } from "./HubStats";
 import { ProviderCard } from "./ProviderCard";
@@ -184,6 +186,9 @@ export function AiProvidersPage() {
           </div>
         </>
       )}
+
+      <AgentsSection />
+      <McpSection />
     </Page>
   );
 }

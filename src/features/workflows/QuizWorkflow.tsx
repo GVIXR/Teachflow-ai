@@ -1,24 +1,28 @@
+import type { ReactNode } from "react";
 import type { useMessages } from "../../i18n";
-import { useMessages as useMsg } from "../../i18n";
+import { format, useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
-import type { ProviderConfig } from "../../domain/providers";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { QuizForm } from "./QuizForm";
 import { QuizReview } from "./QuizReview";
+import type { QuizRunner } from "./quizExecutor";
 import { useQuizWorkflow } from "./useQuizWorkflow";
 import styles from "./QuizGeneratorPage.module.css";
 
 export function QuizWorkflow({
-  provider,
-  fallbackProvider,
+  runner,
+  fallbackRunner,
+  picker,
   defaults,
   labels,
   page,
   onReset,
 }: {
-  provider: ProviderConfig;
-  fallbackProvider: ProviderConfig | null;
+  runner: QuizRunner;
+  fallbackRunner: QuizRunner | null;
+  /** Shown above the form, only while the teacher is filling it in. */
+  picker?: ReactNode;
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
@@ -33,34 +37,41 @@ export function QuizWorkflow({
     handleSubmit,
     handleAccept,
     handleRetrySave,
-  } = useQuizWorkflow({ provider, fallbackProvider });
+  } = useQuizWorkflow({ runner, fallbackRunner });
 
   if (state.status === "draft") {
     return (
-      <QuizForm
-        defaults={defaults}
-        labels={labels}
-        page={page}
-        fieldErrors={state.fieldErrors}
-        draft={state.draft}
-        onSubmit={handleSubmit}
-      />
+      <>
+        {picker}
+        <QuizForm
+          defaults={defaults}
+          labels={labels}
+          page={page}
+          fieldErrors={state.fieldErrors}
+          draft={state.draft}
+          onSubmit={handleSubmit}
+        />
+      </>
     );
   }
 
   if (state.status === "running") {
+    const current = useFallback && fallbackRunner ? fallbackRunner : runner;
     return (
       <div className={styles.runningState}>
-        <p>{page.generating}</p>
+        <p>{format(page.generatingWith, { name: current.summary.label })}</p>
+        {current.type === "agent" && (
+          <p className={styles.hint}>{page.agentSlowHint}</p>
+        )}
         <Button onClick={() => session.cancel()}>{page.cancel}</Button>
       </div>
     );
   }
 
   const fallbackBanner =
-    useFallback && fallbackProvider ? (
+    useFallback && fallbackRunner ? (
       <p className={styles.fallbackBanner}>
-        {page.fallbackBanner.replace("{{name}}", fallbackProvider.label)}
+        {page.fallbackBanner.replace("{{name}}", fallbackRunner.summary.label)}
       </p>
     ) : null;
 

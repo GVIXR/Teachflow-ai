@@ -193,6 +193,50 @@ export const en = {
         ollamaModelsEmpty:
           "No models found. Pull a model with: ollama pull llama3",
       },
+      agents: {
+        title: "Agent Apps",
+        description:
+          "TeachFlow can run Codex or Antigravity on this computer, signed in with your own account. Your requests go to the vendor's cloud and count toward that account's usage limits. TeachFlow never sees your sign-in.",
+        heading: "{name} by {vendor}",
+        checkAgain: "Check Again",
+        checking: "Checking…",
+        loadError: "Could not check for agent apps.",
+        installed: "Installed",
+        notInstalled: "Not installed",
+        notInstalledHint:
+          "Install it from {vendor}, or set the path to the program below.",
+        unsupported:
+          "Found {path}, but TeachFlow can't run an npm .cmd file. Set the path to the program itself.",
+        version: "Version",
+        program: "Program",
+        signIn: "Sign-in",
+        signedIn: "Signed in",
+        notSignedIn: "Not signed in. Run {command} in a terminal.",
+        signInUnknown:
+          "Can't be checked here. If a run fails, run {command} in a terminal to sign in.",
+        pathLabel: "Program Path",
+        pathHint: "Optional. Leave empty to find it automatically.",
+        modelLabel: "Model",
+        modelHint: "Optional. Leave empty to use the app's default model.",
+        save: "Save Settings",
+        saving: "Saving…",
+        saved: "Settings saved.",
+        saveError: "Could not save these settings.",
+      },
+      mcp: {
+        title: "Use TeachFlow from Claude",
+        description:
+          "Claude Desktop and Claude Code can save quizzes to My Resources through TeachFlow's MCP server. TeachFlow doesn't change their settings: copy one of these into the app yourself. While connected, Claude can read and add your resources.",
+        loadError: "Could not find TeachFlow's program file.",
+        claudeCodeTitle: "Claude Code",
+        claudeCodeHint: "Run this once in a terminal:",
+        claudeDesktopTitle: "Claude Desktop",
+        claudeDesktopHint:
+          "Add this to claude_desktop_config.json (in Claude Desktop: Settings, Developer, Edit Config), then restart Claude Desktop:",
+        copy: "Copy",
+        copied: "Copied.",
+        copyFailed: "Couldn't copy. Select the text and copy it yourself.",
+      },
     },
     quizGenerator: {
       title: "Quiz Generator",
@@ -211,7 +255,16 @@ export const en = {
       learningObjectivesLabel: "Learning Objectives",
       learningObjectivesPlaceholder: "One objective per line (optional)",
       generate: "Generate Quiz",
-      generating: "Generating…",
+      generatingWith: "Generating with {name}…",
+      agentSlowHint:
+        "Agent apps can take a minute or two. They stop after 5 minutes.",
+      runWith: "Generate With",
+      runWithHint:
+        "Cloud providers receive your quiz request over the internet; local ones keep it on this computer.",
+      runWithAgentHint:
+        "Runs the agent app on this computer with your own sign-in. Your quiz request goes to its vendor's cloud and uses your account's usage limits.",
+      runnerProvider: "{name}, {model} ({kind})",
+      runnerAgent: "{name} by {vendor} (agent app, Cloud)",
       cancel: "Cancel",
       regenerate: "Regenerate",
       acceptAndSave: "Accept & Save",

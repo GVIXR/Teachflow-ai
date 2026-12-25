@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { executeAiRequest, testProviderConnection } from "./ai";
+import { cancelRun, executeAiRequest, testProviderConnection } from "./ai";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -21,6 +21,17 @@ describe("executeAiRequest", () => {
     expect(invoke).toHaveBeenCalledWith("execute_ai_request", {
       providerId: "openai-prod-ab12",
       messages,
+    });
+  });
+
+  it("passes a run id when one is given", async () => {
+    invoke.mockResolvedValue(mockResponse);
+    const messages = [{ role: "user" as const, content: "hi" }];
+    await executeAiRequest("p1", messages, "run-7");
+    expect(invoke).toHaveBeenCalledWith("execute_ai_request", {
+      providerId: "p1",
+      messages,
+      runId: "run-7",
     });
   });
 
@@ -104,5 +115,15 @@ describe("testProviderConnection", () => {
       expect(result.value.ok).toBe(false);
       expect(result.value.message).toBe("Authentication failed.");
     }
+  });
+});
+
+describe("cancelRun", () => {
+  beforeEach(() => invoke.mockReset());
+
+  it("calls cancel_run with the run id", async () => {
+    invoke.mockResolvedValue(true);
+    expect(await cancelRun("run-7")).toEqual({ ok: true, value: true });
+    expect(invoke).toHaveBeenCalledWith("cancel_run", { runId: "run-7" });
   });
 });

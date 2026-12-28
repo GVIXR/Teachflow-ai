@@ -64,7 +64,7 @@ export const en = {
   pages: {
     dashboard: {
       title: "Dashboard",
-      description: "Prepare teaching materials with guided plugins.",
+      description: "Prepare teaching materials with guided tools.",
       gettingStarted: "Workspace status",
       recentResources: "Recent resources",
       openResourceHint:
@@ -72,7 +72,6 @@ export const en = {
       actions: {
         openProviders: "Open AI Providers",
         openQuizGenerator: "Open Quiz Generator",
-        browseTools: "Browse Tools",
         openResources: "Open My Resources",
       },
       statusUnavailable: "Could not read live workspace status.",
@@ -86,9 +85,8 @@ export const en = {
           empty: "No provider configured yet — open AI Providers to connect",
         },
         pickTool: {
-          title: "Browse & pick a plugin tool",
-          body: "Start from a classroom task in Discover Tools or launch the bundled Quiz Generator directly.",
-          ready: "{count} bundled plugin ready (Quiz Generator)",
+          title: "Generate a quiz",
+          body: "Open the Quiz Generator, describe the topic and level, and let the AI draft the questions.",
         },
         review: {
           title: "Review, edit, and save",
@@ -102,50 +100,7 @@ export const en = {
     tools: {
       title: "Discover Tools",
       description:
-        "Browse classroom plugins. Bundled tools run directly; marketplace plugins expand over time.",
-      filters: {
-        label: "Filter plugins",
-        all: "All ({count})",
-        installed: "Installed ({count})",
-        comingSoon: "Coming soon ({count})",
-      },
-      badges: {
-        installed: "Installed",
-        bundled: "Bundled",
-        comingSoon: "Coming soon",
-        requiresBackend: "Backend plugin support pending",
-      },
-      openTool: "Open Tool",
-      connectProvider: "Connect AI Provider",
-      providerReady: "Active provider: {name}",
-      providerMissing:
-        "Add or activate an AI provider in AI Providers before running tools.",
-      catalog: {
-        quizGenerator: {
-          title: "Quiz Generator",
-          category: "Assessment",
-          description:
-            "Generate multiple-choice, true/false, short-answer, and essay questions by subject, grade, and learning objectives.",
-        },
-        essayFromPdf: {
-          title: "Essay Builder from PDF",
-          category: "Writing & Reading",
-          description:
-            "Upload a .pdf reading or handout and generate structured essay prompts and grading guidance.",
-        },
-        lessonBrainstorm: {
-          title: "Lesson Idea Brainstormer",
-          category: "Lesson Planning",
-          description:
-            "Turn curriculum topics and classroom constraints into engaging teaching activities and discussion prompts.",
-        },
-        presentationMaker: {
-          title: "Slide Deck Creator",
-          category: "Presentations",
-          description:
-            "Outline and export classroom PowerPoint presentations directly from your lesson materials.",
-        },
-      },
+        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
       emptyTitle: "No tools yet",
       emptyBody:
         "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",

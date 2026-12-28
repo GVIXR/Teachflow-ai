@@ -1,9 +1,14 @@
 //! Schema versioning with SQLite's `user_version`. Each entry in `MIGRATIONS`
 //! upgrades the schema by one version and runs in its own transaction.
 //! Never edit a released migration: append a new one.
+//!
+//! The app and its MCP server (`teachflow-ai --mcp`) may open the same file at
+//! the same time, so each step takes the write lock first (`BEGIN IMMEDIATE`)
+//! and re-reads the version inside it: a step another process has already
+//! applied is skipped instead of run twice.
 
 use crate::error::{CommandError, ErrorCode};
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 
 const MIGRATIONS: &[&str] = &[
     // 1: preferences (single row) and generated resources.
@@ -36,6 +41,14 @@ const MIGRATIONS: &[&str] = &[
          created_at TEXT NOT NULL,
          updated_at TEXT NOT NULL
      );",
+    // 3: per-agent settings for the Codex and Antigravity (agy) CLIs. No
+    // credentials: each CLI signs in through its own flow.
+    "CREATE TABLE agent_settings (
+         id          TEXT PRIMARY KEY CHECK (id IN ('codex', 'agy')),
+         binary_path TEXT,
+         model       TEXT,
+         updated_at  TEXT NOT NULL
+     );",
 ];
 
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
@@ -47,22 +60,37 @@ pub fn schema_version(conn: &Connection) -> Result<i64, CommandError> {
 /// Brings the schema up to `LATEST_VERSION`. Refuses a database created by a
 /// newer app version rather than risk damaging it.
 pub fn migrate(conn: &mut Connection) -> Result<(), CommandError> {
-    let current = schema_version(conn)?;
-    if current > LATEST_VERSION {
-        return Err(CommandError::new(
-            ErrorCode::StorageFailed,
-            format!(
-                "Database schema version {current} is newer than this app supports ({LATEST_VERSION})."
-            ),
-        ));
-    }
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
-        let tx = conn.transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", index as i64 + 1)?;
+    loop {
+        // Cheap check without the write lock; the common case is "up to date".
+        let version = schema_version(conn)?;
+        check_supported(version)?;
+        if version == LATEST_VERSION {
+            return Ok(());
+        }
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let version = schema_version(&tx)?;
+        check_supported(version)?;
+        if version == LATEST_VERSION {
+            // Another process finished the upgrade while we waited.
+            return Ok(());
+        }
+        tx.execute_batch(MIGRATIONS[version as usize])?;
+        tx.pragma_update(None, "user_version", version + 1)?;
         tx.commit()?;
     }
-    Ok(())
+}
+
+fn check_supported(version: i64) -> Result<(), CommandError> {
+    if (0..=LATEST_VERSION).contains(&version) {
+        Ok(())
+    } else {
+        Err(CommandError::new(
+            ErrorCode::StorageFailed,
+            format!(
+                "Database schema version {version} is newer than this app supports ({LATEST_VERSION})."
+            ),
+        ))
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +111,10 @@ mod tests {
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap();
-        assert_eq!(tables, ["preferences", "providers", "resources"]);
+        assert_eq!(
+            tables,
+            ["agent_settings", "preferences", "providers", "resources"]
+        );
     }
 
     #[test]
@@ -165,5 +196,78 @@ mod tests {
             )
             .unwrap();
         assert_eq!(providers_exists, 1);
+    }
+
+    #[test]
+    fn upgrades_from_version_2_and_constrains_agent_ids() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for (index, sql) in MIGRATIONS.iter().take(2).enumerate() {
+            let tx = conn.transaction().unwrap();
+            tx.execute_batch(sql).unwrap();
+            tx.pragma_update(None, "user_version", index as i64 + 1)
+                .unwrap();
+            tx.commit().unwrap();
+        }
+        conn.execute(
+            "INSERT INTO providers (id, label, kind, protocol, base_url, model, created_at, updated_at)
+             VALUES ('p1', 'P', 'local', 'ollama', 'http://localhost:11434', 'llama3', 't', 't')",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), LATEST_VERSION);
+        let providers: i64 = conn
+            .query_row("SELECT count(*) FROM providers", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(providers, 1);
+
+        conn.execute(
+            "INSERT INTO agent_settings (id, updated_at) VALUES ('codex', 't')",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_settings (id, updated_at) VALUES ('claude', 't')",
+                [],
+            )
+            .is_err(),
+            "only codex and agy are allowed"
+        );
+    }
+
+    #[test]
+    fn two_connections_migrating_at_once_both_succeed() {
+        let dir = std::env::temp_dir().join(format!(
+            "teachflow-migrate-race-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("race.sqlite3");
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                let path = path.clone();
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    let mut conn = Connection::open(&path).unwrap();
+                    conn.busy_timeout(std::time::Duration::from_secs(5))
+                        .unwrap();
+                    barrier.wait();
+                    migrate(&mut conn)
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap().unwrap();
+        }
+        let conn = Connection::open(&path).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), LATEST_VERSION);
+        drop(conn);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

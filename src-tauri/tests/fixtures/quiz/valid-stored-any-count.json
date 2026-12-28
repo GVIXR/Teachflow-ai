@@ -1,0 +1,27 @@
+{
+  "description": "A stored (edited) quiz may have any number of questions of any type.",
+  "check": "stored",
+  "quiz": {
+    "title": "Draft",
+    "questions": [
+      {
+        "type": "essay",
+        "prompt": "Discuss.",
+        "guidance": " Mention light. "
+      }
+    ]
+  },
+  "expected": {
+    "valid": true,
+    "value": {
+      "title": "Draft",
+      "questions": [
+        {
+          "type": "essay",
+          "prompt": "Discuss.",
+          "guidance": "Mention light."
+        }
+      ]
+    }
+  }
+}

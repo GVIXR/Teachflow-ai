@@ -1,0 +1,7 @@
+#!/bin/sh
+# Fake Codex CLI that is not signed in.
+case "${1:-}" in
+  --version) echo "codex-cli 0.0.0-fake"; exit 0 ;;
+  login) echo "Not logged in" >&2; exit 1 ;;
+  *) cat >/dev/null; echo "Error: not logged in" >&2; exit 1 ;;
+esac

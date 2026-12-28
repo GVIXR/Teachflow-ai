@@ -1,0 +1,27 @@
+{
+  "description": "At most 50 questions.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 51,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "questionCount",
+        "code": "out_of_range",
+        "params": {
+          "min": 1,
+          "max": 50
+        }
+      }
+    ]
+  }
+}

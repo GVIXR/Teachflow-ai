@@ -1,0 +1,62 @@
+#!/bin/sh
+# Fake Codex CLI for TeachFlow's tests (src/agents/run.rs). It checks the
+# arguments TeachFlow passes and picks its behaviour from a MODE=<name> word
+# in the prompt, which arrives on stdin.
+set -u
+fail() { echo "fake codex: $*" >&2; exit 64; }
+expect() { [ "${1:-}" = "$2" ] || fail "expected $2, got ${1:-<none>}"; }
+
+case "${1:-}" in
+  --version) echo "codex-cli 0.0.0-fake"; exit 0 ;;
+  login) [ "${2:-}" = status ] && { echo "Logged in using ChatGPT"; exit 0; }; exit 2 ;;
+  exec) shift ;;
+  *) fail "unexpected command ${1:-}" ;;
+esac
+
+expect "${1:-}" --sandbox
+expect "${2:-}" read-only
+expect "${3:-}" --skip-git-repo-check
+expect "${4:-}" --ephemeral
+expect "${5:-}" --ignore-user-config
+expect "${6:-}" --output-schema
+schema=${7:-}
+expect "${8:-}" -o
+out=${9:-}
+shift 9
+expect "${1:-}" -C
+dir=${2:-}
+shift 2
+model=default
+if [ "${1:-}" = -m ]; then model=$2; shift 2; fi
+expect "${1:-}" -
+[ $# -eq 1 ] || fail "extra arguments"
+
+[ "$(pwd -P)" = "$(cd "$dir" && pwd -P)" ] || fail "not started in the run folder"
+[ "$schema" = "$dir/schema.json" ] && [ -s "$schema" ] || fail "schema file missing"
+[ "$out" = "$dir/last-message.json" ] || fail "unexpected output path"
+
+prompt=$(cat)
+case "$prompt" in
+  *"You are generating teaching material for TeachFlow"*) ;;
+  *) fail "preamble missing" ;;
+esac
+
+case "$prompt" in
+  *MODE=ok*)
+    printf '{"title":"model=%s cwd=%s","questions":[{"type":"true-false","prompt":"Is this a fake?","answer":true,"explanation":null}]}' \
+      "$model" "$dir" >"$out"
+    cat "$out"
+    ;;
+  *MODE=fenced*) printf '```json\n{"title":"Fenced","questions":[]}\n```\n' >"$out" ;;
+  *MODE=bad-json*) printf 'Sure! Here is your quiz.' >"$out" ;;
+  *MODE=not-object*) printf '[1, 2, 3]' >"$out" ;;
+  *MODE=wrong-shape*) printf '{"title":"Shape","questions":[{"type":"essay"}]}' >"$out" ;;
+  *MODE=no-answer*) exit 0 ;;
+  *MODE=fail*) echo "stderr that may echo the prompt: $prompt" >&2; exit 1 ;;
+  *MODE=sleep*)
+    pidfile=$(printf '%s' "$prompt" | sed -n 's/.*PIDFILE=\([^ ]*\).*/\1/p')
+    [ -n "$pidfile" ] && echo $$ >"$pidfile"
+    exec sleep 30
+    ;;
+  *) fail "no MODE in prompt" ;;
+esac

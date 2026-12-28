@@ -1,0 +1,31 @@
+{
+  "description": "Each learning objective is at most 200 characters.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en",
+    "learningObjectives": [
+      "ok",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "learningObjectives",
+        "code": "too_long",
+        "params": {
+          "max": 200,
+          "index": 1
+        }
+      }
+    ]
+  }
+}

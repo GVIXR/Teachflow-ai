@@ -7,6 +7,7 @@
 //! runtime worker is never stuck waiting on SQLite or the lock, and the main
 //! (UI) thread is never involved.
 
+use crate::agents::{self, AgentId, AgentStatus};
 use crate::ai;
 use crate::ai::http::{self, HttpClient};
 use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
@@ -17,9 +18,9 @@ use crate::db::{
 };
 use crate::error::{CommandError, ErrorCode};
 use crate::runs::{self, RunRegistry};
+use crate::time::{now_iso, now_ms};
 use keyring::Entry as KeyringEntry;
 use serde_json::Value;
-use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
 
 const KEYRING_SERVICE: &str = "com.teachflow.ai";
@@ -143,39 +144,6 @@ async fn blocking<T: Send + 'static>(
                 format!("Database task failed: {error}"),
             )
         })?
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
-}
-
-fn now_iso() -> String {
-    let millis = now_ms();
-    let secs = millis / 1000;
-    let ms = millis % 1000;
-    // Format as simplified ISO 8601 UTC (matches JS `new Date().toISOString()`).
-    let days_since_epoch = secs / 86400;
-    let time_of_day = secs % 86400;
-    let hours = time_of_day / 3600;
-    let minutes = (time_of_day % 3600) / 60;
-    let seconds = time_of_day % 60;
-
-    // Civil date from days since 1970-01-01 (algorithm from Howard Hinnant).
-    let z = days_since_epoch + 719468;
-    let era = z / 146097;
-    let doe = z - era * 146097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
-
-    format!("{y:04}-{m:02}-{d:02}T{hours:02}:{minutes:02}:{seconds:02}.{ms:03}Z")
 }
 
 #[tauri::command]
@@ -511,6 +479,113 @@ pub async fn list_ollama_models(
         .into_iter()
         .map(|e| crate::ai::types::OllamaModelInfo { name: e.name })
         .collect())
+}
+
+// --- Agent CLIs (Codex, agy) ---
+
+/// Each agent's detection result, version, sign-in status and settings.
+#[tauri::command]
+pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<AgentStatus>, CommandError> {
+    let settings = blocking(&db, db::agent_settings::list).await?;
+    let setting_for = |id: AgentId| settings.iter().find(|s| s.id == id.as_str()).cloned();
+    let (codex, agy) = tokio::join!(
+        agents::status(AgentId::Codex, setting_for(AgentId::Codex)),
+        agents::status(AgentId::Agy, setting_for(AgentId::Agy)),
+    );
+    Ok(vec![codex, agy])
+}
+
+/// Saves an agent's program path and model overrides (empty clears them).
+#[tauri::command]
+pub async fn save_agent_settings(
+    db: State<'_, Database>,
+    settings: db::agent_settings::AgentSettingsInput,
+) -> Result<(), CommandError> {
+    let now = now_iso();
+    blocking(&db, move |db| db::agent_settings::save(db, &settings, &now)).await
+}
+
+/// Runs Codex or agy headless on `prompt` and returns its checked JSON
+/// answer. `cancel_run(runId)` stops it. `model` overrides the saved model
+/// for this run; without either, the agent's own default is used.
+#[tauri::command]
+pub async fn run_agent(
+    db: State<'_, Database>,
+    runs: State<'_, RunRegistry>,
+    id: String,
+    run_id: String,
+    prompt: String,
+    schema_id: String,
+    model: Option<String>,
+) -> Result<AiResponse, CommandError> {
+    let agent = AgentId::parse(&id)
+        .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Unknown agent."))?;
+    runs::check_run_id(&run_id)?;
+    let schema = agents::run::OutputSchema::parse(&schema_id)?;
+    agents::run::check_prompt(agent, &prompt)?;
+    let requested_model = db::agent_settings::check_model(model.as_deref())?;
+
+    let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
+    let path_override = settings.as_ref().and_then(|s| s.binary_path.clone());
+    let model = requested_model.or_else(|| settings.and_then(|s| s.model));
+
+    let found = tokio::task::spawn_blocking(move || {
+        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
+    })
+    .await
+    .unwrap_or_default();
+    let program = found.path.ok_or_else(|| {
+        let message = if found.unsupported.is_some() {
+            format!(
+                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
+                agent.name()
+            )
+        } else {
+            format!("{} is not installed.", agent.name())
+        };
+        CommandError::new(ErrorCode::ProviderUnavailable, message)
+    })?;
+
+    let run = agents::run::AgentRun {
+        agent,
+        program,
+        run_id: run_id.clone(),
+        prompt,
+        schema,
+        model,
+        timeout: agents::run::AGENT_TIMEOUT,
+    };
+    runs.run_cancellable(&run_id, agents::run::run_agent(run))
+        .await
+}
+
+/// How an agent app starts TeachFlow's MCP server.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct McpLaunchInfo {
+    pub command: String,
+    pub args: Vec<String>,
+}
+
+/// The command and arguments to put in an agent app's MCP config: this
+/// program (the AppImage itself, not its temporary mount, when run as one)
+/// with `--mcp`.
+#[tauri::command]
+pub fn get_mcp_launch_info() -> Result<McpLaunchInfo, CommandError> {
+    let command = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .map(Ok)
+        .unwrap_or_else(std::env::current_exe)
+        .map_err(|_| {
+            CommandError::new(
+                ErrorCode::Unexpected,
+                "Could not find TeachFlow's own program file.",
+            )
+        })?;
+    Ok(McpLaunchInfo {
+        command: command.to_string_lossy().into_owned(),
+        args: vec!["--mcp".into()],
+    })
 }
 
 #[tauri::command]

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Fake Antigravity CLI (agy) for TeachFlow's tests (src/agents/run.rs). It
+# checks the arguments TeachFlow passes and picks its behaviour from a
+# MODE=<name> word in the prompt, which arrives attached to --print=.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+fail() { echo "fake agy: $*" >&2; exit 64; }
+expect() { [ "${1:-}" = "$2" ] || fail "expected $2, got ${1:-<none>}"; }
+
+case "${1:-}" in
+  --version) echo "1.0.0-fake"; exit 0 ;;
+  --print=*) prompt=${1#--print=}; shift ;;
+  *) fail "prompt must be attached to --print=" ;;
+esac
+expect "${1:-}" --output-format
+expect "${2:-}" json
+expect "${3:-}" --json-schema
+case "${4:-}" in '{'*) ;; *) fail "schema must be inline JSON" ;; esac
+expect "${5:-}" --sandbox
+expect "${6:-}" --disable-slash-commands
+expect "${7:-}" --settings
+expect "${8:-}" '{"allowNonWorkspaceAccess":false,"toolPermission":"strict"}'
+shift 8
+model=default
+if [ "${1:-}" = --model ]; then model=$2; shift 2; fi
+[ $# -eq 0 ] || fail "extra arguments"
+[ -z "$(ls -A)" ] || fail "run folder is not empty"
+
+case "$prompt" in
+  *"You are generating teaching material for TeachFlow"*) ;;
+  *) fail "preamble missing" ;;
+esac
+
+case "$prompt" in
+  *MODE=ok*) cat "$here/data/agy-ok.json" ;;
+  *MODE=model*)
+    [ "$model" = gemini-test ] || fail "model not passed"
+    cat "$here/data/agy-ok.json"
+    ;;
+  *MODE=response-only*) printf '{"status":"SUCCESS","response":"{\\"title\\":\\"From text\\",\\"questions\\":[]}"}' ;;
+  *MODE=denied*) cat "$here/data/agy-denied.json"; echo "jetski: no output produced" >&2 ;;
+  *MODE=status-error*) printf '{"status":"ERROR","response":""}' ;;
+  *MODE=empty*) exit 0 ;;
+  *MODE=big*) head -c 3000000 /dev/zero | tr '\0' a ;;
+  *MODE=auth*) echo "Error: Authentication required. Run agy to sign in. $prompt" >&2; exit 1 ;;
+  *MODE=fail*) echo "stderr that may echo the prompt: $prompt" >&2; exit 3 ;;
+  *MODE=sleep*)
+    pidfile=$(printf '%s' "$prompt" | sed -n 's/.*PIDFILE=\([^ ]*\).*/\1/p')
+    [ -n "$pidfile" ] && echo $$ >"$pidfile"
+    exec sleep 30
+    ;;
+  *) fail "no MODE in prompt" ;;
+esac

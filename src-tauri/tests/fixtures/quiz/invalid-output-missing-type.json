@@ -1,0 +1,26 @@
+{
+  "description": "A missing type reads as undefined.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["multiple-choice"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "prompt": "Why?"
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: type \"undefined\" not requested."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "description": "Grade 10 is not lower-secondary (7-9).",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 10,
+    "questionCount": 5,
+    "questionTypes": ["multiple-choice", "true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "grade",
+        "code": "out_of_range",
+        "params": {
+          "min": 7,
+          "max": 9
+        }
+      }
+    ]
+  }
+}

@@ -245,6 +245,8 @@ export const en = {
       apiKeySaved: "API key saved.",
       apiKeyRemoved: "API key removed.",
       apiKeySaveError: "Could not save the API key.",
+      apiKeyCleared:
+        "Provider saved. Its API key was removed because the provider type or URL changed. Add the key for the new address.",
       apiKeyRemoveError: "Could not remove the API key.",
       credentialUnavailable:
         "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
@@ -362,7 +364,10 @@ export const en = {
       retrySave: "Retry Save",
       staleConfig:
         "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",
-      fallbackBanner: "Using fallback: {{name}}",
+      fallbackBanner: "Using fallback: {name}",
+      fallbackConsent:
+        "Your local provider failed, so nothing was generated. You can try again, or send this request to {name}, a cloud service. Nothing is sent there unless you choose to.",
+      fallbackSend: "Send to {name}",
       fallbackSuccess: "Generated with fallback provider",
       retryHint: "Try again or choose a different provider.",
       answerTrue: "True",

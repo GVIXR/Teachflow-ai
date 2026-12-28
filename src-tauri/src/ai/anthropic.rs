@@ -173,13 +173,13 @@ pub async fn execute_completion(
         .map_err(map_transport_error)?;
 
     let status = resp.status().as_u16();
-    let text = resp.text().await.unwrap_or_default();
 
     if !(200..=299).contains(&(status as i32)) {
         return Err(map_http_status(status));
     }
 
-    let parsed: AnthropicResponse = serde_json::from_str(&text).map_err(|_| {
+    let body = http::read_body(resp, map_transport_error).await?;
+    let parsed: AnthropicResponse = serde_json::from_slice(&body).map_err(|_| {
         CommandError::new(
             ErrorCode::InvalidOutput,
             "Could not parse provider response.",

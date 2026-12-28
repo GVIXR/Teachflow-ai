@@ -71,7 +71,7 @@ pub(crate) struct TagEntry {
     pub name: String,
 }
 
-fn map_transport_error(e: reqwest::Error) -> CommandError {
+pub(crate) fn map_transport_error(e: reqwest::Error) -> CommandError {
     if e.is_timeout() {
         CommandError::new(ErrorCode::ProviderFailed, "Ollama request timed out.")
     } else if e.is_connect() {
@@ -146,7 +146,6 @@ pub async fn execute_completion(
         .map_err(map_transport_error)?;
 
     let status = resp.status().as_u16();
-    let text = resp.text().await.unwrap_or_default();
 
     if !(200..=299).contains(&(status as i32)) {
         return Err(CommandError::new(
@@ -155,7 +154,8 @@ pub async fn execute_completion(
         ));
     }
 
-    let parsed: OllamaResponse = serde_json::from_str(&text).map_err(|_| {
+    let body = http::read_body(resp, map_transport_error).await?;
+    let parsed: OllamaResponse = serde_json::from_slice(&body).map_err(|_| {
         CommandError::new(ErrorCode::InvalidOutput, "Could not parse Ollama response.")
     })?;
     into_response(parsed)
@@ -210,7 +210,10 @@ pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> Co
         .send()
         .await
     {
-        Ok(r) if r.status().is_success() => r.json::<TagsResponse>().await.ok(),
+        Ok(r) if r.status().is_success() => http::read_body(r, map_transport_error)
+            .await
+            .ok()
+            .and_then(|body| serde_json::from_slice::<TagsResponse>(&body).ok()),
         Ok(r) => {
             return failed(format!(
                 "Ollama model list returned HTTP {}.",

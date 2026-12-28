@@ -41,7 +41,7 @@ export function AgentSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <div>
+    <div className={styles.signInBox}>
       <div className={styles.actions}>
         {waiting ? (
           <Button onClick={() => runId.current && cancelRun(runId.current)}>

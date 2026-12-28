@@ -31,7 +31,7 @@ export function SettingsPage() {
   const {
     locale,
     setLocale,
-    rememberPreferences,
+    loadError: localeLoadError,
     saveError: localeSaveError,
   } = useLocale();
   const page = m.pages.settings;
@@ -92,7 +92,6 @@ export function SettingsPage() {
     setError(null);
     const result = await savePreferences(prefs);
     if (result.ok) {
-      rememberPreferences(p);
       setPhase("saved");
       clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => {
@@ -263,6 +262,11 @@ export function SettingsPage() {
               ))}
             </select>
             <p className={styles.hint}>{page.fields.uiLocale.description}</p>
+            {localeLoadError && (
+              <p className={styles.saveError} role="alert">
+                {page.loadError}
+              </p>
+            )}
             {localeSaveError && (
               <p className={styles.saveError} role="alert">
                 {page.saveError}

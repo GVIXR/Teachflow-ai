@@ -11,12 +11,19 @@
 //!   config (`--ignore-user-config`); agy slash commands are off;
 //! - a fixed preamble asking for an answer from the model's own knowledge,
 //!   without tools;
-//! - the environment passes through unchanged (the CLI finds its own sign-in).
+//! - only an allowlist of environment variables (`process.rs`): enough for the
+//!   CLI to find its own sign-in, without any API keys set on this computer;
+//! - the program and everything it started are killed when the run ends.
+//!
+//! Known limit: agy takes its prompt as a command-line argument, which other
+//! users of the same computer can read while it runs. Never send it imported
+//! documents or student data; Codex reads its prompt from stdin.
 //!
 //! Output is bounded (2 MiB stdout, 64 KiB stderr) and stderr text never goes
 //! into an error message: it can echo the prompt.
 
-use super::{AgentId, agent_command};
+use super::AgentId;
+use super::process::{ProcessTree, agent_command};
 use crate::ai::types::AiResponse;
 use crate::error::{CommandError, ErrorCode};
 use serde_json::Value;
@@ -169,7 +176,10 @@ struct Finished {
 
 /// Reads at most `limit` bytes, then keeps draining (so the process never
 /// blocks on a full pipe) without storing more.
-async fn read_limited(reader: Option<impl AsyncRead + Unpin>, limit: usize) -> (Vec<u8>, bool) {
+pub(super) async fn read_limited(
+    reader: Option<impl AsyncRead + Unpin>,
+    limit: usize,
+) -> (Vec<u8>, bool) {
     let Some(mut reader) = reader else {
         return (Vec::new(), false);
     };
@@ -210,7 +220,7 @@ async fn execute(
     if stdin.is_some() {
         command.stdin(std::process::Stdio::piped());
     }
-    let mut child = command.spawn().map_err(|error| {
+    let mut tree = ProcessTree::spawn(&mut command).map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             CommandError::new(
                 ErrorCode::ProviderUnavailable,
@@ -221,9 +231,9 @@ async fn execute(
         }
     })?;
 
-    let input = child.stdin.take();
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
+    let input = tree.child.stdin.take();
+    let stdout = tree.child.stdout.take();
+    let stderr = tree.child.stderr.take();
     let write = async move {
         if let (Some(mut pipe), Some(bytes)) = (input, stdin) {
             // A process that exits early closes the pipe: not our error.
@@ -236,7 +246,7 @@ async fn execute(
             write,
             read_limited(stdout, MAX_STDOUT_BYTES),
             read_limited(stderr, MAX_STDERR_BYTES),
-            child.wait(),
+            tree.wait(),
         );
         let status =
             status.map_err(|_| failed(format!("{} stopped unexpectedly.", agent.name())))?;

@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 /// Kinds the app can create; mirrors `ResourceContent` in `src/domain/resources.ts`.
 pub const KINDS: &[&str] = &["quiz"];
 const MAX_ID_LENGTH: usize = 64;
-const MAX_TITLE_LENGTH: usize = 300;
+pub const MAX_TITLE_LENGTH: usize = 300;
 const MAX_FIELD_LENGTH: usize = 200;
 const MAX_DOCUMENT_BYTES: usize = 1024 * 1024;
 pub const MAX_PAGE_SIZE: u32 = 200;

@@ -475,7 +475,8 @@ export const id: Messages = {
         },
         uiLocale: {
           label: "Bahasa antarmuka",
-          description: "Pilih bahasa yang digunakan pada antarmuka TeachFlow AI.",
+          description:
+            "Pilih bahasa yang digunakan pada antarmuka TeachFlow AI.",
         },
       },
     },

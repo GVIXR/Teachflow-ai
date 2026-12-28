@@ -278,6 +278,9 @@ describe("QuizGeneratorPage", () => {
     wrap(<QuizGeneratorPage />);
 
     await screen.findByText("Sign in to Codex first.");
-    expect(screen.getByText(/Run codex login in a terminal/)).toBeDefined();
+    expect(screen.getByText(/run codex login in a terminal/)).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Sign in with ChatGPT" }),
+    ).toBeDefined();
   });
 });

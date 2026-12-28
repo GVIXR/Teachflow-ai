@@ -340,6 +340,13 @@ export const en = {
         program: "Program",
         signIn: "Sign-in",
         signedIn: "Signed in",
+        signInWithChatGpt: "Sign in with ChatGPT",
+        signInHint:
+          "Opens OpenAI's page in your browser. TeachFlow never sees your password.",
+        signInWaiting:
+          "Finish signing in in your browser, then come back here.",
+        signInCancel: "Cancel Sign-in",
+        signInError: "Could not sign in.",
         notSignedIn: "Not signed in. Run {command} in a terminal.",
         signInUnknown:
           "Can't be checked here. If a run fails, run {command} in a terminal to sign in.",
@@ -444,7 +451,7 @@ export const en = {
       goToProviders: "Set up AI services",
       signedOut: "Sign in to {name} first.",
       signedOutHint:
-        "Run {command} in a terminal and sign in with your {vendor} account, then reload. Or add an API key in Settings, AI services.",
+        "Sign in with your {vendor} account. If your browser doesn't open, run {command} in a terminal, then reload. You can also add an API key in Settings, AI services.",
       noCredential: "API key required.",
       noCredentialHint:
         "Add an API key for the active provider in Settings, AI services.",

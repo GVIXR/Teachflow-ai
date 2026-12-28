@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages, type Messages } from "../../i18n";
+import { AgentSignIn } from "../ai-providers/AgentSignIn";
 import { useNavigation } from "../../components/navigation/navigation";
 import {
   agentProducts,
@@ -170,9 +171,8 @@ export function QuizGeneratorPage() {
           })}
           action={
             <>
-              <Button variant="primary" onClick={reload}>
-                {m.states.reload}
-              </Button>
+              {signedOut === "codex" && <AgentSignIn onSignedIn={reload} />}
+              <Button onClick={reload}>{m.states.reload}</Button>
               <Button onClick={() => navigate("settings", "ai")}>
                 {page.goToProviders}
               </Button>

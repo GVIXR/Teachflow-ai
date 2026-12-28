@@ -505,6 +505,50 @@ pub async fn save_agent_settings(
     blocking(&db, move |db| db::agent_settings::save(db, &settings, &now)).await
 }
 
+/// The program to start for an agent, or why there is none.
+async fn find_agent_program(
+    agent: AgentId,
+    path_override: Option<String>,
+) -> Result<std::path::PathBuf, CommandError> {
+    let found = tokio::task::spawn_blocking(move || {
+        let path_override = db::agent_settings::usable_path(agent, path_override.as_deref());
+        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
+    })
+    .await
+    .unwrap_or_default();
+    found.path.ok_or_else(|| {
+        let message = if found.unsupported.is_some() {
+            format!(
+                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
+                agent.name()
+            )
+        } else {
+            format!("{} is not installed.", agent.name())
+        };
+        CommandError::new(ErrorCode::ProviderUnavailable, message)
+    })
+}
+
+/// Signs in to an agent app with its own command, which opens the browser.
+/// `cancel_run(runId)` stops waiting. TeachFlow never sees the credentials.
+#[tauri::command]
+pub async fn sign_in_agent(
+    db: State<'_, Database>,
+    runs: State<'_, RunRegistry>,
+    id: String,
+    run_id: String,
+) -> Result<(), CommandError> {
+    let agent = AgentId::parse(&id)
+        .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Unknown agent."))?;
+    runs::check_run_id(&run_id)?;
+    let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
+    let program = find_agent_program(agent, settings.and_then(|s| s.binary_path)).await?;
+    runs.run_cancellable(&run_id, async move {
+        agents::login::sign_in(agent, &program).await
+    })
+    .await
+}
+
 /// Runs Codex or agy headless on `prompt` and returns its checked JSON
 /// answer. `cancel_run(runId)` stops it. `model` overrides the saved model
 /// for this run; without either, the agent's own default is used.
@@ -533,23 +577,7 @@ pub async fn run_agent(
         None => db::agent_settings::check_model(settings.and_then(|s| s.model).as_deref())?,
     };
 
-    let found = tokio::task::spawn_blocking(move || {
-        let path_override = db::agent_settings::usable_path(agent, path_override.as_deref());
-        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
-    })
-    .await
-    .unwrap_or_default();
-    let program = found.path.ok_or_else(|| {
-        let message = if found.unsupported.is_some() {
-            format!(
-                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
-                agent.name()
-            )
-        } else {
-            format!("{} is not installed.", agent.name())
-        };
-        CommandError::new(ErrorCode::ProviderUnavailable, message)
-    })?;
+    let program = find_agent_program(agent, path_override).await?;
 
     let run = agents::run::AgentRun {
         agent,

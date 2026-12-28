@@ -5,6 +5,7 @@
 //! its own flow (`codex login`, `agy` in a terminal); TeachFlow never reads,
 //! stores or forwards their credentials or token files.
 
+pub mod login;
 pub(crate) mod process;
 pub mod run;
 

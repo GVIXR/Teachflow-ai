@@ -50,6 +50,7 @@ pub fn run() {
             commands::list_agents,
             commands::save_agent_settings,
             commands::run_agent,
+            commands::sign_in_agent,
             commands::get_mcp_launch_info,
             commands::get_device_info,
             commands::get_local_software,

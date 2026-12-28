@@ -9,6 +9,9 @@ export const en = {
   },
   nav: {
     label: "Main navigation",
+    skipToContent: "Skip to main content",
+    openMenu: "Open navigation",
+    closeMenu: "Close navigation",
     groups: {
       workspace: "Workspace",
       setup: "Setup",
@@ -47,6 +50,9 @@ export const en = {
       gemini: "Google Gemini",
       "openai-compatible": "OpenAI Compatible",
       ollama: "Ollama",
+      agy: "Antigravity CLI (agy)",
+      "claude-code": "Claude Code CLI",
+      codex: "OpenAI Codex CLI",
     },
     questionTypes: {
       "multiple-choice": "Multiple Choice",
@@ -58,20 +64,37 @@ export const en = {
   pages: {
     dashboard: {
       title: "Dashboard",
-      description: "Prepare teaching materials with guided tools.",
-      gettingStarted: "Getting started",
+      description: "Prepare teaching materials with guided plugins.",
+      gettingStarted: "Workspace status",
+      recentResources: "Recent resources",
+      openResourceHint:
+        "Open My Resources to review full quizzes or manage saved materials.",
+      actions: {
+        openProviders: "Open AI Providers",
+        openQuizGenerator: "Open Quiz Generator",
+        browseTools: "Browse Tools",
+        openResources: "Open My Resources",
+      },
+      statusUnavailable: "Could not read live workspace status.",
       steps: {
         connect: {
-          title: "Connect an AI provider",
-          body: "Choose a cloud service or a model running on this computer. You decide where your content is sent.",
+          title: "Connect an AI provider or CLI agent",
+          body: "Choose a cloud service, a local Ollama model, or a CLI cloud agent. You decide where your content is sent.",
+          ready: "Ready — using {name}",
+          needsSetup:
+            "{count} provider configured — set active or add an API key",
+          empty: "No provider configured yet — open AI Providers to connect",
         },
         pickTool: {
-          title: "Pick a tool",
-          body: "Start from a task, such as a quiz or a lesson plan, and fill in the details step by step.",
+          title: "Browse & pick a plugin tool",
+          body: "Start from a classroom task in Discover Tools or launch the bundled Quiz Generator directly.",
+          ready: "{count} bundled plugin ready (Quiz Generator)",
         },
         review: {
-          title: "Review and save",
-          body: "Edit the result, then save it to your resources or export it.",
+          title: "Review, edit, and save",
+          body: "Check generated questions and answer keys, then save them to My Resources.",
+          hasItems: "{count} saved resources in your library",
+          empty: "No saved resources yet — generate a quiz to get started",
         },
       },
       notAvailable: "Not available yet",
@@ -79,7 +102,50 @@ export const en = {
     tools: {
       title: "Discover Tools",
       description:
-        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
+        "Browse classroom plugins. Bundled tools run directly; marketplace plugins expand over time.",
+      filters: {
+        label: "Filter plugins",
+        all: "All ({count})",
+        installed: "Installed ({count})",
+        comingSoon: "Coming soon ({count})",
+      },
+      badges: {
+        installed: "Installed",
+        bundled: "Bundled",
+        comingSoon: "Coming soon",
+        requiresBackend: "Backend plugin support pending",
+      },
+      openTool: "Open Tool",
+      connectProvider: "Connect AI Provider",
+      providerReady: "Active provider: {name}",
+      providerMissing:
+        "Add or activate an AI provider in AI Providers before running tools.",
+      catalog: {
+        quizGenerator: {
+          title: "Quiz Generator",
+          category: "Assessment",
+          description:
+            "Generate multiple-choice, true/false, short-answer, and essay questions by subject, grade, and learning objectives.",
+        },
+        essayFromPdf: {
+          title: "Essay Builder from PDF",
+          category: "Writing & Reading",
+          description:
+            "Upload a .pdf reading or handout and generate structured essay prompts and grading guidance.",
+        },
+        lessonBrainstorm: {
+          title: "Lesson Idea Brainstormer",
+          category: "Lesson Planning",
+          description:
+            "Turn curriculum topics and classroom constraints into engaging teaching activities and discussion prompts.",
+        },
+        presentationMaker: {
+          title: "Slide Deck Creator",
+          category: "Presentations",
+          description:
+            "Outline and export classroom PowerPoint presentations directly from your lesson materials.",
+        },
+      },
       emptyTitle: "No tools yet",
       emptyBody:
         "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",
@@ -89,6 +155,7 @@ export const en = {
       description: "Materials you created and saved.",
       emptyTitle: "Nothing saved yet",
       emptyBody: "Results you save from a tool appear here.",
+      openQuizGenerator: "Open Quiz Generator",
       loadError: "Could not load your resources.",
       retry: "Retry",
       updated: "Updated {date}",
@@ -102,10 +169,20 @@ export const en = {
         created: "Created",
         updated: "Last Updated",
         questions: "{count} questions",
+        showAnswerKey: "Show answer key",
+        hideAnswerKey: "Hide answer key",
+        answerLabel: "Answer:",
+        explanationLabel: "Explanation:",
+        correctAnswerTag: "Correct",
+        copyMarkdown: "Copy Markdown",
+        copiedMarkdown: "Copied Markdown",
+        copyError: "Could not copy to clipboard.",
+        printQuiz: "Print",
         origin: "Origin",
         provider: "Provider",
         model: "Model",
         deleteButton: "Delete Resource",
+        deleting: "Deleting…",
         deleteConfirm: 'Delete "{title}"? This cannot be undone.',
         deleteError: "Could not delete this resource.",
         loadError: "Could not load this resource.",
@@ -137,7 +214,8 @@ export const en = {
       saveError: "Could not save this provider.",
       cancel: "Cancel",
       deleteProvider: "Delete Provider",
-      deleteConfirm: "Delete this provider? This cannot be undone.",
+      deleting: "Deleting…",
+      deleteConfirm: 'Delete "{name}"? This cannot be undone.',
       deleteError: "Could not delete this provider.",
       active: "Active",
       setActive: "Use as active provider",
@@ -147,13 +225,23 @@ export const en = {
       credentialNone: "No API key",
       credentialNotRequired: "No credential needed",
       addApiKey: "Add API Key",
-      addApiKeyHint: "Save the provider first, then add your API key.",
+      addApiKeyHint:
+        "Stored in your system's secure keyring right after saving this provider.",
+      addApiKeyOptionalHint:
+        "Optional now—you can enter your API key here or add it later.",
+      setActiveOnSave: "Use as active provider right after saving",
+      presetsLabel: "Quick Presets",
+      presetsHint:
+        "Choose a provider preset to fill standard settings, or configure manually below.",
+      switchToGeminiPreset: "Switch to Gemini (OpenAI Compatible)",
       replaceApiKey: "Replace API Key",
       removeApiKey: "Remove API Key",
+      removeApiKeyConfirm: 'Remove the stored API key for "{name}"?',
       apiKeyLabel: "API Key",
       apiKeyPlaceholder: "Paste your API key here",
       saveApiKey: "Save Key",
       savingApiKey: "Saving…",
+      removingApiKey: "Removing…",
       apiKeySaved: "API key saved.",
       apiKeyRemoved: "API key removed.",
       apiKeySaveError: "Could not save the API key.",
@@ -166,6 +254,28 @@ export const en = {
       configureProvider: "Configure",
       testConnectionHint:
         "Connection testing will be available in a future update.",
+      protocolGroups: {
+        http: "API & Local Servers",
+        cli: "CLI Cloud Agents (Headless)",
+      },
+      stats: {
+        providerSingular: "Provider",
+        providerPlural: "Providers",
+        activeProvider: "Active Provider",
+        cloud: "Cloud",
+        local: "Local",
+      },
+      cliBadge: "CLI Headless",
+      cliSessionStatus: "Uses logged-in CLI session (headless mode)",
+      cliNoScrapingNote:
+        "Prompts are passed to your already logged-in {command} CLI in headless mode. TeachFlow AI never reads or scrapes CLI auth tokens.",
+      cliCommandLabel: "CLI Command Override (Optional)",
+      cliCommandHint:
+        "Leave blank to use default `{command}`, or enter a custom executable path.",
+      cliConnectionPending:
+        "CLI connection testing and execution await the Rust backend runner.",
+      cliBackendSaveNotice:
+        "CLI provider UI is ready, but this build's Rust backend does not yet store CLI protocols. Saving will work once the backend CLI connector is added.",
       fields: {
         label: "Name",
         protocol: "Protocol",
@@ -205,7 +315,9 @@ export const en = {
       educationLevelLabel: "Education Level",
       gradeLabel: "Grade",
       questionCountLabel: "Number of Questions",
+      questionCountHint: "Choose between 1 and 50 questions.",
       questionTypesLabel: "Question Types",
+      questionTypeMinHint: "At least one question type must stay selected.",
       difficultyLabel: "Difficulty",
       outputLanguageLabel: "Output Language",
       learningObjectivesLabel: "Learning Objectives",
@@ -215,7 +327,15 @@ export const en = {
       cancel: "Cancel",
       regenerate: "Regenerate",
       acceptAndSave: "Accept & Save",
+      savingQuiz: "Saving…",
       editQuestion: "Edit",
+      doneEditing: "Done",
+      editParameters: "Edit Parameters",
+      quizTitleLabel: "Quiz Title",
+      questionPromptLabel: "Question Prompt",
+      correctOptionLabel: "Correct answer",
+      reviewValidationError:
+        "Check that the quiz title and every question prompt/answer are filled in before saving.",
       reviewTitle: "Review Your Quiz",
       reviewDescription:
         "Check the generated quiz before saving it as a resource.",
@@ -229,6 +349,7 @@ export const en = {
       noProviderHint:
         "Go to AI Providers to configure a provider and set it as active.",
       goToProviders: "Go to AI Providers",
+      goToSettings: "Go to Settings",
       noCredential: "API key required.",
       noCredentialHint:
         "Add an API key for the active provider in AI Provider settings.",
@@ -237,7 +358,7 @@ export const en = {
         "The AI returned an unexpected response format. Try regenerating.",
       saveError: "Could not save the quiz.",
       unsupportedProtocol:
-        "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
+        "This provider protocol is not yet supported by the backend. Switch to OpenAI, Anthropic, Ollama, or OpenAI Compatible for now.",
       retrySave: "Retry Save",
       staleConfig:
         "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",
@@ -263,16 +384,19 @@ export const en = {
     },
     device: {
       title: "This Device",
-      description: "Hardware specs and local AI capability for this computer.",
+      description:
+        "See whether this computer can run local AI or connect a cloud or CLI agent.",
       refreshButton: "Refresh",
       refreshing: "Refreshing…",
+      refreshedStatus: "Device information updated.",
       loadError: "Could not read device information.",
+      softwareLoadError: "Could not check local AI software status.",
       retry: "Try Again",
       sections: {
-        hardware: "Hardware",
-        capability: "Local AI Capability",
-        localSoftware: "Local AI Software",
-        modelRecommendations: "Model Recommendations",
+        hardware: "Hardware Details",
+        capability: "Local AI Verdict",
+        localSoftware: "Local AI & Agent Setup",
+        modelRecommendations: "Recommended Offline Models",
       },
       hardware: {
         cpu: "CPU",
@@ -303,12 +427,20 @@ export const en = {
         tier3: "Strong",
         tier4: "Powerhouse",
         estimateNote:
-          "This is an estimate based on hardware specs. Actual performance depends on model quantization, Ollama version, and system conditions at runtime.",
+          "This is an estimate based on your available memory and processor. Actual speed depends on the model you install.",
         factors: "Factors considered:",
+        verdictReady: "Ready for local offline AI",
+        verdictCloud: "Cloud or CLI agents recommended",
       },
       software: {
         ollama: "Ollama",
         lmStudio: "LM Studio",
+        cliAgents: "CLI Cloud Agents",
+        cliAgentsHint:
+          "Use logged-in agy, Claude Code, or Codex CLI via AI Providers.",
+        configureCli: "Configure CLI Agent",
+        connectOllama: "Connect Ollama",
+        connectLmStudio: "Connect LM Studio",
         running: "Running",
         notFound: "Not found",
         timeout: "Not responding (timeout)",
@@ -327,8 +459,9 @@ export const en = {
         notRecommendedHint:
           "Does not fit in currently available RAM or requires more CPU threads.",
         pullCommand: "ollama pull",
+        tightModelsToggle: "Show tight-fit models ({count})",
         estimateDisclaimer:
-          "Sizes estimated for Q4_K_M quantization at 4096-token context. Actual usage varies.",
+          "Estimated for compact 4-bit models. Actual memory usage varies by model version.",
       },
     },
     settings: {
@@ -392,6 +525,21 @@ export const en = {
     errorBody: "This page stopped working. Reload to try again.",
     errorDetails: "Error details",
     reload: "Reload",
+  },
+  validation: {
+    required: "This field is required.",
+    tooLong: "Must be {max} characters or fewer.",
+    tooLongItem: "Item {index} must be {max} characters or fewer.",
+    notInteger: "Please enter a whole number.",
+    outOfRange: "Enter a value between {min} and {max}.",
+    tooManyItems: "Enter at most {max} items.",
+    invalidOption: "Please select a valid option.",
+    duplicate: "Duplicate entries are not allowed.",
+    invalidFormat: "Please enter a valid value format.",
+    notAllowed: "This value is not allowed here.",
+    httpsRequired: "Cloud provider URLs must start with https://.",
+    loopbackRequired:
+      "Local provider URLs must point to this computer (localhost or 127.0.0.1).",
   },
 };
 

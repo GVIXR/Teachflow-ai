@@ -13,9 +13,11 @@ import {
 } from "../../domain/providers";
 import { quizWorkflow } from "../../domain/quiz/definition";
 import { loadPreferences } from "../../lib/storage";
+import { useNavigate } from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
 import { resolveWorkflowRoute } from "../../domain/routing";
 import { QuizWorkflow } from "./QuizWorkflow";
+import styles from "./QuizGeneratorPage.module.css";
 
 type PagePhase =
   | "loading"
@@ -29,6 +31,7 @@ export function QuizGeneratorPage() {
   const m = useMessages();
   const page = m.pages.quizGenerator;
   const labels = m.labels;
+  const navigate = useNavigate();
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -141,7 +144,14 @@ export function QuizGeneratorPage() {
         <EmptyState
           title={page.noProvider}
           body={page.staleConfig}
-          action={<Button onClick={reload}>{m.states.reload}</Button>}
+          action={
+            <div className={styles.emptyActions}>
+              <Button variant="primary" onClick={() => navigate("settings")}>
+                {page.goToSettings}
+              </Button>
+              <Button onClick={reload}>{m.states.reload}</Button>
+            </div>
+          }
         />
       </Page>
     );
@@ -150,7 +160,15 @@ export function QuizGeneratorPage() {
   if (phase === "no-provider") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noProvider} body={page.noProviderHint} />
+        <EmptyState
+          title={page.noProvider}
+          body={page.noProviderHint}
+          action={
+            <Button variant="primary" onClick={() => navigate("aiProviders")}>
+              {page.goToProviders}
+            </Button>
+          }
+        />
       </Page>
     );
   }
@@ -158,7 +176,15 @@ export function QuizGeneratorPage() {
   if (phase === "no-credential") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noCredential} body={page.noCredentialHint} />
+        <EmptyState
+          title={page.noCredential}
+          body={page.noCredentialHint}
+          action={
+            <Button variant="primary" onClick={() => navigate("aiProviders")}>
+              {page.goToProviders}
+            </Button>
+          }
+        />
       </Page>
     );
   }

@@ -102,4 +102,37 @@ const CATALOG: Partial<Record<ProviderProtocol, CatalogModel[]>> = {
       description: "Claude 3 generation flagship.",
     },
   ],
+  agy: [
+    {
+      id: "default",
+      name: "CLI Default",
+      description: "Uses your logged-in agy CLI active model.",
+    },
+  ],
+  "claude-code": [
+    {
+      id: "default",
+      name: "CLI Default",
+      description: "Uses your logged-in Claude Code default model.",
+    },
+    {
+      id: "claude-sonnet-4-6",
+      name: "Claude Sonnet 4.6",
+      contextWindow: 200_000,
+      description: "Balanced performance and speed.",
+    },
+    {
+      id: "claude-opus-4-5",
+      name: "Claude Opus 4.5",
+      contextWindow: 200_000,
+      description: "Highest capability for complex tasks.",
+    },
+  ],
+  codex: [
+    {
+      id: "default",
+      name: "CLI Default",
+      description: "Uses your logged-in Codex CLI default model.",
+    },
+  ],
 };

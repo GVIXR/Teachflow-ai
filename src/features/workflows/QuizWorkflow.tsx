@@ -2,6 +2,7 @@ import type { useMessages } from "../../i18n";
 import { useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
 import type { ProviderConfig } from "../../domain/providers";
+import { useNavigate } from "../../lib/navigation";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { QuizForm } from "./QuizForm";
@@ -25,14 +26,17 @@ export function QuizWorkflow({
   onReset: () => void;
 }) {
   const m = useMsg();
+  const navigate = useNavigate();
   const {
     state,
     session,
     useFallback,
+    saving,
     saveError,
     handleSubmit,
     handleAccept,
-    handleRetrySave,
+    handleRegenerate,
+    handleEditParameters,
   } = useQuizWorkflow({ provider, fallbackProvider });
 
   if (state.status === "draft") {
@@ -69,10 +73,13 @@ export function QuizWorkflow({
       <>
         {fallbackBanner}
         <QuizReview
+          key={`${state.attempt}-${state.finishedAt}`}
           quiz={state.output}
-          labels={labels}
           page={page}
-          onRegenerate={() => session.regenerate()}
+          saving={saving}
+          saveError={saveError}
+          onRegenerate={handleRegenerate}
+          onEditParameters={handleEditParameters}
           onAccept={handleAccept}
         />
       </>
@@ -85,13 +92,10 @@ export function QuizWorkflow({
         {fallbackBanner}
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
-        {saveError && (
-          <>
-            <p className={styles.errorMessage}>{page.saveError}</p>
-            <Button onClick={handleRetrySave}>{page.retrySave}</Button>
-          </>
-        )}
         <div className={styles.successActions}>
+          <Button variant="primary" onClick={() => navigate("resources")}>
+            {page.goToResources}
+          </Button>
           <Button onClick={onReset}>{page.generateAnother}</Button>
         </div>
       </div>
@@ -117,7 +121,7 @@ export function QuizWorkflow({
           <Button onClick={() => session.regenerate()}>
             {page.regenerate}
           </Button>
-          <Button onClick={() => session.edit()}>{page.editQuestion}</Button>
+          <Button onClick={() => session.edit()}>{page.editParameters}</Button>
         </div>
       </>
     );
@@ -127,7 +131,7 @@ export function QuizWorkflow({
     return (
       <div className={styles.actions}>
         <Button onClick={() => session.regenerate()}>{page.regenerate}</Button>
-        <Button onClick={() => session.edit()}>{page.editQuestion}</Button>
+        <Button onClick={() => session.edit()}>{page.editParameters}</Button>
       </div>
     );
   }

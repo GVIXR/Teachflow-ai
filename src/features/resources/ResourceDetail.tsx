@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
+import { ConfirmBar } from "../../components/ui/ConfirmBar";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
+import { formatQuizMarkdown } from "../../domain/quiz/export";
 import { format, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
@@ -37,7 +40,36 @@ export function ResourceDetail({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
+  const [showAnswers, setShowAnswers] = useState(true);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
+    "idle",
+  );
+
+  const handleCopyMarkdown = async () => {
+    if (!resource || resource.kind !== "quiz") return;
+    const qPage = m.pages.quizGenerator;
+    try {
+      const md = formatQuizMarkdown(
+        resource.content,
+        {
+          answerTrue: qPage.answerTrue,
+          answerFalse: qPage.answerFalse,
+          answerLabel: detail.answerLabel,
+          sampleAnswerLabel: qPage.sampleAnswerLabel,
+          guidanceLabel: qPage.guidanceLabel,
+          explanationLabel: detail.explanationLabel,
+        },
+        showAnswers,
+      );
+      await navigator.clipboard.writeText(md);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
+    } catch {
+      setCopyState("error");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -70,10 +102,6 @@ export function ResourceDetail({
   const handleDelete = async () => {
     if (!resource) return;
     setDeleteError(false);
-    const confirmed = window.confirm(
-      format(detail.deleteConfirm, { title: resource.title }),
-    );
-    if (!confirmed) return;
     setDeleting(true);
     const result = await deleteResource(id);
     if (result.ok) {
@@ -81,6 +109,7 @@ export function ResourceDetail({
     } else {
       setDeleteError(true);
       setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -149,18 +178,44 @@ export function ResourceDetail({
 
           {resource.kind === "quiz" && (
             <section>
-              <h2 className={styles.sectionTitle}>
-                {format(detail.questions, {
-                  count: String(resource.content.questions.length),
-                })}
-              </h2>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>
+                  {format(detail.questions, {
+                    count: String(resource.content.questions.length),
+                  })}
+                </h2>
+                <div className={styles.sectionActions}>
+                  <Button
+                    size="sm"
+                    aria-pressed={showAnswers}
+                    onClick={() => setShowAnswers((prev) => !prev)}
+                  >
+                    {showAnswers ? detail.hideAnswerKey : detail.showAnswerKey}
+                  </Button>
+                  <Button size="sm" onClick={handleCopyMarkdown}>
+                    {copyState === "copied"
+                      ? detail.copiedMarkdown
+                      : detail.copyMarkdown}
+                  </Button>
+                  <Button size="sm" onClick={() => window.print()}>
+                    {detail.printQuiz}
+                  </Button>
+                </div>
+              </div>
+              {copyState === "error" && (
+                <p className={styles.deleteError} role="alert">
+                  {detail.copyError}
+                </p>
+              )}
               <ol className={styles.questions}>
                 {resource.content.questions.map((q, i) => (
-                  <li key={i} className={styles.question}>
-                    <span className={styles.questionType}>
-                      {labels.questionTypes[q.type]}
-                    </span>
-                    <p className={styles.questionPrompt}>{q.prompt}</p>
+                  <li key={i}>
+                    <QuizQuestionCard
+                      index={i}
+                      total={resource.content.questions.length}
+                      question={q}
+                      showAnswers={showAnswers}
+                    />
                   </li>
                 ))}
               </ol>
@@ -168,13 +223,26 @@ export function ResourceDetail({
           )}
 
           <div className={styles.dangerZone}>
-            <Button
-              variant="secondary"
-              disabled={deleting}
-              onClick={handleDelete}
-            >
-              {detail.deleteButton}
-            </Button>
+            {confirmDelete ? (
+              <ConfirmBar
+                message={format(detail.deleteConfirm, {
+                  title: resource.title,
+                })}
+                confirmLabel={deleting ? detail.deleting : detail.deleteButton}
+                cancelLabel={m.pages.aiProviders.cancel}
+                busy={deleting}
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmDelete(false)}
+              />
+            ) : (
+              <Button
+                variant="danger"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(true)}
+              >
+                {deleting ? detail.deleting : detail.deleteButton}
+              </Button>
+            )}
             {deleteError && (
               <p className={styles.deleteError} role="alert">
                 {detail.deleteError}

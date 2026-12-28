@@ -141,66 +141,6 @@
   gap: var(--space-4);
 }
 
-.questionItem {
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-}
-
-.questionHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.typeBadge {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-}
-
-.questionPrompt {
-  font-weight: var(--weight-medium);
-  margin-bottom: var(--space-2);
-}
-
-.optionList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.optionItem {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  border-radius: var(--radius-sm);
-}
-
-.optionCorrect {
-  composes: optionItem;
-  background: var(--color-pen-soft);
-  font-weight: var(--weight-medium);
-}
-
-.answerRow {
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-  margin-top: var(--space-1);
-}
-
-.answerLabel {
-  font-weight: var(--weight-medium);
-  color: var(--color-ink);
-}
-
 .successBanner {
   max-width: var(--measure);
   padding: var(--space-5);
@@ -220,9 +160,11 @@
   color: var(--color-ink-muted);
 }
 
-.successActions {
+.successActions,
+.emptyActions {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
@@ -273,4 +215,85 @@
   background: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
   border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
   border-radius: var(--radius-sm);
+}
+
+.reviewTopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.exportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quizTitleRow {
+  max-width: var(--measure);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.quizTitleRow .quizTitle {
+  margin-bottom: 0;
+}
+
+.titleEditBox {
+  width: 100%;
+}
+
+.inlineEditRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editableQuestionBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.questionCardWrap {
+  position: relative;
+}
+
+.cardEditToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+}
+
+.questionEditor {
+  border: 1px solid var(--color-pen);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.mcOptionsEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mcOptionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mcOptionRow input[type="radio"] {
+  accent-color: var(--color-pen);
 }

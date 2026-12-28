@@ -112,10 +112,69 @@ describe("validateProviderConfig", () => {
     expect(codes({ ...local, protocol: "openai-compatible" })).toEqual([]);
   });
 
-  it("requires credentials only for cloud providers", () => {
+  it("requires credentials only for API-key cloud providers (never CLI or local)", () => {
     const config = (kind: "cloud" | "local") => ({ kind }) as ProviderConfig;
     expect(requiresCredential(config("cloud"))).toBe(true);
     expect(requiresCredential(config("local"))).toBe(false);
+    expect(
+      requiresCredential({
+        kind: "cloud",
+        protocol: "claude-code",
+      } as ProviderConfig),
+    ).toBe(false);
+    expect(
+      requiresCredential({ kind: "cloud", protocol: "agy" } as ProviderConfig),
+    ).toBe(false);
+    expect(
+      requiresCredential({
+        kind: "cloud",
+        protocol: "codex",
+      } as ProviderConfig),
+    ).toBe(false);
+  });
+
+  it("accepts CLI cloud provider configs without baseUrl and strips stored credential", () => {
+    const result = validateProviderConfig({
+      id: "cli-claude-1",
+      label: "Claude Code CLI",
+      kind: "cloud",
+      protocol: "claude-code",
+      baseUrl: "",
+      model: "default",
+      credential: "stored",
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: "cli-claude-1",
+        label: "Claude Code CLI",
+        kind: "cloud",
+        protocol: "claude-code",
+        baseUrl: "",
+        model: "default",
+        credential: "none",
+      },
+    });
+    expect(
+      codes({
+        id: "cli-agy-1",
+        label: "Agy CLI",
+        kind: "cloud",
+        protocol: "agy",
+        baseUrl: "/usr/local/bin/agy",
+        model: "default",
+      }),
+    ).toEqual([]);
+    expect(
+      codes({
+        id: "cli-codex-1",
+        label: "Codex CLI",
+        kind: "cloud",
+        protocol: "codex",
+        baseUrl: "bad command with spaces",
+        model: "default",
+      }),
+    ).toEqual(["baseUrl:invalid_format"]);
   });
 });
 

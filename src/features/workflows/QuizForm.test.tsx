@@ -43,7 +43,7 @@ describe("QuizForm", () => {
     const errors: FieldError[] = [{ field: "subject", code: "required" }];
     wrap(<FormWithMessages {...baseProps} fieldErrors={errors} />);
 
-    expect(screen.getByText("required")).toBeTruthy();
+    expect(screen.getByText("This field is required.")).toBeTruthy();
   });
 
   it("calls onSubmit with form data when submitted", () => {

@@ -169,7 +169,9 @@ describe("QuizWorkflow", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Regenerate" })).toBeDefined();
-      expect(screen.getByRole("button", { name: "Edit" })).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Edit Parameters" }),
+      ).toBeDefined();
     });
   });
 
@@ -251,6 +253,9 @@ describe("QuizWorkflow", () => {
       expect(screen.getByText("Could not save the quiz.")).toBeDefined();
       expect(screen.getByRole("button", { name: "Retry Save" })).toBeDefined();
     });
+    // A failed save must not look saved, and the quiz must stay on screen.
+    expect(screen.queryByText("Quiz Saved")).toBeNull();
+    expect(screen.getByText("Math Quiz")).toBeDefined();
 
     // Click retry → saveResource succeeds → error clears, accepted state shown
     fireEvent.click(screen.getByRole("button", { name: "Retry Save" }));
@@ -259,6 +264,39 @@ describe("QuizWorkflow", () => {
       expect(screen.getByText("Quiz Saved")).toBeDefined();
       expect(screen.queryByRole("button", { name: "Retry Save" })).toBeNull();
     });
+    // The retry reuses the id, so it cannot create a duplicate resource.
+    const [first, second] = vi.mocked(saveResource).mock.calls;
+    expect(second[0].id).toBe(first[0].id);
+  });
+
+  it("saves the teacher's inline edits, not the original AI output", async () => {
+    invoke.mockResolvedValue({
+      content: JSON.stringify(validQuiz),
+      model: "gpt-4o-mini",
+      usage: null,
+    });
+    vi.mocked(saveResource).mockResolvedValue({ ok: true, value: undefined });
+
+    wrap(
+      <WorkflowWithMessages
+        provider={provider}
+        fallbackProvider={null}
+        onReset={vi.fn()}
+      />,
+    );
+    fillAndSubmit();
+
+    await waitFor(() => expect(screen.getByText("Math Quiz")).toBeDefined());
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    fireEvent.change(document.getElementById("qg-edit-title")!, {
+      target: { value: "Edited Quiz" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Accept & Save" }));
+
+    await waitFor(() => expect(screen.getByText("Quiz Saved")).toBeDefined());
+    expect(JSON.stringify(vi.mocked(saveResource).mock.calls[0][0])).toContain(
+      "Edited Quiz",
+    );
   });
 
   it("shows fallback banner and review when primary fails with provider_unavailable", async () => {

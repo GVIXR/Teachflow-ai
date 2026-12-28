@@ -5,17 +5,124 @@ import { FieldReader, isRecord, type Validation } from "./core/validation";
  * provider: the API key itself is never part of it. Keys are stored by the
  * Rust side in OS secure storage; the frontend only sees whether one exists.
  */
-export const providerProtocols = [
+export const httpProviderProtocols = [
   "openai",
   "anthropic",
   "gemini",
   "openai-compatible",
   "ollama",
 ] as const;
+
+/**
+ * CLI-based cloud agents invoked via their own logged-in headless mode.
+ * TeachFlow AI never reads or scrapes CLI auth tokens.
+ */
+export const cliProviderProtocols = ["agy", "claude-code", "codex"] as const;
+
+export type HttpProviderProtocol = (typeof httpProviderProtocols)[number];
+export type CliProviderProtocol = (typeof cliProviderProtocols)[number];
+
+export const providerProtocols = [
+  ...httpProviderProtocols,
+  ...cliProviderProtocols,
+] as const;
 export type ProviderProtocol = (typeof providerProtocols)[number];
+
+export function isCliProtocol(
+  protocol: ProviderProtocol,
+): protocol is CliProviderProtocol {
+  return (cliProviderProtocols as readonly string[]).includes(protocol);
+}
+
+export const cliCommandDefaults: Readonly<Record<CliProviderProtocol, string>> =
+  {
+    agy: "agy",
+    "claude-code": "claude",
+    codex: "codex",
+  };
+
+export interface ProviderPreset {
+  id: string;
+  label: string;
+  protocol: ProviderProtocol;
+  kind: ProviderKind;
+  baseUrl: string;
+  model: string;
+}
+
+export const providerPresets: readonly ProviderPreset[] = [
+  {
+    id: "ollama",
+    label: "Local Ollama",
+    protocol: "ollama",
+    kind: "local",
+    baseUrl: "http://localhost:11434",
+    model: "",
+  },
+  {
+    id: "lm-studio",
+    label: "LM Studio",
+    protocol: "openai-compatible",
+    kind: "local",
+    baseUrl: "http://localhost:1234/v1",
+    model: "",
+  },
+  {
+    id: "openai",
+    label: "OpenAI",
+    protocol: "openai",
+    kind: "cloud",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+  },
+  {
+    id: "anthropic",
+    label: "Anthropic",
+    protocol: "anthropic",
+    kind: "cloud",
+    baseUrl: "https://api.anthropic.com",
+    model: "claude-sonnet-4-6",
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    protocol: "openai-compatible",
+    kind: "cloud",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.0-flash",
+  },
+  {
+    id: "claude-code",
+    label: "Claude Code CLI",
+    protocol: "claude-code",
+    kind: "cloud",
+    baseUrl: "",
+    model: "default",
+  },
+];
+
+export function defaultBaseUrlFor(
+  protocol: ProviderProtocol,
+  kind: ProviderKind,
+): string {
+  switch (protocol) {
+    case "openai":
+      return "https://api.openai.com/v1";
+    case "anthropic":
+      return "https://api.anthropic.com";
+    case "ollama":
+      return "http://localhost:11434";
+    case "openai-compatible":
+      return kind === "local" ? "http://localhost:1234/v1" : "";
+    default:
+      return "";
+  }
+}
 
 /** `local` = runs on this computer; content never leaves the device. */
 export type ProviderKind = "cloud" | "local";
+
+export type ProviderAuthMode = "api-key" | "cli-session" | "none";
 
 /** Kinds each protocol may be used as (an OpenAI-compatible server can be either). */
 const protocolKinds: Readonly<
@@ -26,20 +133,24 @@ const protocolKinds: Readonly<
   gemini: ["cloud"],
   "openai-compatible": ["cloud", "local"],
   ollama: ["local"],
+  agy: ["cloud"],
+  "claude-code": ["cloud"],
+  codex: ["cloud"],
 };
 
 /** Which kinds a protocol supports. */
 export function kindsForProtocol(
   protocol: ProviderProtocol,
 ): readonly ProviderKind[] {
-  const map: Readonly<Record<ProviderProtocol, readonly ProviderKind[]>> = {
-    openai: ["cloud"],
-    anthropic: ["cloud"],
-    gemini: ["cloud"],
-    "openai-compatible": ["cloud", "local"],
-    ollama: ["local"],
-  };
-  return map[protocol];
+  return protocolKinds[protocol];
+}
+
+export function providerAuthMode(
+  protocol: ProviderProtocol,
+  kind: ProviderKind,
+): ProviderAuthMode {
+  if (isCliProtocol(protocol)) return "cli-session";
+  return kind === "cloud" ? "api-key" : "none";
 }
 
 /**
@@ -78,8 +189,12 @@ export interface ProviderSummary {
 
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** Cloud providers must authenticate; local servers normally don't. */
-export function requiresCredential(config: ProviderConfig): boolean {
+/** Cloud API providers must authenticate; local and CLI-session providers do not store keys here. */
+export function requiresCredential(
+  config: Pick<ProviderConfig, "kind"> &
+    Partial<Pick<ProviderConfig, "protocol">>,
+): boolean {
+  if (config.protocol && isCliProtocol(config.protocol)) return false;
   return config.kind === "cloud";
 }
 
@@ -107,15 +222,22 @@ export function validateProviderConfig(
   const protocol = r.oneOf(data.protocol, "protocol", providerProtocols);
   const kind = r.oneOf(data.kind, "kind", ["cloud", "local"] as const);
   const model = r.text(data.model, "model", 120);
-  const baseUrl = r.text(data.baseUrl, "baseUrl", 300);
+  const isCli = protocol !== undefined && isCliProtocol(protocol);
+  const baseUrl = isCli
+    ? (r.optionalText(data.baseUrl, "baseUrl", 300) ?? "")
+    : r.text(data.baseUrl, "baseUrl", 300);
   const credential: CredentialStatus =
-    data.credential === "stored" ? "stored" : "none";
+    !isCli && data.credential === "stored" ? "stored" : "none";
 
   if (protocol && kind && !protocolKinds[protocol].includes(kind)) {
     r.fail("kind", "not_allowed");
   }
 
-  if (baseUrl && kind) {
+  if (isCli && baseUrl) {
+    if (/\s/.test(baseUrl)) {
+      r.fail("baseUrl", "invalid_format");
+    }
+  } else if (!isCli && baseUrl && kind) {
     let url: URL | undefined;
     try {
       url = new URL(baseUrl);
@@ -142,7 +264,7 @@ export function validateProviderConfig(
     label: label!,
     kind: kind!,
     protocol: protocol!,
-    baseUrl: baseUrl!.replace(/\/+$/, ""),
+    baseUrl: isCli ? (baseUrl ?? "") : baseUrl!.replace(/\/+$/, ""),
     model: model!,
     credential,
   }));

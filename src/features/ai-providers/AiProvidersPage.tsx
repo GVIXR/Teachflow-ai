@@ -7,6 +7,10 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { useMessages } from "../../i18n";
 import type { ProviderConfig } from "../../domain/providers";
 import type { AppError } from "../../domain/core/errors";
+import {
+  useNavigationIntent,
+  type NavigationIntent,
+} from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
 import { loadPreferences, savePreferences } from "../../lib/storage";
 import { ProviderForm } from "./ProviderForm";
@@ -20,13 +24,27 @@ type Phase = "loading" | "ready" | "error";
 export function AiProvidersPage() {
   const m = useMessages();
   const page = m.pages.aiProviders;
+  const { intent, clearIntent } = useNavigationIntent();
 
-  const [view, setView] = useState<View>("list");
+  const [initialPreset, setInitialPreset] = useState<
+    NavigationIntent["addProviderPreset"] | undefined
+  >(() => intent?.addProviderPreset);
+  const [view, setView] = useState<View>(() =>
+    intent?.addProviderPreset ? "add" : "list",
+  );
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<AppError | null>(null);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
+  const [activeError, setActiveError] = useState(false);
+  const [updatingActiveId, setUpdatingActiveId] = useState<string | null>(null);
   const [loadTrigger, setLoadTrigger] = useState(0);
+
+  useEffect(() => {
+    if (intent?.addProviderPreset) {
+      clearIntent();
+    }
+  }, [intent, clearIntent]);
 
   const load = useCallback(() => {
     setLoadTrigger((n) => n + 1);
@@ -55,6 +73,7 @@ export function AiProvidersPage() {
   }, [loadTrigger]);
 
   const handleSaved = () => {
+    setInitialPreset(undefined);
     setView("list");
     load();
   };
@@ -77,14 +96,25 @@ export function AiProvidersPage() {
   };
 
   const handleSetActive = async (id: string) => {
+    setActiveError(false);
+    setUpdatingActiveId(id);
     const prefsResult = await loadPreferences();
-    if (!prefsResult.ok) return;
+    if (!prefsResult.ok) {
+      setUpdatingActiveId(null);
+      setActiveError(true);
+      return;
+    }
     const newId = id === activeProviderId ? null : id;
     const result = await savePreferences({
       ...prefsResult.value,
       activeProviderId: newId,
     });
-    if (result.ok) setActiveProviderId(newId);
+    setUpdatingActiveId(null);
+    if (result.ok) {
+      setActiveProviderId(newId);
+    } else {
+      setActiveError(true);
+    }
   };
 
   /* ── Loading / Error ─────────────────────────────────────── */
@@ -118,9 +148,13 @@ export function AiProvidersPage() {
         <ProviderForm
           mode="add"
           activeProviderId={activeProviderId}
+          initialPreset={initialPreset}
           onSaved={handleSaved}
           onDeleted={handleDeleted}
-          onCancel={() => setView("list")}
+          onCancel={() => {
+            setInitialPreset(undefined);
+            setView("list");
+          }}
           onSetActive={handleSetActive}
         />
       </Page>
@@ -154,6 +188,12 @@ export function AiProvidersPage() {
         </Button>
       </div>
 
+      {activeError && (
+        <p className={styles.activeError} role="alert">
+          {page.setActiveError}
+        </p>
+      )}
+
       {providers.length === 0 ? (
         <EmptyState
           title={page.emptyTitle}
@@ -176,6 +216,7 @@ export function AiProvidersPage() {
                 <ProviderCard
                   provider={p}
                   isActive={p.id === activeProviderId}
+                  updatingActive={updatingActiveId === p.id}
                   onEdit={() => setView({ edit: p.id })}
                   onSetActive={() => handleSetActive(p.id)}
                 />

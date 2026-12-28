@@ -1,7 +1,27 @@
+import type { ComponentType } from "react";
 import { navGroups, type RouteId } from "./routes";
 import { useMessages } from "../i18n";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
+import {
+  CloudIcon,
+  CpuIcon,
+  FolderIcon,
+  GridIcon,
+  HomeIcon,
+  SlidersIcon,
+  SparkQuizIcon,
+} from "../components/ui/Icons";
 import styles from "./Sidebar.module.css";
+
+const routeIcons: Record<RouteId, ComponentType<{ size?: number }>> = {
+  dashboard: HomeIcon,
+  tools: GridIcon,
+  quizGenerator: SparkQuizIcon,
+  resources: FolderIcon,
+  aiProviders: CloudIcon,
+  device: CpuIcon,
+  settings: SlidersIcon,
+};
 
 export function Sidebar({
   current,
@@ -25,18 +45,24 @@ export function Sidebar({
             {m.nav.groups[group.id]}
           </h2>
           <ul className={styles.list}>
-            {group.routes.map((route) => (
-              <li key={route}>
-                <button
-                  type="button"
-                  className={styles.item}
-                  aria-current={route === current ? "page" : undefined}
-                  onClick={() => onNavigate(route)}
-                >
-                  {m.nav.items[route]}
-                </button>
-              </li>
-            ))}
+            {group.routes.map((route) => {
+              const Icon = routeIcons[route];
+              return (
+                <li key={route}>
+                  <button
+                    type="button"
+                    className={styles.item}
+                    aria-current={route === current ? "page" : undefined}
+                    onClick={() => onNavigate(route)}
+                  >
+                    <span className={styles.itemIcon}>
+                      <Icon size={16} />
+                    </span>
+                    <span>{m.nav.items[route]}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

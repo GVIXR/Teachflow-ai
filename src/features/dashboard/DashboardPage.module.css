@@ -4,7 +4,17 @@
   font-weight: var(--weight-bold);
 }
 
-/* A real sequence, so the numbers carry meaning: they sit in the margin. */
+.notice {
+  max-width: var(--measure);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+  background: var(--color-surface);
+}
+
 .steps {
   max-width: var(--measure);
   margin: 0;
@@ -30,13 +40,21 @@
   left: 0;
   top: var(--space-4);
   width: 2rem;
-  padding-right: var(--space-3);
-  border-right: 2px solid var(--color-margin);
-  text-align: right;
-  font-size: var(--text-lg);
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-base);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  color: var(--color-ink-muted);
+  line-height: 1;
+  color: var(--color-pen);
+}
+
+.stepContent {
+  min-width: 0;
 }
 
 .stepTitle {
@@ -50,7 +68,61 @@
   color: var(--color-ink-muted);
 }
 
-.status {
+.statusRow {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recentSection {
+  max-width: var(--measure);
+  margin-top: var(--space-6);
+}
+
+.recentList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule);
+}
+
+.recentItem {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.recentButton {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recentButton:hover {
+  background: var(--color-pen-soft);
+}
+
+.recentTitle {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.recentMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.recentHint {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-ink-muted);

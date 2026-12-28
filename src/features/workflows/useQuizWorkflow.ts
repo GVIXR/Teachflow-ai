@@ -18,6 +18,7 @@ import { createWorkflowSession } from "../../domain/workflow/session";
 import type { WorkflowSession } from "../../domain/workflow/session";
 import type { ExecutionState } from "../../domain/workflow/execution";
 import { saveResource } from "../../lib/storage";
+import { saveAndAccept } from "./quizSave";
 import { shouldTriggerFallback } from "../../domain/routing";
 
 export function useQuizWorkflow({
@@ -30,15 +31,17 @@ export function useQuizWorkflow({
   state: ExecutionState<QuizInput, Quiz>;
   session: WorkflowSession<QuizInput, Quiz>;
   useFallback: boolean;
+  saving: boolean;
   saveError: boolean;
   handleSubmit: (raw: Record<string, unknown>) => void;
-  handleAccept: () => Promise<void>;
-  handleRetrySave: () => Promise<void>;
+  handleAccept: (quizToSave: Quiz) => Promise<void>;
+  handleRegenerate: () => void;
+  handleEditParameters: () => void;
 } {
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const pendingResourceRef = useRef<ReturnType<
-    typeof createQuizResource
-  > | null>(null);
+  // Kept across save retries so a retry overwrites instead of duplicating.
+  const resourceIdRef = useRef<string | null>(null);
 
   const [useFallback, setUseFallback] = useState(false);
 
@@ -123,52 +126,78 @@ export function useQuizWorkflow({
     [session],
   );
 
-  const handleAccept = useCallback(async () => {
-    if (state.status !== "review") return;
-    const result = session.accept();
-    if (!result.ok) return;
-    const resource = createQuizResource({
-      id: crypto.randomUUID(),
-      now: new Date().toISOString(),
-      input: state.input,
-      quiz: state.output,
-      origin: {
-        workflowId: quizWorkflow.id,
-        workflowVersion: quizWorkflow.version,
-        executionId: session.executionId,
-        provider: summarizeProvider(
-          useFallback && fallbackProvider ? fallbackProvider : provider,
-        ),
-      },
-    });
-    pendingResourceRef.current = resource;
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveError(true);
-    } else {
-      pendingResourceRef.current = null;
-    }
-  }, [state, session, provider, useFallback, fallbackProvider]);
+  const persistAndAccept = useCallback(
+    async (resource: ReturnType<typeof createQuizResource>) => {
+      setSaving(true);
+      setSaveError(false);
+      const ok = await saveAndAccept(
+        () => saveResource(resource),
+        () => session.accept(),
+      );
+      setSaving(false);
+      if (!ok) {
+        setSaveError(true);
+        return;
+      }
+      resourceIdRef.current = null;
+    },
+    [session],
+  );
 
-  const handleRetrySave = useCallback(async () => {
-    const resource = pendingResourceRef.current;
-    if (!resource) return;
+  const handleAccept = useCallback(
+    async (quizToSave: Quiz) => {
+      if (state.status !== "review" || saving) return;
+      if (!resourceIdRef.current) {
+        resourceIdRef.current = crypto.randomUUID();
+      }
+      const resource = createQuizResource({
+        id: resourceIdRef.current,
+        now: new Date().toISOString(),
+        input: state.input,
+        quiz: quizToSave,
+        origin: {
+          workflowId: quizWorkflow.id,
+          workflowVersion: quizWorkflow.version,
+          executionId: session.executionId,
+          provider: summarizeProvider(
+            useFallback && fallbackProvider ? fallbackProvider : provider,
+          ),
+        },
+      });
+      await persistAndAccept(resource);
+    },
+    [
+      state,
+      saving,
+      session,
+      provider,
+      useFallback,
+      fallbackProvider,
+      persistAndAccept,
+    ],
+  );
+
+  const handleRegenerate = useCallback(() => {
+    resourceIdRef.current = null;
     setSaveError(false);
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveError(true);
-    } else {
-      pendingResourceRef.current = null;
-    }
-  }, []);
+    session.regenerate();
+  }, [session]);
+
+  const handleEditParameters = useCallback(() => {
+    resourceIdRef.current = null;
+    setSaveError(false);
+    session.edit();
+  }, [session]);
 
   return {
     state,
     session,
     useFallback,
+    saving,
     saveError,
     handleSubmit,
     handleAccept,
-    handleRetrySave,
+    handleRegenerate,
+    handleEditParameters,
   };
 }

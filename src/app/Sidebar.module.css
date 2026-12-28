@@ -1,4 +1,3 @@
-/* The red rule on the right edge is the exercise-book margin line. */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -6,7 +5,7 @@
   padding: var(--space-5) var(--space-3);
   overflow-y: auto;
   background: var(--color-sidebar);
-  border-right: 2px solid var(--color-margin);
+  border-right: 1px solid var(--color-rule);
 }
 
 .brand {
@@ -14,6 +13,7 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
+  color: var(--color-ink);
 }
 
 .group {
@@ -36,14 +36,27 @@
 }
 
 .item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
+  color: var(--color-ink);
   text-align: left;
   cursor: pointer;
+}
+
+.itemIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.item[aria-current="page"] .itemIcon {
+  color: var(--color-pen);
 }
 
 .item:hover {

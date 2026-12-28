@@ -14,10 +14,12 @@ import {
   type Difficulty,
   type QuestionType,
 } from "../../domain/quiz/input";
+import type { QuizPrefill } from "../../domain/quiz/prefill";
 import styles from "./QuizGeneratorPage.module.css";
 
 export function QuizForm({
   defaults,
+  prefill,
   labels,
   page,
   fieldErrors,
@@ -25,16 +27,18 @@ export function QuizForm({
   onSubmit,
 }: {
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
+  /** Starting values; anything the teacher already entered wins. */
+  prefill?: QuizPrefill;
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   fieldErrors: FieldError[];
   draft: unknown;
   onSubmit: (raw: Record<string, unknown>) => void;
 }) {
-  const draftRecord =
-    typeof draft === "object" && draft !== null
-      ? (draft as Record<string, unknown>)
-      : {};
+  const draftRecord: Record<string, unknown> = {
+    ...prefill,
+    ...(typeof draft === "object" ? draft : null),
+  };
 
   const initLevel = (): EducationLevel => {
     const val = draftRecord.educationLevel;

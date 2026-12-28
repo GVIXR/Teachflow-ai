@@ -165,6 +165,9 @@ export function DashboardPage() {
                 >
                   {page.actions.openQuizGenerator}
                 </Button>
+                <Button size="sm" onClick={() => navigate("tools")}>
+                  {page.actions.openTools}
+                </Button>
               </div>
             </div>
           </li>

@@ -7,15 +7,13 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { useMessages } from "../../i18n";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { EducationLevel } from "../../domain/education";
-import {
-  requiresCredential,
-  type ProviderConfig,
-} from "../../domain/providers";
+import type { ProviderConfig } from "../../domain/providers";
 import { quizWorkflow } from "../../domain/quiz/definition";
+import { parseQuizPrefill } from "../../domain/quiz/prefill";
 import { loadPreferences } from "../../lib/storage";
-import { useNavigate } from "../../lib/navigation";
+import { useNavigate, useNavigationIntent } from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
-import { resolveWorkflowRoute } from "../../domain/routing";
+import { workflowReadiness } from "../../domain/routing";
 import { QuizWorkflow } from "./QuizWorkflow";
 import styles from "./QuizGeneratorPage.module.css";
 
@@ -32,6 +30,15 @@ export function QuizGeneratorPage() {
   const page = m.pages.quizGenerator;
   const labels = m.labels;
   const navigate = useNavigate();
+  const { intent, clearIntent } = useNavigationIntent();
+  // Taken once, so coming back to this page later starts with a clean form.
+  const [prefill, setPrefill] = useState(() =>
+    parseQuizPrefill(intent?.quizPrefill),
+  );
+
+  useEffect(() => {
+    if (intent?.quizPrefill) clearIntent();
+  }, [intent, clearIntent]);
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -51,6 +58,11 @@ export function QuizGeneratorPage() {
     setPhase("loading");
     setLoadTrigger((n) => n + 1);
   }, []);
+
+  const startOver = () => {
+    setPrefill({});
+    reload();
+  };
 
   useEffect(() => {
     let active = true;
@@ -76,33 +88,15 @@ export function QuizGeneratorPage() {
           outputLanguage: prefs.defaultOutputLanguage,
         });
 
-        const route = resolveWorkflowRoute(
+        const { status, route } = workflowReadiness(
           quizWorkflow.id,
           prefs,
           providersResult.value,
         );
 
-        if (route.primaryStale) {
-          setPhase("stale-config");
-          return;
-        }
-
-        if (!route.primary) {
-          setPhase("no-provider");
-          return;
-        }
-
-        const provider = route.primary;
-        if (requiresCredential(provider) && provider.credential !== "stored") {
-          setActiveProvider(provider);
-          setFallbackProvider(null);
-          setPhase("no-credential");
-          return;
-        }
-
-        setActiveProvider(provider);
+        setActiveProvider(route.primary);
         setFallbackProvider(route.fallback);
-        setPhase("ready");
+        setPhase(status);
       })
       .catch(() => {
         if (!active) return;
@@ -196,9 +190,10 @@ export function QuizGeneratorPage() {
         provider={activeProvider!}
         fallbackProvider={fallbackProvider}
         defaults={defaults}
+        prefill={prefill}
         labels={labels}
         page={page}
-        onReset={reload}
+        onReset={startOver}
       />
     </Page>
   );

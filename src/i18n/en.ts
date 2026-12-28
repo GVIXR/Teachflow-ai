@@ -72,6 +72,7 @@ export const en = {
       actions: {
         openProviders: "Open AI Providers",
         openQuizGenerator: "Open Quiz Generator",
+        openTools: "Browse tools",
         openResources: "Open My Resources",
       },
       statusUnavailable: "Could not read live workspace status.",
@@ -99,11 +100,59 @@ export const en = {
     },
     tools: {
       title: "Discover Tools",
-      description:
-        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
-      emptyTitle: "No tools yet",
-      emptyBody:
-        "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",
+      description: "Guided tools, each for one teaching task.",
+      availableHeading: "Ready to use",
+      comingSoonHeading: "Coming soon",
+      open: "Open {name}",
+      comingSoonReason: "Not available yet.",
+      startersLabel: "Or start with ready-made settings",
+      goToProviders: "Set up AI provider",
+      goToSettings: "Go to Settings",
+      readiness: {
+        checking: "Checking your AI provider…",
+        unknown: "Could not check your AI provider.",
+        ready: "Ready, using {name}",
+        "no-provider": "Needs an AI provider",
+        "no-credential": "Needs an API key",
+        "stale-config": "The chosen provider no longer exists",
+      },
+      items: {
+        "quiz-generator": {
+          title: "Quiz Generator",
+          description:
+            "Create a quiz with an answer key from a subject and topic, then review and edit it before saving.",
+        },
+        "lesson-planner": {
+          title: "Lesson Planner",
+          description: "Plan a lesson with goals, activities and assessment.",
+        },
+        "rubric-generator": {
+          title: "Rubric Generator",
+          description: "Turn an assignment into clear grading criteria.",
+        },
+        "worksheet-maker": {
+          title: "Worksheet Maker",
+          description: "Make practice sheets for class or homework.",
+        },
+        "essay-grader": {
+          title: "Essay Grader",
+          description: "Get draft feedback on essays against your rubric.",
+        },
+      },
+      starters: {
+        "quick-check": {
+          title: "Quick check",
+          description: "5 easy multiple-choice questions",
+        },
+        "mixed-practice": {
+          title: "Mixed practice",
+          description: "15 questions of three types, mixed difficulty",
+        },
+        essay: {
+          title: "Essay questions",
+          description: "3 essay questions, medium difficulty",
+        },
+      },
     },
     resources: {
       title: "My Resources",

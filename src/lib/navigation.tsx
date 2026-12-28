@@ -1,11 +1,14 @@
 import { createContext, useContext } from "react";
 import type { ProviderKind, ProviderProtocol } from "../domain/providers";
+import type { QuizPrefill } from "../domain/quiz/prefill";
 import type { Messages } from "../i18n";
 
 export type AppRouteId = keyof Messages["nav"]["items"];
 
 export interface NavigationIntent {
   resourceId?: string;
+  /** Settings to fill in on the Quiz Generator form; never submits it. */
+  quizPrefill?: QuizPrefill;
   addProviderPreset?: {
     protocol: ProviderProtocol;
     label: string;

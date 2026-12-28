@@ -69,6 +69,7 @@ export const id: Messages = {
       actions: {
         openProviders: "Buka Penyedia AI",
         openQuizGenerator: "Buka Generator Kuis",
+        openTools: "Jelajahi alat",
         openResources: "Buka Sumber Daya Saya",
       },
       statusUnavailable: "Could not read live workspace status.",
@@ -95,12 +96,62 @@ export const id: Messages = {
       notAvailable: "Not available yet",
     },
     tools: {
-      title: "Temukan Alat",
-      description:
-        "Jelajahi alat terpandu untuk kuis, rencana pelajaran, rubrik, dan lembar kerja.",
-      emptyTitle: "Belum ada alat tersedia",
-      emptyBody:
-        "Katalog alat akan menampilkan alat yang tersedia saat fitur pengajaran baru siap.",
+      title: "Jelajahi Alat",
+      description: "Alat terpandu, masing-masing untuk satu tugas mengajar.",
+      availableHeading: "Siap digunakan",
+      comingSoonHeading: "Segera hadir",
+      open: "Buka {name}",
+      comingSoonReason: "Belum tersedia.",
+      startersLabel: "Atau mulai dengan pengaturan siap pakai",
+      goToProviders: "Siapkan penyedia AI",
+      goToSettings: "Buka Pengaturan",
+      readiness: {
+        checking: "Memeriksa penyedia AI…",
+        unknown: "Penyedia AI tidak dapat diperiksa.",
+        ready: "Siap, memakai {name}",
+        "no-provider": "Perlu penyedia AI",
+        "no-credential": "Perlu kunci API",
+        "stale-config": "Penyedia yang dipilih sudah tidak ada",
+      },
+      items: {
+        "quiz-generator": {
+          title: "Generator Kuis",
+          description:
+            "Buat kuis beserta kunci jawaban dari mata pelajaran dan topik, lalu periksa dan edit sebelum disimpan.",
+        },
+        "lesson-planner": {
+          title: "Perencana Pelajaran",
+          description:
+            "Susun rencana pelajaran berisi tujuan, kegiatan, dan penilaian.",
+        },
+        "rubric-generator": {
+          title: "Generator Rubrik",
+          description: "Ubah tugas menjadi kriteria penilaian yang jelas.",
+        },
+        "worksheet-maker": {
+          title: "Pembuat Lembar Kerja",
+          description: "Buat lembar latihan untuk di kelas atau di rumah.",
+        },
+        "essay-grader": {
+          title: "Penilai Esai",
+          description:
+            "Dapatkan draf umpan balik esai berdasarkan rubrik Anda.",
+        },
+      },
+      starters: {
+        "quick-check": {
+          title: "Cek cepat",
+          description: "5 soal pilihan ganda yang mudah",
+        },
+        "mixed-practice": {
+          title: "Latihan campuran",
+          description: "15 soal dari tiga jenis, tingkat kesulitan campuran",
+        },
+        essay: {
+          title: "Soal esai",
+          description: "3 soal esai, tingkat kesulitan sedang",
+        },
+      },
     },
     resources: {
       title: "My Resources",

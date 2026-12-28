@@ -4,6 +4,7 @@ import {
   resolveWorkflowRoute,
   shouldTriggerFallback,
   FALLBACK_TRIGGER_CODES,
+  workflowReadiness,
   type WorkflowRoute,
 } from "./routing";
 import type { ProviderConfig } from "./providers";
@@ -243,5 +244,38 @@ describe("resolveWorkflowRoute — empty providers list", () => {
     expect(result.primaryStale).toBe(true);
     expect(result.fallback).toBeNull();
     expect(result.fallbackStale).toBe(true);
+  });
+});
+
+describe("workflowReadiness", () => {
+  const status = (
+    activeProviderId: string | null,
+    list: ProviderConfig[] = [provider("p1")],
+  ) =>
+    workflowReadiness("quiz-generator", prefs({ activeProviderId }), list)
+      .status;
+
+  it("says why a workflow can't run yet", () => {
+    expect(status(null)).toBe("no-provider");
+    expect(status("deleted")).toBe("stale-config");
+    expect(status("p1", [{ ...provider("p1"), credential: "none" }])).toBe(
+      "no-credential",
+    );
+  });
+
+  it("is ready with a stored key, or without one for a local provider", () => {
+    expect(status("p1", [{ ...provider("p1"), credential: "stored" }])).toBe(
+      "ready",
+    );
+    expect(
+      status("p1", [
+        {
+          ...provider("p1"),
+          kind: "local",
+          protocol: "ollama",
+          credential: "none",
+        },
+      ]),
+    ).toBe("ready");
   });
 });

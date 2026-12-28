@@ -2,6 +2,7 @@ import type { useMessages } from "../../i18n";
 import { format, useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
 import type { ProviderConfig } from "../../domain/providers";
+import type { QuizPrefill } from "../../domain/quiz/prefill";
 import { useNavigate } from "../../lib/navigation";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
@@ -14,6 +15,7 @@ export function QuizWorkflow({
   provider,
   fallbackProvider,
   defaults,
+  prefill,
   labels,
   page,
   onReset,
@@ -21,6 +23,7 @@ export function QuizWorkflow({
   provider: ProviderConfig;
   fallbackProvider: ProviderConfig | null;
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
+  prefill?: QuizPrefill;
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   onReset: () => void;
@@ -48,6 +51,7 @@ export function QuizWorkflow({
         labels={labels}
         page={page}
         fieldErrors={state.fieldErrors}
+        prefill={prefill}
         draft={state.draft}
         onSubmit={handleSubmit}
       />

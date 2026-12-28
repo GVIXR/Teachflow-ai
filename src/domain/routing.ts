@@ -1,4 +1,4 @@
-import type { ProviderConfig } from "./providers";
+import { requiresCredential, type ProviderConfig } from "./providers";
 import type { ErrorCode } from "./core/errors";
 import type { WorkflowId } from "./workflow/definition";
 
@@ -59,4 +59,23 @@ export function resolveWorkflowRoute(
   const fallbackStale = !!effectiveFallbackId && fallback === null;
 
   return { primary, fallback, primaryStale, fallbackStale };
+}
+
+export type WorkflowReadiness =
+  "ready" | "no-provider" | "no-credential" | "stale-config";
+
+/** Whether a workflow can run with the current setup, and if not, why. */
+export function workflowReadiness(
+  workflowId: WorkflowId,
+  prefs: Parameters<typeof resolveWorkflowRoute>[1],
+  providers: readonly ProviderConfig[],
+): { status: WorkflowReadiness; route: ResolvedRoute } {
+  const route = resolveWorkflowRoute(workflowId, prefs, providers);
+  const { primary } = route;
+  if (route.primaryStale) return { status: "stale-config", route };
+  if (!primary) return { status: "no-provider", route };
+  if (requiresCredential(primary) && primary.credential !== "stored") {
+    return { status: "no-credential", route };
+  }
+  return { status: "ready", route };
 }

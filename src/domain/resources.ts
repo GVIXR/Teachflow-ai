@@ -85,6 +85,38 @@ export interface ResourceSummary {
   updatedAt: string;
 }
 
+/** Mirrors `ResourceSort` in `src-tauri/src/db/resources.rs`. */
+export const resourceSorts = [
+  "updated-desc",
+  "updated-asc",
+  "created-desc",
+  "created-asc",
+  "title-asc",
+  "title-desc",
+] as const;
+export type ResourceSort = (typeof resourceSorts)[number];
+
+/**
+ * Other metadata (topic, grade, tags) can't be filtered: it is stored as JSON
+ * only, and summaries don't carry it.
+ */
+export interface ResourceQuery {
+  /** Found in the title or subject. Blank means no filter. */
+  search?: string;
+  kind?: ResourceKind;
+  language?: OutputLanguage;
+  /** Default: most recently updated first. */
+  sort?: ResourceSort;
+  limit: number;
+  offset: number;
+}
+
+export interface ResourcePage {
+  items: ResourceSummary[];
+  /** Matches across all pages, not just this one. */
+  total: number;
+}
+
 const workflowIds: readonly WorkflowId[] = ["quiz-generator"];
 
 function str(raw: unknown): string | undefined {

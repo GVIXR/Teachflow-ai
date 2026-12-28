@@ -6,6 +6,7 @@ import {
   getResource,
   listResources,
   loadPreferences,
+  queryResources,
   savePreferences,
   saveResource,
 } from "./storage";
@@ -135,6 +136,43 @@ describe("storage", () => {
     invoke.mockResolvedValue([{ ...summary, kind: "script" }]);
     const bad = await listResources();
     expect(!bad.ok && bad.error.code).toBe("storage_failed");
+  });
+
+  it("queries one page and keeps the total", async () => {
+    invoke.mockResolvedValue({ items: [summary], total: 41 });
+    const query = {
+      search: "foto",
+      language: "id",
+      sort: "title-asc",
+      limit: 20,
+      offset: 40,
+    } as const;
+    expect(await queryResources(query)).toEqual({
+      ok: true,
+      value: { items: [summary], total: 41 },
+    });
+    expect(invoke).toHaveBeenCalledWith("query_resources", { query });
+  });
+
+  it("rejects malformed query results and passes errors through", async () => {
+    const page = { limit: 20, offset: 0 };
+    for (const bad of [
+      null,
+      [summary],
+      { items: [summary] },
+      { items: [summary], total: -1 },
+      { items: "x", total: 1 },
+      { items: [{ ...summary, kind: "script" }], total: 1 },
+    ]) {
+      invoke.mockResolvedValue(bad);
+      const result = await queryResources(page);
+      expect(!result.ok && result.error.code).toBe("storage_failed");
+    }
+    invoke.mockImplementationOnce(() =>
+      Promise.reject({ code: "validation_failed", message: "Too long." }),
+    );
+    const rejected = await queryResources(page);
+    expect(!rejected.ok && rejected.error.code).toBe("validation_failed");
   });
 
   it("deletes by id", async () => {

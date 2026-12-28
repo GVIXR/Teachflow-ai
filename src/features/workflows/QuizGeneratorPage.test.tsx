@@ -117,7 +117,7 @@ describe("QuizGeneratorPage", () => {
       expect(screen.getByText("No AI provider selected.")).toBeDefined();
       expect(
         screen.getByText(
-          "Go to AI Providers to configure a provider and set it as active.",
+          "Add an AI service in Settings and set it as active, or install an agent app.",
         ),
       ).toBeDefined();
     });

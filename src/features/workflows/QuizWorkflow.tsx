@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { useMessages } from "../../i18n";
 import { format, useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
+import { useNavigation } from "../../components/navigation/navigation";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { QuizForm } from "./QuizForm";
@@ -29,6 +30,7 @@ export function QuizWorkflow({
   onReset: () => void;
 }) {
   const m = useMsg();
+  const { navigate } = useNavigation();
   const {
     state,
     session,
@@ -103,6 +105,9 @@ export function QuizWorkflow({
           </>
         )}
         <div className={styles.successActions}>
+          <Button variant="primary" onClick={() => navigate("resources")}>
+            {page.goToResources}
+          </Button>
           <Button onClick={onReset}>{page.generateAnother}</Button>
         </div>
       </div>

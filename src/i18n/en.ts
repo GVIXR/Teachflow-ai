@@ -9,18 +9,60 @@ export const en = {
   },
   nav: {
     label: "Main navigation",
+    breadcrumb: "Breadcrumb",
     groups: {
       workspace: "Workspace",
-      setup: "Setup",
     },
     items: {
       dashboard: "Dashboard",
-      tools: "Discover Tools",
+      marketplace: "Marketplace",
+      plugins: "Available Plugins",
       resources: "My Resources",
-      aiProviders: "AI Providers",
-      quizGenerator: "Quiz Generator",
-      device: "This Device",
       settings: "Settings",
+      quizGenerator: "Quiz Generator",
+    },
+    switchToLight: "Switch to light theme",
+    switchToDark: "Switch to dark theme",
+  },
+  plugins: {
+    categories: {
+      planning: "Planning",
+      assessment: "Assessment",
+      worksheets: "Worksheets",
+    },
+    status: {
+      ready: "Ready",
+      planned: "Planned",
+    },
+    open: "Open",
+    openNamed: "Open {name}",
+    notYet: "Not available yet",
+    items: {
+      "quiz-generator": {
+        name: "Quiz Generator",
+        description:
+          "Turn a topic into a ready-to-use quiz with a mix of question types.",
+      },
+      "lesson-planner": {
+        name: "Lesson Planner",
+        description:
+          "Build a structured plan for one lesson, from objectives to activities.",
+      },
+      "worksheet-maker": {
+        name: "Worksheet Maker",
+        description:
+          "Create printable practice sheets tailored to your topic and grade.",
+      },
+      "rubric-generator": {
+        name: "Rubric Generator",
+        description:
+          "Write grading criteria and performance levels for an assignment.",
+      },
+      "essay-grader": {
+        name: "Essay Grader",
+        description:
+          "Draft rubric-based feedback on student essays for you to review.",
+      },
     },
   },
   labels: {
@@ -58,40 +100,87 @@ export const en = {
   pages: {
     dashboard: {
       title: "Dashboard",
-      description: "Prepare teaching materials with guided tools.",
-      gettingStarted: "Getting started",
+      description: "Pick up where you left off or start something new.",
+      start: {
+        title: "What are you teaching next?",
+        body: "Give a plugin your topic and grade, review the draft it writes, then keep it in My Resources.",
+        newQuiz: "New quiz",
+        browse: "Browse marketplace",
+      },
+      runner: {
+        title: "Quizzes run with",
+        loading: "Checking AI services…",
+        cloud: "Your quiz request is sent to {name} over the internet.",
+        local: "Your quiz request stays on this computer.",
+        agent:
+          "Runs on this computer with your own {vendor} sign-in. Requests go to {vendor}'s cloud.",
+        none: "No AI service set up yet",
+        noneHint:
+          "Add a cloud service or a model on this computer before your first quiz.",
+        setUp: "Set up AI services",
+        change: "Change",
+      },
+      recent: {
+        title: "Recent resources",
+        viewAll: "View all",
+        empty: "Nothing saved yet. Quizzes you accept appear here.",
+        loadError: "Could not load your resources.",
+      },
+      yourPlugins: {
+        title: "Your plugins",
+        viewAll: "View available",
+        planned: "{count} more are planned.",
+        plannedLink: "See Marketplace",
+      },
+    },
+    marketplace: {
+      title: "Marketplace",
+      description: "Plugins for everyday classroom prep.",
+      count: "{ready} ready, {planned} planned",
+      howTitle: "How a plugin works",
       steps: {
-        connect: {
-          title: "Connect an AI provider",
-          body: "Choose a cloud service or a model running on this computer. You decide where your content is sent.",
+        topic: {
+          title: "Your topic",
+          body: "Say what you're teaching and for which grade.",
         },
-        pickTool: {
-          title: "Pick a tool",
-          body: "Start from a task, such as a quiz or a lesson plan, and fill in the details step by step.",
+        plugin: {
+          title: "A plugin drafts it",
+          body: "It runs on the AI service you chose in Settings.",
         },
-        review: {
-          title: "Review and save",
-          body: "Edit the result, then save it to your resources or export it.",
+        resource: {
+          title: "You review and save",
+          body: "Edit the draft, then keep it in My Resources.",
         },
       },
-      notAvailable: "Not available yet",
+      browseTitle: "Browse plugins",
+      browseCount: "{count} plugins",
     },
-    tools: {
-      title: "Discover Tools",
-      description:
-        "Guided tools for quizzes, lesson plans, rubrics and worksheets.",
-      emptyTitle: "No tools yet",
-      emptyBody:
-        "Tools arrive once an AI provider can be connected. Each one walks you through a single teaching task.",
+    plugins: {
+      title: "Available Plugins",
+      description: "Plugins ready to use on this computer.",
+      heading: "Ready to use",
+      count: "{count} ready",
+      more: "More plugins are planned.",
+      moreLink: "See Marketplace",
     },
     resources: {
       title: "My Resources",
-      description: "Materials you created and saved.",
+      description: "Materials you created and saved, newest first.",
       emptyTitle: "Nothing saved yet",
-      emptyBody: "Results you save from a tool appear here.",
+      emptyBody:
+        "Quizzes you accept in a plugin appear here, grouped by the day you last changed them.",
+      emptyAction: "Open Quiz Generator",
       loadError: "Could not load your resources.",
       retry: "Retry",
       updated: "Updated {date}",
+      openResource: "Open {title}",
+      groups: {
+        today: "Today",
+        yesterday: "Yesterday",
+        week: "Last 7 days",
+        month: "Last 30 days",
+        older: "Older",
+      },
       detail: {
         back: "Back to list",
         subject: "Subject",
@@ -111,13 +200,20 @@ export const en = {
         loadError: "Could not load this resource.",
       },
       pagination: {
+        label: "Pages",
         previous: "Previous",
         next: "Next",
       },
     },
     aiProviders: {
-      title: "AI Providers",
-      description: "Services and local models TeachFlow AI can use.",
+      title: "AI providers",
+      description:
+        "Cloud services and models on this computer that plugins can use. API keys stay in your system's secure storage.",
+      back: "Back to AI services",
+      cloudTitle: "Cloud",
+      cloudHint: "Requests go over the internet to the service.",
+      localTitle: "On this computer",
+      localHint: "Requests stay on this computer.",
       emptyTitle: "No provider connected",
       emptyBody:
         "Add a provider to use AI-powered tools. API keys are stored in your system's secure storage, never in plain files.",
@@ -162,10 +258,6 @@ export const en = {
         "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
       testConnection: "Test Connection",
       testingConnection: "Testing…",
-      hubTitle: "AI Provider Hub",
-      configureProvider: "Configure",
-      testConnectionHint:
-        "Connection testing will be available in a future update.",
       fields: {
         label: "Name",
         protocol: "Protocol",
@@ -194,7 +286,7 @@ export const en = {
           "No models found. Pull a model with: ollama pull llama3",
       },
       agents: {
-        title: "Agent Apps",
+        title: "Agent apps",
         description:
           "TeachFlow can run Codex or Antigravity on this computer, signed in with your own account. Your requests go to the vendor's cloud and count toward that account's usage limits. TeachFlow never sees your sign-in.",
         heading: "{name} by {vendor}",
@@ -241,7 +333,7 @@ export const en = {
     quizGenerator: {
       title: "Quiz Generator",
       description: "Create a quiz from any topic using AI.",
-      sectionInput: "Quiz Parameters",
+      sectionInput: "Quiz details",
       subjectLabel: "Subject",
       subjectPlaceholder: "e.g. Science, History, Mathematics",
       topicLabel: "Topic",
@@ -275,16 +367,16 @@ export const en = {
       question: "Question",
       of: "of",
       acceptedTitle: "Quiz Saved",
-      acceptedBody: "Your quiz was saved to Resources.",
-      goToResources: "Go to Resources",
+      acceptedBody: "Your quiz was saved to My Resources.",
+      goToResources: "Open My Resources",
       generateAnother: "Generate Another",
       noProvider: "No AI provider selected.",
       noProviderHint:
-        "Go to AI Providers to configure a provider and set it as active.",
-      goToProviders: "Go to AI Providers",
+        "Add an AI service in Settings and set it as active, or install an agent app.",
+      goToProviders: "Set up AI services",
       noCredential: "API key required.",
       noCredentialHint:
-        "Add an API key for the active provider in AI Provider settings.",
+        "Add an API key for the active provider in Settings, AI services.",
       providerError: "Could not reach the provider.",
       invalidOutput:
         "The AI returned an unexpected response format. Try regenerating.",
@@ -293,7 +385,7 @@ export const en = {
         "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
       retrySave: "Retry Save",
       staleConfig:
-        "A provider in your Workflow Routing settings no longer exists. Update routing in Settings or set a global active provider.",
+        "A provider in your workflow routing no longer exists. Update it in Settings, AI services, or set an active provider.",
       fallbackBanner: "Using fallback: {{name}}",
       fallbackSuccess: "Generated with fallback provider",
       retryHint: "Try again or choose a different provider.",
@@ -315,7 +407,7 @@ export const en = {
       },
     },
     device: {
-      title: "This Device",
+      title: "This device",
       description: "Hardware specs and local AI capability for this computer.",
       refreshButton: "Refresh",
       refreshing: "Refreshing…",
@@ -386,7 +478,19 @@ export const en = {
     },
     settings: {
       title: "Settings",
-      description: "Preferences for TeachFlow AI.",
+      description: "Appearance, AI services and this computer.",
+      tabsLabel: "Settings sections",
+      tabs: {
+        general: "General",
+        ai: "AI services",
+        device: "This device",
+      },
+      appearance: {
+        title: "Appearance",
+        description:
+          "Choose a theme for every page. System follows your computer.",
+      },
+      routingSaved: "Routing saved.",
       loadError: "Could not load your preferences.",
       saveError: "Could not save your preferences.",
       saved: "Preferences saved.",
@@ -400,13 +504,13 @@ export const en = {
         system: "System",
       },
       sections: {
-        defaults: "Workflow Defaults",
+        defaults: "Workflow defaults",
         interface: "Interface",
       },
       workflowRouting: {
-        title: "Workflow Routing",
+        title: "Workflow routing",
         description:
-          "Configure which AI provider handles each tool. Falls back to your global active provider when no override is set.",
+          "Choose which AI provider each plugin uses. Without a choice here, a plugin uses your active provider.",
         workflowLabel: "Quiz Generator",
         primaryLabel: "Primary provider",
         fallbackLabel: "Fallback provider",

@@ -8,10 +8,13 @@ import styles from "./Page.module.css";
 export function Page({
   title,
   description,
+  aside,
   children,
 }: {
   title: string;
   description?: string;
+  /** Small status or action shown level with the heading, e.g. a count. */
+  aside?: ReactNode;
   children?: ReactNode;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -23,10 +26,13 @@ export function Page({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
-          {title}
-        </h1>
-        {description && <p className={styles.description}>{description}</p>}
+        <div className={styles.heading}>
+          <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
+            {title}
+          </h1>
+          {description && <p className={styles.description}>{description}</p>}
+        </div>
+        {aside && <div className={styles.aside}>{aside}</div>}
       </header>
       {children}
     </div>

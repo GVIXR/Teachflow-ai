@@ -215,7 +215,7 @@ describe("QuizWorkflow", () => {
     await waitFor(() => {
       expect(screen.getByText("Quiz Saved")).toBeDefined();
       expect(
-        screen.getByText("Your quiz was saved to Resources."),
+        screen.getByText("Your quiz was saved to My Resources."),
       ).toBeDefined();
     });
   });

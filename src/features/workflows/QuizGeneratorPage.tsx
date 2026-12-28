@@ -5,16 +5,15 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages, type Messages } from "../../i18n";
+import { useNavigation } from "../../components/navigation/navigation";
 import { agentProducts } from "../../domain/agents";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { EducationLevel } from "../../domain/education";
-import { requiresCredential } from "../../domain/providers";
-import { quizWorkflow } from "../../domain/quiz/definition";
 import { listAgents } from "../../lib/agents";
 import { loadPreferences } from "../../lib/storage";
 import { listProviders } from "../../lib/providers";
-import { resolveWorkflowRoute } from "../../domain/routing";
-import { agentRunner, providerRunner, type QuizRunner } from "./quizExecutor";
+import type { QuizRunner } from "./quizExecutor";
+import { resolveQuizRunners } from "./quizRunners";
 import { QuizWorkflow } from "./QuizWorkflow";
 import styles from "./QuizGeneratorPage.module.css";
 
@@ -30,6 +29,12 @@ export function QuizGeneratorPage() {
   const m = useMessages();
   const page = m.pages.quizGenerator;
   const labels = m.labels;
+  const { navigate } = useNavigation();
+  const setUpAction = (
+    <Button variant="primary" onClick={() => navigate("settings", "ai")}>
+      {page.goToProviders}
+    </Button>
+  );
 
   const [phase, setPhase] = useState<PagePhase>("loading");
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -74,37 +79,20 @@ export function QuizGeneratorPage() {
           outputLanguage: prefs.defaultOutputLanguage,
         });
 
-        const route = resolveWorkflowRoute(
-          quizWorkflow.id,
+        // Agent apps can't be listed (e.g. probes failed): offer providers only.
+        const setup = resolveQuizRunners(
           prefs,
           providersResult.value,
+          agentsResult.ok ? agentsResult.value : null,
         );
-
-        // Agent apps can't be listed (e.g. probes failed): offer providers only.
-        const installedAgents = agentsResult.ok
-          ? agentsResult.value.filter((a) => a.installed)
-          : [];
-        const provider = route.primary;
-        const providerReady =
-          provider !== null &&
-          !(requiresCredential(provider) && provider.credential !== "stored");
-
-        const available = [
-          ...(providerReady ? [providerRunner(provider)] : []),
-          ...installedAgents.map(agentRunner),
-        ];
-
-        if (available.length === 0) {
-          if (route.primaryStale) setPhase("stale-config");
-          else if (!provider) setPhase("no-provider");
-          else setPhase("no-credential");
+        if (setup.status !== "ready") {
+          setPhase(setup.status);
           return;
         }
 
+        const available = setup.runners;
         setRunners(available);
-        setFallbackRunner(
-          route.fallback ? providerRunner(route.fallback) : null,
-        );
+        setFallbackRunner(setup.fallback);
         setSelectedKey((key) =>
           available.some((r) => r.key === key) ? key : available[0].key,
         );
@@ -150,7 +138,12 @@ export function QuizGeneratorPage() {
         <EmptyState
           title={page.noProvider}
           body={page.staleConfig}
-          action={<Button onClick={reload}>{m.states.reload}</Button>}
+          action={
+            <>
+              {setUpAction}
+              <Button onClick={reload}>{m.states.reload}</Button>
+            </>
+          }
         />
       </Page>
     );
@@ -159,7 +152,11 @@ export function QuizGeneratorPage() {
   if (phase === "no-provider") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noProvider} body={page.noProviderHint} />
+        <EmptyState
+          title={page.noProvider}
+          body={page.noProviderHint}
+          action={setUpAction}
+        />
       </Page>
     );
   }
@@ -167,7 +164,11 @@ export function QuizGeneratorPage() {
   if (phase === "no-credential") {
     return (
       <Page title={page.title} description={page.description}>
-        <EmptyState title={page.noCredential} body={page.noCredentialHint} />
+        <EmptyState
+          title={page.noCredential}
+          body={page.noCredentialHint}
+          action={setUpAction}
+        />
       </Page>
     );
   }

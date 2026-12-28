@@ -1,19 +1,40 @@
 .form {
-  max-width: var(--measure);
+  max-width: 56rem;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
+/* Two columns of short fields; choice groups and free text span both. */
 .section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-5);
+  min-width: 0;
   border: none;
   padding: 0;
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-2);
+}
+
+.section > .field:has(.checkboxGroup),
+.section > .field:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.form .input,
+.form .select,
+.form .textarea {
+  max-width: none;
 }
 
 .sectionTitle {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   padding: 0;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .field {
@@ -30,10 +51,10 @@
   display: block;
   width: 100%;
   max-width: 24rem;
-  min-height: 2.25rem;
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-base);
@@ -58,10 +79,10 @@
   display: block;
   width: 100%;
   max-width: 20rem;
-  min-height: 2.25rem;
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-base);
@@ -85,7 +106,7 @@
   min-height: 5rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-base);
@@ -203,9 +224,11 @@
 
 .successBanner {
   max-width: var(--measure);
-  padding: var(--space-5);
-  border: 1px solid var(--color-success);
-  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid
+    color-mix(in srgb, var(--color-success) 40%, var(--color-rule));
+  border-radius: var(--radius-lg);
   text-align: center;
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Page } from "../../components/layout/Page";
+import type { ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ErrorState } from "../../components/ui/ErrorState";
@@ -17,11 +17,27 @@ import {
 } from "../../domain/device";
 import { getDeviceInfo, getLocalSoftware } from "../../lib/device";
 import type { AppError } from "../../domain/core/errors";
-import styles from "./DevicePage.module.css";
+import styles from "./DevicePanel.module.css";
 
 type PagePhase = "loading" | "ready" | "error";
 
-export function DevicePage() {
+function Frame({
+  description,
+  children,
+}: {
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <p className={styles.intro}>{description}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Settings, This device: hardware and what it means for local AI. */
+export function DevicePanel() {
   const m = useMessages();
   const page = m.pages.device;
 
@@ -76,27 +92,27 @@ export function DevicePage() {
 
   if (phase === "loading" && !refreshing) {
     return (
-      <Page title={page.title} description={page.description}>
+      <Frame description={page.description}>
         <LoadingState />
-      </Page>
+      </Frame>
     );
   }
 
   if (phase === "error") {
     return (
-      <Page title={page.title} description={page.description}>
+      <Frame description={page.description}>
         <ErrorState
           title={page.loadError}
           details={error?.message}
           detailsLabel={m.states.errorDetails}
           action={<Button onClick={load}>{page.retry}</Button>}
         />
-      </Page>
+      </Frame>
     );
   }
 
   return (
-    <Page title={page.title} description={page.description}>
+    <Frame description={page.description}>
       <div className={styles.headerRow}>
         <Button onClick={load} disabled={refreshing} size="sm">
           {refreshing ? page.refreshing : page.refreshButton}
@@ -217,7 +233,7 @@ export function DevicePage() {
           </section>
         </>
       )}
-    </Page>
+    </Frame>
   );
 }
 

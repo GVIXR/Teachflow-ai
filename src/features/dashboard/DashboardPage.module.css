@@ -1,57 +1,265 @@
-.heading {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-lg);
+/* ── Start: the first thing on the dashboard ───────────────── */
+
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--space-6);
+  margin-bottom: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.startMain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.startTitle {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.startBody {
+  max-width: 46ch;
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.startActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* Which AI service a new quiz would use, and where the request goes. */
+.runner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-md);
+}
+
+.runnerLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+}
+
+.runnerIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.runnerText {
+  min-width: 0;
+}
+
+.runnerName {
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.runnerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.runnerMeta code {
+  overflow-wrap: anywhere;
+}
+
+.kindCloud,
+.kindLocal {
+  font-weight: var(--weight-semibold);
+}
+
+.kindCloud {
+  color: var(--color-info);
+}
+
+.kindLocal {
+  color: var(--color-success);
+}
+
+.runnerHint {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.runnerActions {
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+
+/* ── Panels: recent resources, your plugins ────────────────── */
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-rule-soft);
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
 }
 
-/* A real sequence, so the numbers carry meaning: they sit in the margin. */
-.steps {
-  max-width: var(--measure);
+.panelIcon {
+  color: var(--color-ink-muted);
+}
+
+.headLink,
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-pen-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.headLink:hover,
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: step;
 }
 
-.step {
-  position: relative;
-  padding: var(--space-4) 0 var(--space-4) var(--space-7);
-  border-top: 1px solid var(--color-rule);
-  counter-increment: step;
+.rows > li + li {
+  border-top: 1px solid var(--color-rule-soft);
 }
 
-.step:last-child {
-  border-bottom: 1px solid var(--color-rule);
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
-.step::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: var(--space-4);
-  width: 2rem;
-  padding-right: var(--space-3);
-  border-right: 2px solid var(--color-margin);
-  text-align: right;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+.row:hover {
+  background: var(--color-surface-sunken);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta,
+.rowDate {
   color: var(--color-ink-muted);
-}
-
-.stepTitle {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-}
-
-.stepBody {
-  margin-top: var(--space-1);
-  color: var(--color-ink-muted);
-}
-
-.status {
-  margin-top: var(--space-2);
   font-size: var(--text-sm);
+}
+
+.rowMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowDate {
+  flex-shrink: 0;
+}
+
+.rowAction {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-pen-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+
+.panelNote,
+.panelError {
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.panelNote {
   color: var(--color-ink-muted);
+}
+
+.rows + .panelNote {
+  border-top: 1px solid var(--color-rule-soft);
+}
+
+.panelError {
+  color: var(--color-danger);
+}
+
+@media (max-width: 1100px) {
+  .start {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
 }

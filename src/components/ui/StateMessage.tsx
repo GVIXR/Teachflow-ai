@@ -8,7 +8,8 @@ type StateMessageProps = {
   action?: ReactNode;
   /** Extra content below the body, e.g. error details. */
   children?: ReactNode;
-  tone?: "neutral" | "danger";
+  /** `quiet` is for transient states such as loading: no panel. */
+  tone?: "neutral" | "danger" | "quiet";
   /** `alert` announces errors to screen readers immediately. */
   role?: "status" | "alert";
 };
@@ -25,7 +26,7 @@ export function StateMessage({
   return (
     <div
       className={
-        tone === "danger" ? `${styles.state} ${styles.danger}` : styles.state
+        tone === "neutral" ? styles.state : `${styles.state} ${styles[tone]}`
       }
       role={role}
     >

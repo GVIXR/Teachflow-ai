@@ -1,5 +1,5 @@
 import { isRecord } from "./core/validation";
-import type { ProviderSummary } from "./providers";
+import type { ProviderConfig, ProviderSummary } from "./providers";
 
 /**
  * Agent apps TeachFlow can run headless: the teacher's own, signed-in vendor
@@ -16,6 +16,32 @@ export const agentProducts: Readonly<
   codex: { name: "Codex", vendor: "OpenAI" },
   agy: { name: "Antigravity", vendor: "Google" },
 };
+
+/** The command that signs in, run by the teacher in a terminal. */
+export const agentSignInCommands: Readonly<Record<AgentId, string>> = {
+  codex: "codex login",
+  agy: "agy",
+};
+
+const agentApiHosts: Readonly<Record<string, AgentId>> = {
+  "api.openai.com": "codex",
+  "generativelanguage.googleapis.com": "agy",
+};
+
+/**
+ * The agent app from the same company as an API provider, so that using the
+ * teacher's sign-in instead of the API key doesn't send content to anyone new.
+ */
+export function agentForProvider(
+  provider: Pick<ProviderConfig, "kind" | "baseUrl">,
+): AgentId | null {
+  if (provider.kind !== "cloud") return null;
+  try {
+    return agentApiHosts[new URL(provider.baseUrl).hostname] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** What `list_agents` reports for one agent. */
 export interface AgentStatus {

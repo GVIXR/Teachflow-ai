@@ -263,4 +263,21 @@ describe("QuizGeneratorPage", () => {
     expect(picker.options).toHaveLength(1);
     expect(screen.getByLabelText("Subject")).toBeDefined();
   });
+
+  it("explains how to sign in when that is all that is missing", async () => {
+    vi.mocked(loadPreferences).mockResolvedValue({
+      ok: true,
+      value: { ...validPrefs, activeProviderId: null },
+    });
+    vi.mocked(listProviders).mockResolvedValue({ ok: true, value: [] });
+    vi.mocked(listAgents).mockResolvedValue({
+      ok: true,
+      value: [{ ...agy, id: "codex", signedIn: false }],
+    });
+
+    wrap(<QuizGeneratorPage />);
+
+    await screen.findByText("Sign in to Codex first.");
+    expect(screen.getByText(/Run codex login in a terminal/)).toBeDefined();
+  });
 });

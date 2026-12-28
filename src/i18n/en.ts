@@ -440,6 +440,9 @@ export const en = {
       noProviderHint:
         "Add an AI service in Settings and set it as active, or install an agent app.",
       goToProviders: "Set up AI services",
+      signedOut: "Sign in to {name} first.",
+      signedOutHint:
+        "Run {command} in a terminal and sign in with your {vendor} account, then reload. Or add an API key in Settings, AI services.",
       noCredential: "API key required.",
       noCredentialHint:
         "Add an API key for the active provider in Settings, AI services.",

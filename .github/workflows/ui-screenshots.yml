@@ -1,0 +1,124 @@
+name: UI Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_screenshots:
+        description: "Commit verified screenshots and README to a new UI branch"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "src-tauri/**"
+      - "docs/screenshots/**"
+      - "README.md"
+      - ".github/workflows/ui-screenshots.yml"
+  push:
+    branches:
+      - "ui/**"
+      - "ui-screenshots/**"
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "src-tauri/**"
+      - "docs/screenshots/**"
+      - "README.md"
+      - ".github/workflows/ui-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Tauri and screenshot dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config curl wget file \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev libsecret-1-dev \
+            xvfb x11-apps x11-utils xdotool ffmpeg python3-pil
+
+      - run: npm ci
+
+      - name: Build Tauri application
+        run: npm run tauri build -- --bundles deb
+
+      - name: Capture Light and Dark screenshots
+        env:
+          TAURI_BIN: src-tauri/target/release/teachflow-ai
+        run: bash scripts/capture-ui-screenshots.sh out/ui-screenshots
+
+      - name: Upload screenshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: out/ui-screenshots
+          retention-days: 30
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.commit_screenshots
+    needs: capture
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-screenshots
+          path: out/ui-screenshots
+
+      - name: Update README
+        run: |
+          python3 scripts/update-readme-screenshots.py \
+            README.md "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+
+      - name: Commit and push review branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="ui-screenshots/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git checkout -B "$branch"
+          cp out/ui-screenshots/dashboard-light.png docs/screenshots/
+          cp out/ui-screenshots/dashboard-dark.png docs/screenshots/
+          cp out/ui-screenshots/sidebar-light.png docs/screenshots/
+          cp out/ui-screenshots/sidebar-dark.png docs/screenshots/
+          git add docs/screenshots/dashboard-light.png \
+            docs/screenshots/dashboard-dark.png \
+            docs/screenshots/sidebar-light.png \
+            docs/screenshots/sidebar-dark.png README.md
+          if git diff --cached --quiet; then
+            echo "No screenshot/README changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update UI screenshots ($GITHUB_SHA)"
+          git push origin "$branch"
+          echo "Review branch: $branch"

@@ -120,6 +120,67 @@ describe("settings locale wiring", () => {
     ).toBeTruthy();
   });
 
+  it("shows a load error, not a save error, when the pre-save reload fails", async () => {
+    render(
+      <LocaleProvider>
+        <Harness />
+      </LocaleProvider>,
+    );
+
+    const uiLocale = (await screen.findByLabelText(
+      /interface language/i,
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(mockLoad).toHaveBeenCalledTimes(2));
+    mockLoad.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: "storage_failed",
+        message: "read failed",
+        retryable: true,
+      },
+    });
+
+    fireEvent.change(uiLocale, { target: { value: "id" } });
+
+    expect(
+      await screen.findByText(/could not load your preferences/i),
+    ).toBeTruthy();
+    expect(screen.queryByText(/could not save your preferences/i)).toBeNull();
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(uiLocale.value).toBe("en");
+  });
+
+  it("preserves current provider and theme preferences when changing locale", async () => {
+    mockSave.mockResolvedValue({ ok: true, value: undefined });
+
+    render(
+      <LocaleProvider>
+        <Harness />
+      </LocaleProvider>,
+    );
+
+    const uiLocale = (await screen.findByLabelText(
+      /interface language/i,
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled());
+
+    const latestPreferences = {
+      ...defaultPreferences,
+      activeProviderId: "provider-after-startup",
+      uiTheme: "dark" as const,
+    };
+    mockLoad.mockResolvedValue({ ok: true, value: latestPreferences });
+
+    fireEvent.change(uiLocale, { target: { value: "id" } });
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave).toHaveBeenCalledWith({
+      ...latestPreferences,
+      uiLocale: "id",
+    });
+    expect(uiLocale.value).toBe("id");
+  });
+
   it("does not persist unsaved form edits when changing interface language", async () => {
     mockSave.mockResolvedValue({ ok: true, value: undefined });
 

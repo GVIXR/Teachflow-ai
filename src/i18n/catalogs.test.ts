@@ -27,6 +27,37 @@ function placeholders(value: string): string[] {
   return (value.match(/\{\w+\}/g) ?? []).sort();
 }
 
+const PR_46_TRANSLATION_EXCEPTIONS = [
+  "pages.tools.title",
+  "pages.tools.description",
+  "pages.tools.emptyTitle",
+  "pages.tools.emptyBody",
+  "pages.dashboard.actions.openTools",
+] as const;
+
+const INTENTIONAL_IDENTICAL_TRANSLATIONS = [
+  "app.name",
+  "labels.outputLanguages.id",
+  "labels.protocols.openai",
+  "labels.protocols.anthropic",
+  "labels.protocols.gemini",
+  "labels.protocols.ollama",
+  "labels.protocols.agy",
+  "labels.protocols.claude-code",
+  "labels.protocols.codex",
+  "pages.resources.detail.model",
+  "pages.aiProviders.fields.model",
+  "pages.device.hardware.cpu",
+  "pages.device.hardware.ram",
+  "pages.device.hardware.gpu",
+  "pages.device.hardware.vram",
+  "pages.device.hardware.kernel",
+  "pages.device.hardware.unknown",
+  "pages.device.software.ollama",
+  "pages.device.software.lmStudio",
+  "pages.device.models.pullCommand",
+] as const;
+
 describe("i18n catalogs", () => {
   it("exports a catalog for every supported locale", () => {
     expect(Object.keys(catalogs).sort()).toEqual(["en", "id"]);
@@ -40,6 +71,30 @@ describe("i18n catalogs", () => {
     const messages: Messages = id;
     const locale: Locale = "id";
     expect(catalogs[locale]).toBe(messages);
+  });
+
+  it("requires every identical Indonesian leaf to be explicitly allowed", () => {
+    const english = new Map(entries(en));
+    const indonesian = new Map(entries(id));
+    const allowed = new Set<string>([
+      ...PR_46_TRANSLATION_EXCEPTIONS,
+      ...INTENTIONAL_IDENTICAL_TRANSLATIONS,
+    ]);
+    const identical = [...english].flatMap(([path, value]) =>
+      indonesian.get(path) === value &&
+      !PR_46_TRANSLATION_EXCEPTIONS.includes(
+        path as (typeof PR_46_TRANSLATION_EXCEPTIONS)[number],
+      )
+        ? [path]
+        : [],
+    );
+
+    expect(identical.filter((path) => !allowed.has(path))).toEqual([]);
+    expect(
+      INTENTIONAL_IDENTICAL_TRANSLATIONS.filter(
+        (path) => !identical.includes(path),
+      ),
+    ).toEqual([]);
   });
 
   it("preserves every placeholder name between en and id", () => {

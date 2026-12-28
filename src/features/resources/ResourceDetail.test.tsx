@@ -216,6 +216,71 @@ describe("ResourceDetail", () => {
     }
   });
 
+  it("falls back to a data URL when object URLs cannot be created", async () => {
+    const createDescriptor = Object.getOwnPropertyDescriptor(
+      URL,
+      "createObjectURL",
+    );
+    const createObjectURL = vi.fn(() => {
+      throw new Error("object URLs are unavailable");
+    });
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: createObjectURL,
+    });
+    const downloadedHrefs: string[] = [];
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedHrefs.push(this.href);
+      });
+
+    try {
+      renderDetail();
+      await screen.findByText("Which planet is closest to the Sun?");
+      fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+
+      expect(createObjectURL).toHaveBeenCalledOnce();
+      expect(downloadedHrefs).toHaveLength(1);
+      expect(downloadedHrefs[0]).toMatch(/^data:text\/csv;charset=utf-8,/);
+      expect(
+        screen.queryByText("Could not create the export file."),
+      ).toBeNull();
+    } finally {
+      clickSpy.mockRestore();
+      if (createDescriptor) {
+        Object.defineProperty(URL, "createObjectURL", createDescriptor);
+      } else {
+        Reflect.deleteProperty(URL, "createObjectURL");
+      }
+    }
+  });
+
+  it("opens the print dialog from the print action", async () => {
+    const printDescriptor = Object.getOwnPropertyDescriptor(window, "print");
+    const printSpy = vi.fn();
+    Object.defineProperty(window, "print", {
+      configurable: true,
+      value: printSpy,
+    });
+
+    try {
+      renderDetail();
+      await screen.findByText("Which planet is closest to the Sun?");
+      const printButton = screen.getByRole("button", { name: "Print" });
+      expect(printButton.closest('[data-print-hidden="true"]')).toBeTruthy();
+      fireEvent.click(printButton);
+
+      expect(printSpy).toHaveBeenCalledOnce();
+    } finally {
+      if (printDescriptor) {
+        Object.defineProperty(window, "print", printDescriptor);
+      } else {
+        Reflect.deleteProperty(window, "print");
+      }
+    }
+  });
+
   it("confirms deletion before calling storage", async () => {
     const { onDeleted } = renderDetail();
     await screen.findByText("Earth science review");

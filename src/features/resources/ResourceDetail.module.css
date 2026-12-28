@@ -91,3 +91,64 @@
   font-size: var(--text-sm);
   color: var(--color-danger);
 }
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  :global(body) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  :global([class*="shell"]) {
+    display: block !important;
+    height: auto !important;
+  }
+
+  :global([class*="sidebarSlot"]),
+  :global([class*="mobileBar"]),
+  :global([class*="backdrop"]),
+  :global([class*="skipLink"]),
+  :global(button),
+  [data-print-hidden="true"] {
+    display: none !important;
+  }
+
+  :global([class*="main"]) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .content,
+  .content * {
+    max-width: none;
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .sectionHeader {
+    display: block;
+    margin: 0 0 1rem;
+  }
+
+  .sectionTitle {
+    font-size: 14pt;
+  }
+
+  .questions {
+    display: block;
+  }
+
+  .questions > li,
+  :global(ol > li) {
+    margin: 0 0 1rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

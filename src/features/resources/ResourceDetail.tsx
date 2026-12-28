@@ -73,17 +73,36 @@ export function ResourceDetail({
         html: "text/html;charset=utf-8",
         csv: "text/csv;charset=utf-8",
       };
-      const url = URL.createObjectURL(
-        new Blob([content], { type: mimeTypes[exportFormat] }),
-      );
+      let objectUrl: string | null = null;
+      if (typeof URL.createObjectURL === "function") {
+        try {
+          objectUrl = URL.createObjectURL(
+            new Blob([content], { type: mimeTypes[exportFormat] }),
+          );
+        } catch {
+          objectUrl = null;
+        }
+      }
+      const downloadUrl =
+        objectUrl ??
+        `data:${mimeTypes[exportFormat]},${encodeURIComponent(content)}`;
       const link = document.createElement("a");
-      link.href = url;
+      link.href = downloadUrl;
       link.download = safeQuizFilename(resource.title, exportFormat);
       link.hidden = true;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      if (objectUrl) {
+        const urlToRevoke = objectUrl;
+        window.setTimeout(() => {
+          try {
+            URL.revokeObjectURL(urlToRevoke);
+          } catch {
+            // The download already started; cleanup support is best-effort.
+          }
+        }, 0);
+      }
       setDownloadError(false);
     } catch {
       setDownloadError(true);
@@ -161,7 +180,12 @@ export function ResourceDetail({
 
   return (
     <Page title={title}>
-      <button type="button" className={styles.backButton} onClick={onBack}>
+      <button
+        type="button"
+        className={styles.backButton}
+        data-print-hidden="true"
+        onClick={onBack}
+      >
         ← {detail.back}
       </button>
 
@@ -228,7 +252,7 @@ export function ResourceDetail({
                     count: String(resource.content.questions.length),
                   })}
                 </h2>
-                <div className={styles.sectionActions}>
+                <div className={styles.sectionActions} data-print-hidden="true">
                   <Button
                     size="sm"
                     onClick={() => setShowAnswers((prev) => !prev)}
@@ -256,12 +280,20 @@ export function ResourceDetail({
                 </div>
               </div>
               {copyState === "error" && (
-                <p className={styles.deleteError} role="alert">
+                <p
+                  className={styles.deleteError}
+                  data-print-hidden="true"
+                  role="alert"
+                >
                   {detail.copyError}
                 </p>
               )}
               {downloadError && (
-                <p className={styles.deleteError} role="alert">
+                <p
+                  className={styles.deleteError}
+                  data-print-hidden="true"
+                  role="alert"
+                >
                   {detail.exportError}
                 </p>
               )}
@@ -280,7 +312,7 @@ export function ResourceDetail({
             </section>
           )}
 
-          <div className={styles.dangerZone}>
+          <div className={styles.dangerZone} data-print-hidden="true">
             {confirmDelete ? (
               <ConfirmBar
                 message={format(detail.deleteConfirm, {

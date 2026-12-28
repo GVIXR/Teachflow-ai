@@ -114,6 +114,17 @@ export function ResourcesPage() {
         if (result.ok) {
           setItems(result.value.items);
           setTotal(result.value.total);
+          if (
+            result.value.items.length === 0 &&
+            result.value.total > 0 &&
+            query.offset >= result.value.total
+          ) {
+            setQuery((current) => ({
+              ...current,
+              offset:
+                Math.floor((result.value.total - 1) / PAGE_SIZE) * PAGE_SIZE,
+            }));
+          }
         } else {
           setError(result.error);
           setItems([]);
@@ -174,6 +185,7 @@ export function ResourcesPage() {
             id="resources-search"
             className={styles.input}
             type="search"
+            maxLength={200}
             value={searchInput}
             placeholder={page.filters.searchPlaceholder}
             onChange={(event) => setSearchInput(event.target.value)}

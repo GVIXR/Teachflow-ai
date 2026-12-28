@@ -104,7 +104,7 @@ Navigation is plain React state, no router library: add one only when nested/dee
 - `npm run tauri build` — production bundles for all targets
 - Rust checks: `cargo check` / `cargo clippy` / `cargo test` from `src-tauri/` (run a single test with `cargo test <name>`)
 
-CI (`.github/workflows/ci.yml`) runs on **Ubuntu only** (no Windows/macOS jobs yet) for PRs and pushes to `main`/`develop`: `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, plus `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` in `src-tauri/`. Keep these green; `--locked` means `Cargo.lock` must be committed whenever Rust deps change. The token is read-only (`permissions: contents: read`).
+CI (`.github/workflows/ci.yml`) runs the frontend checks on Ubuntu and the Rust checks on Ubuntu, macOS and Windows (Ubuntu only if the repo is private, to avoid paid minutes) for PRs and pushes to `main`/`develop`: `npm run lint`, `npm run format:check`, `npm run build`, `npm test`, plus `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` in `src-tauri/`. Keep these green; `--locked` means `Cargo.lock` must be committed whenever Rust deps change. The token is read-only (`permissions: contents: read`).
 
 ## Architecture
 

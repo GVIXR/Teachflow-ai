@@ -343,4 +343,66 @@ describe("QuizWorkflow", () => {
       expect(screen.getByText("Math Quiz")).toBeDefined();
     });
   });
+
+  describe("when a local provider fails and the fallback is in the cloud", () => {
+    const local: ProviderConfig = {
+      id: "local-ollama",
+      label: "My Ollama",
+      kind: "local",
+      protocol: "ollama",
+      baseUrl: "http://localhost:11434",
+      model: "llama3",
+      credential: "none",
+    };
+    const requestedProviders = () =>
+      invoke.mock.calls
+        .filter(([cmd]) => cmd === "execute_ai_request")
+        .map(([, args]) => args.providerId);
+
+    beforeEach(() => {
+      invoke.mockImplementation((cmd: string, args: { providerId: string }) => {
+        if (cmd !== "execute_ai_request") return Promise.resolve(undefined);
+        return args.providerId === local.id
+          ? Promise.reject({ code: "provider_failed", message: "Timed out." })
+          : Promise.resolve({
+              content: JSON.stringify(validQuiz),
+              model: "gpt-4o-mini",
+              usage: null,
+            });
+      });
+      wrap(
+        <WorkflowWithMessages
+          provider={local}
+          fallbackProvider={provider}
+          onReset={vi.fn()}
+        />,
+      );
+      fillAndSubmit();
+    });
+
+    it("sends nothing to the cloud until the teacher agrees", async () => {
+      const send = await screen.findByRole("button", {
+        name: "Send to Test OpenAI",
+      });
+      expect(requestedProviders()).toEqual([local.id]);
+
+      fireEvent.click(send);
+      await waitFor(() => expect(screen.getByText("Math Quiz")).toBeDefined());
+      expect(requestedProviders()).toEqual([local.id, provider.id]);
+    });
+
+    it("asks again after the parameters are edited", async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Send to Test OpenAI" }),
+      );
+      await waitFor(() => expect(screen.getByText("Math Quiz")).toBeDefined());
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit Parameters" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Generate Quiz" }),
+      );
+      await screen.findByRole("button", { name: "Send to Test OpenAI" });
+      expect(requestedProviders()).toEqual([local.id, provider.id, local.id]);
+    });
+  });
 });

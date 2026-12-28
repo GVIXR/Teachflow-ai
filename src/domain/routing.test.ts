@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fallbackNeedsConsent,
   resolveWorkflowRoute,
   shouldTriggerFallback,
   FALLBACK_TRIGGER_CODES,
@@ -70,6 +71,17 @@ describe("shouldTriggerFallback", () => {
     for (const code of FALLBACK_TRIGGER_CODES) {
       expect(shouldTriggerFallback(code)).toBe(true);
     }
+  });
+});
+
+describe("fallbackNeedsConsent", () => {
+  it("is required only when content would leave the computer", () => {
+    const local = { kind: "local" } as const;
+    const cloud = { kind: "cloud" } as const;
+    expect(fallbackNeedsConsent(local, cloud)).toBe(true);
+    expect(fallbackNeedsConsent(local, local)).toBe(false);
+    expect(fallbackNeedsConsent(cloud, cloud)).toBe(false);
+    expect(fallbackNeedsConsent(cloud, local)).toBe(false);
   });
 });
 

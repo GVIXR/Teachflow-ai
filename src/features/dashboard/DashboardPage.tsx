@@ -8,7 +8,6 @@ import {
   type ProviderConfig,
 } from "../../domain/providers";
 import type { ResourceSummary } from "../../domain/resources";
-import { bundledToolCatalog } from "../../domain/tools";
 import { format, useMessages } from "../../i18n";
 import { useNavigate } from "../../lib/navigation";
 import { listProviders } from "../../lib/providers";
@@ -74,10 +73,6 @@ export function DashboardPage() {
       active = false;
     };
   }, []);
-
-  const installedCount = bundledToolCatalog.filter(
-    (t) => t.status === "installed",
-  ).length;
 
   const connectStatus = () => {
     if (status.activeReady && status.activeProvider) {
@@ -163,20 +158,12 @@ export function DashboardPage() {
               <h3 className={styles.stepTitle}>{page.steps.pickTool.title}</h3>
               <p className={styles.stepBody}>{page.steps.pickTool.body}</p>
               <div className={styles.statusRow}>
-                <Badge variant="success">
-                  {format(page.steps.pickTool.ready, {
-                    count: String(installedCount),
-                  })}
-                </Badge>
                 <Button
                   size="sm"
                   variant={status.activeReady ? "primary" : "secondary"}
                   onClick={() => navigate("quizGenerator")}
                 >
                   {page.actions.openQuizGenerator}
-                </Button>
-                <Button size="sm" onClick={() => navigate("tools")}>
-                  {page.actions.browseTools}
                 </Button>
               </div>
             </div>

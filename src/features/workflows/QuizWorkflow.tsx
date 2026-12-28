@@ -1,5 +1,5 @@
 import type { useMessages } from "../../i18n";
-import { useMessages as useMsg } from "../../i18n";
+import { format, useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
 import type { ProviderConfig } from "../../domain/providers";
 import { useNavigate } from "../../lib/navigation";
@@ -31,11 +31,13 @@ export function QuizWorkflow({
     state,
     session,
     useFallback,
+    awaitingFallbackConsent,
     saving,
     saveError,
     handleSubmit,
     handleAccept,
     handleRegenerate,
+    handleApproveFallback,
     handleEditParameters,
   } = useQuizWorkflow({ provider, fallbackProvider });
 
@@ -64,7 +66,7 @@ export function QuizWorkflow({
   const fallbackBanner =
     useFallback && fallbackProvider ? (
       <p className={styles.fallbackBanner}>
-        {page.fallbackBanner.replace("{{name}}", fallbackProvider.label)}
+        {format(page.fallbackBanner, { name: fallbackProvider.label })}
       </p>
     ) : null;
 
@@ -116,11 +118,20 @@ export function QuizWorkflow({
           details={state.error.message}
           detailsLabel={m.states.errorDetails}
         />
-        <p className={styles.hint}>{page.retryHint}</p>
+        <p className={styles.hint}>
+          {awaitingFallbackConsent && fallbackProvider
+            ? format(page.fallbackConsent, { name: fallbackProvider.label })
+            : page.retryHint}
+        </p>
         <div className={styles.actions}>
           <Button onClick={() => session.regenerate()}>
             {page.regenerate}
           </Button>
+          {awaitingFallbackConsent && fallbackProvider && (
+            <Button onClick={handleApproveFallback}>
+              {format(page.fallbackSend, { name: fallbackProvider.label })}
+            </Button>
+          )}
           <Button onClick={() => session.edit()}>{page.editParameters}</Button>
         </div>
       </>

@@ -13,23 +13,31 @@ type LocaleContextValue = {
   locale: UiLocale;
   /** Persist only the locale on top of the latest stored preferences. */
   setLocale: (locale: UiLocale) => Promise<boolean>;
+  loadError: AppError | null;
   saveError: AppError | null;
 };
 
 const LocaleContext = createContext<LocaleContextValue>({
   locale: "en",
   setLocale: async () => false,
+  loadError: null,
   saveError: null,
 });
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<UiLocale>("en");
+  const [loadError, setLoadError] = useState<AppError | null>(null);
   const [saveError, setSaveError] = useState<AppError | null>(null);
 
   useEffect(() => {
     let active = true;
     void loadPreferences().then((result) => {
-      if (!active || !result.ok) return;
+      if (!active) return;
+      if (!result.ok) {
+        setLoadError(result.error);
+        return;
+      }
+      setLoadError(null);
       setLocaleState(result.value.uiLocale);
     });
     return () => {
@@ -41,12 +49,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     const previous = locale;
     const latest = await loadPreferences();
     if (!latest.ok) {
-      setSaveError(latest.error);
+      setSaveError(null);
+      setLoadError(latest.error);
       return false;
     }
 
     const nextPreferences = { ...latest.value, uiLocale: next };
     setLocaleState(next);
+    setLoadError(null);
     setSaveError(null);
     const result = await savePreferences(nextPreferences);
     if (result.ok) {
@@ -58,7 +68,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, saveError }}>
+    <LocaleContext.Provider value={{ locale, setLocale, loadError, saveError }}>
       {children}
     </LocaleContext.Provider>
   );

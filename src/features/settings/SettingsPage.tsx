@@ -28,7 +28,12 @@ type Phase =
 
 export function SettingsPage() {
   const m = useMessages();
-  const { locale, setLocale, saveError: localeSaveError } = useLocale();
+  const {
+    locale,
+    setLocale,
+    loadError: localeLoadError,
+    saveError: localeSaveError,
+  } = useLocale();
   const page = m.pages.settings;
   const labels = m.labels;
 
@@ -257,6 +262,11 @@ export function SettingsPage() {
               ))}
             </select>
             <p className={styles.hint}>{page.fields.uiLocale.description}</p>
+            {localeLoadError && (
+              <p className={styles.saveError} role="alert">
+                {page.loadError}
+              </p>
+            )}
             {localeSaveError && (
               <p className={styles.saveError} role="alert">
                 {page.saveError}

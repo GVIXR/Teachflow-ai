@@ -1,0 +1,66 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--topbar-height);
+  padding: 0 var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+@media (min-width: 1280px) {
+  .bar {
+    padding-inline: var(--space-7);
+  }
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sep {
+  color: var(--color-ink-faint);
+}
+
+.crumbLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) var(--space-1);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.crumbLink:hover {
+  color: var(--color-pen-ink);
+  text-decoration: underline;
+}
+
+.currentCrumb {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

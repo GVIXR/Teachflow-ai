@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { formatFieldError, useMessages, type Messages } from "../../i18n";
 import {
   generateProviderId,
   kindsForProtocol,
@@ -67,11 +67,13 @@ function defaultFormState(): FormState {
   };
 }
 
-function fieldErrorCode(
+function fieldErrorMessage(
   errors: FieldError[],
   field: string,
+  messages: Messages,
 ): string | undefined {
-  return errors.find((e) => e.field === field)?.code;
+  const err = errors.find((e) => e.field === field);
+  return err ? formatFieldError(err, messages) : undefined;
 }
 
 export function ProviderForm({
@@ -97,6 +99,8 @@ export function ProviderForm({
   const [credPhase, setCredPhase] = useState<CredPhase>("idle");
   const [credError, setCredError] = useState<string | undefined>();
   const [apiKeyInput, setApiKeyInput] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingRemoveKey, setConfirmingRemoveKey] = useState(false);
 
   const labelRef = useRef<HTMLInputElement>(null);
   const apiKeyRef = useRef<HTMLInputElement>(null);
@@ -194,9 +198,7 @@ export function ProviderForm({
 
   const handleDelete = async () => {
     if (!providerId) return;
-    const confirmed = window.confirm(page.deleteConfirm);
-    if (!confirmed) return;
-
+    setConfirmingDelete(false);
     setPhase("deleting");
     setErrorMessage(undefined);
 
@@ -241,8 +243,7 @@ export function ProviderForm({
 
   const handleRemoveKey = async () => {
     if (!form.id) return;
-    const confirmed = window.confirm(page.removeApiKey + "?");
-    if (!confirmed) return;
+    setConfirmingRemoveKey(false);
     setCredPhase("removing");
     setCredError(undefined);
     const result = await deleteProviderCredential(form.id);
@@ -310,14 +311,16 @@ export function ProviderForm({
             maxLength={60}
             disabled={isBusy}
             aria-describedby={
-              fieldErrorCode(fieldErrors, "label") ? "pf-label-err" : undefined
+              fieldErrorMessage(fieldErrors, "label", m)
+                ? "pf-label-err"
+                : undefined
             }
-            aria-invalid={!!fieldErrorCode(fieldErrors, "label")}
+            aria-invalid={!!fieldErrorMessage(fieldErrors, "label", m)}
             onChange={(e) => update("label", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "label") && (
-            <p id="pf-label-err" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "label")}
+          {fieldErrorMessage(fieldErrors, "label", m) && (
+            <p id="pf-label-err" className={styles.fieldError} role="alert">
+              {fieldErrorMessage(fieldErrors, "label", m)}
             </p>
           )}
         </div>
@@ -341,6 +344,11 @@ export function ProviderForm({
               </option>
             ))}
           </select>
+          {form.protocol === "gemini" && (
+            <p className={styles.geminiWarning}>
+              {page.hints.geminiProtocolWarning}
+            </p>
+          )}
         </div>
 
         {availableKinds.length > 1 && (
@@ -376,15 +384,12 @@ export function ProviderForm({
             maxLength={300}
             disabled={isBusy}
             aria-describedby="pf-url-hint"
-            aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+            aria-invalid={!!fieldErrorMessage(fieldErrors, "baseUrl", m)}
             onChange={(e) => update("baseUrl", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "baseUrl") ? (
-            <p id="pf-url-hint" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "baseUrl") === "not_allowed" &&
-              form.kind === "local"
-                ? page.hints.baseUrlLocal
-                : page.hints.baseUrlCloud}
+          {fieldErrorMessage(fieldErrors, "baseUrl", m) ? (
+            <p id="pf-url-hint" className={styles.fieldError} role="alert">
+              {fieldErrorMessage(fieldErrors, "baseUrl", m)}
             </p>
           ) : (
             <p id="pf-url-hint" className={styles.hint}>
@@ -401,7 +406,7 @@ export function ProviderForm({
             baseUrl={form.baseUrl}
             value={form.model}
             onChange={(model) => update("model", model)}
-            fieldError={fieldErrorCode(fieldErrors, "model")}
+            fieldError={fieldErrorMessage(fieldErrors, "model", m)}
             disabled={isBusy}
           />
         </div>
@@ -457,36 +462,71 @@ export function ProviderForm({
                 </div>
 
                 {/* Idle: action buttons */}
-                {credPhase === "idle" && (
-                  <div className={styles.credActions}>
-                    {form.credential === "none" ? (
-                      <Button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={handleAddKey}
+                {credPhase === "idle" &&
+                  (confirmingRemoveKey ? (
+                    <div
+                      className={styles.confirmBox}
+                      role="alertdialog"
+                      aria-labelledby="pf-remove-key-confirm"
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setConfirmingRemoveKey(false);
+                      }}
+                    >
+                      <p
+                        id="pf-remove-key-confirm"
+                        className={styles.confirmText}
                       >
-                        {page.addApiKey}
-                      </Button>
-                    ) : (
-                      <>
+                        {page.removeApiKeyConfirm}
+                      </p>
+                      <div className={styles.confirmActions}>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={isBusy}
+                          onClick={handleRemoveKey}
+                        >
+                          {page.removeApiKeyConfirmAction}
+                        </Button>
+                        <Button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmingRemoveKey(false)}
+                        >
+                          {page.cancel}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.credActions}>
+                      {form.credential === "none" ? (
                         <Button
                           type="button"
                           disabled={isBusy}
                           onClick={handleAddKey}
                         >
-                          {page.replaceApiKey}
+                          {page.addApiKey}
                         </Button>
-                        <Button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={handleRemoveKey}
-                        >
-                          {page.removeApiKey}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                )}
+                      ) : (
+                        <>
+                          <Button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={handleAddKey}
+                          >
+                            {page.replaceApiKey}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            disabled={isBusy}
+                            onClick={() => setConfirmingRemoveKey(true)}
+                          >
+                            {page.removeApiKey}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ))}
 
                 {/* Entering: password input */}
                 {(credPhase === "entering" || credPhase === "saving") && (
@@ -532,12 +572,16 @@ export function ProviderForm({
 
                 {/* Removing indicator */}
                 {credPhase === "removing" && (
-                  <p className={styles.hint}>{page.savingApiKey}</p>
+                  <p className={styles.hint} role="status">
+                    {page.savingApiKey}
+                  </p>
                 )}
 
                 {/* Credential errors */}
                 {credError && (
-                  <p className={styles.credentialError}>{credError}</p>
+                  <p className={styles.credentialError} role="alert">
+                    {credError}
+                  </p>
                 )}
               </>
             )}
@@ -565,7 +609,7 @@ export function ProviderForm({
       )}
 
       {(phase === "save-error" || phase === "delete-error") && errorMessage && (
-        <p className={styles.saveError}>
+        <p className={styles.saveError} role="alert">
           {phase === "delete-error" ? page.deleteError : page.saveError}
         </p>
       )}
@@ -577,17 +621,52 @@ export function ProviderForm({
         <Button type="button" disabled={isBusy} onClick={onCancel}>
           {page.cancel}
         </Button>
-        {mode === "edit" && providerId && (
+        {mode === "edit" && providerId && !confirmingDelete && (
           <Button
             type="button"
+            variant="danger"
             disabled={isBusy}
             className={styles.deleteButton}
-            onClick={handleDelete}
+            onClick={() => setConfirmingDelete(true)}
           >
             {phase === "deleting" ? page.saving : page.deleteProvider}
           </Button>
         )}
       </div>
+
+      {mode === "edit" && providerId && confirmingDelete && (
+        <div
+          className={styles.confirmBox}
+          role="alertdialog"
+          aria-labelledby="pf-delete-confirm"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && phase !== "deleting") {
+              setConfirmingDelete(false);
+            }
+          }}
+        >
+          <p id="pf-delete-confirm" className={styles.confirmText}>
+            {page.deleteConfirm}
+          </p>
+          <div className={styles.confirmActions}>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={isBusy}
+              onClick={handleDelete}
+            >
+              {page.deleteConfirmAction}
+            </Button>
+            <Button
+              type="button"
+              disabled={isBusy}
+              onClick={() => setConfirmingDelete(false)}
+            >
+              {page.cancel}
+            </Button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

@@ -4,7 +4,20 @@
   height: 100%;
 }
 
+.column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
 .main {
   overflow-y: auto;
-  padding: var(--space-6) var(--space-7);
+  padding: var(--space-6) var(--space-6) var(--space-7);
+}
+
+@media (min-width: 1280px) {
+  .main {
+    padding-inline: var(--space-7);
+  }
 }

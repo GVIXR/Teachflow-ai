@@ -2,6 +2,7 @@
 //! typed commands in `crate::commands`, never SQL. All queries use bound
 //! parameters. Credentials (API keys) are never stored here.
 
+pub mod agent_settings;
 mod migrations;
 pub mod preferences;
 pub mod providers;
@@ -28,6 +29,9 @@ impl Database {
     /// Opens (creating if needed) the database file and applies migrations.
     pub fn open(path: &Path) -> Result<Self, CommandError> {
         let conn = Connection::open(path)?;
+        // Before anything that takes a lock: the app and the MCP server may
+        // open the file at the same moment.
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         Self::init(conn)
     }

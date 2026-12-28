@@ -1,0 +1,15 @@
+{
+  "description": "A stored quiz with no questions is well-formed.",
+  "check": "stored",
+  "quiz": {
+    "title": "Empty",
+    "questions": []
+  },
+  "expected": {
+    "valid": true,
+    "value": {
+      "title": "Empty",
+      "questions": []
+    }
+  }
+}

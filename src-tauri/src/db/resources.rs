@@ -163,6 +163,32 @@ pub fn save(db: &Database, resource: &Resource) -> Result<(), CommandError> {
     })
 }
 
+/// Inserts a new resource; never replaces one. Returns `false` (and writes
+/// nothing) if the id is taken. Used by the MCP server, which must never
+/// overwrite the teacher's work.
+pub fn create(db: &Database, resource: &Resource) -> Result<bool, CommandError> {
+    let row = validate(resource)?;
+    db.with(|conn| {
+        Ok(conn.execute(
+            "INSERT INTO resources
+                 (id, kind, title, subject, language, content, metadata, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT (id) DO NOTHING",
+            params![
+                resource.id,
+                resource.kind,
+                resource.title.trim(),
+                row.subject,
+                row.language,
+                row.content,
+                row.metadata,
+                row.created_at,
+                row.updated_at,
+            ],
+        )? == 1)
+    })
+}
+
 pub fn get(db: &Database, id: &str) -> Result<Option<Resource>, CommandError> {
     check_id(id)?;
     let stored = db.with(|conn| {
@@ -306,6 +332,20 @@ mod tests {
             ["b"],
             "limit is clamped to at least 1"
         );
+    }
+
+    #[test]
+    fn create_never_replaces_an_existing_resource() {
+        let db = db();
+        let original = quiz("r1", "Original", "2026-01-01T00:00:00.000Z");
+        assert!(create(&db, &original).unwrap());
+        assert!(!create(&db, &quiz("r1", "Other", "2026-02-01T00:00:00.000Z")).unwrap());
+        assert_eq!(get(&db, "r1").unwrap(), Some(original));
+        let invalid = Resource {
+            id: "../x".into(),
+            ..quiz("r2", "Q", "2026-01-01T00:00:00.000Z")
+        };
+        assert!(create(&db, &invalid).is_err());
     }
 
     #[test]

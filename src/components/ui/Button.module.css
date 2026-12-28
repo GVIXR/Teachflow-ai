@@ -1,19 +1,30 @@
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  min-height: 2.25rem;
+  min-height: var(--control-height);
   padding: 0 var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: var(--text-base);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
+}
+
+.button > svg {
+  flex-shrink: 0;
 }
 
 .primary {
@@ -27,12 +38,25 @@
 
 .secondary {
   background: var(--color-surface);
-  border-color: var(--color-rule-strong);
+  border-color: var(--color-rule);
   color: var(--color-ink);
+  box-shadow: var(--shadow-sm);
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--color-pen);
+  border-color: var(--color-rule-strong);
+  background: var(--color-surface-sunken);
+}
+
+/* Soft: the violet-tinted action on cards ("Open"). */
+.soft {
+  background: var(--color-pen-soft);
+  border-color: color-mix(in srgb, var(--color-pen) 50%, var(--color-pen-soft));
+  color: var(--color-pen-ink);
+}
+
+.soft:hover:not(:disabled) {
+  background: var(--color-pen-soft-hover);
 }
 
 .ghost {
@@ -43,11 +67,25 @@
 
 .ghost:hover:not(:disabled) {
   color: var(--color-ink);
-  background: var(--color-rule);
+  background: var(--color-surface-sunken);
+}
+
+.danger {
+  background: var(--color-surface);
+  border-color: color-mix(
+    in srgb,
+    var(--color-danger) 70%,
+    var(--color-surface)
+  );
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
 }
 
 .sm {
-  min-height: 1.75rem;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }

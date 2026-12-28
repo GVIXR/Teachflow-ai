@@ -1,0 +1,35 @@
+{
+  "description": "Texts are trimmed like JavaScript (U+3000, U+FEFF), blank objectives dropped, unknown fields dropped.",
+  "check": "input",
+  "input": {
+    "subject": "  Matematika 　",
+    "topic": "﻿Pecahan ",
+    "educationLevel": "primary",
+    "grade": 6,
+    "questionCount": 50,
+    "questionTypes": ["multiple-choice", "true-false", "short-answer", "essay"],
+    "difficulty": "mixed",
+    "outputLanguage": "id",
+    "learningObjectives": ["  Add fractions ", "", "   ", "Compare fractions"],
+    "apiKey": "sk-should-be-dropped"
+  },
+  "expected": {
+    "valid": true,
+    "value": {
+      "subject": "Matematika",
+      "topic": "Pecahan",
+      "educationLevel": "primary",
+      "grade": 6,
+      "questionCount": 50,
+      "questionTypes": [
+        "multiple-choice",
+        "true-false",
+        "short-answer",
+        "essay"
+      ],
+      "difficulty": "mixed",
+      "outputLanguage": "id",
+      "learningObjectives": ["Add fractions", "Compare fractions"]
+    }
+  }
+}

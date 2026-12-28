@@ -1,0 +1,28 @@
+{
+  "description": "Vocational covers grades 10-12.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "vocational",
+    "grade": 12,
+    "questionCount": 1,
+    "questionTypes": ["essay"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": true,
+    "value": {
+      "subject": "Science",
+      "topic": "Photosynthesis",
+      "educationLevel": "vocational",
+      "grade": 12,
+      "questionCount": 1,
+      "questionTypes": ["essay"],
+      "difficulty": "medium",
+      "outputLanguage": "en",
+      "learningObjectives": []
+    }
+  }
+}

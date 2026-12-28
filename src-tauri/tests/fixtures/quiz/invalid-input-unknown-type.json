@@ -1,0 +1,23 @@
+{
+  "description": "Unknown question types (including non-strings) are rejected.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": ["essay", 3],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "questionTypes",
+        "code": "invalid_option"
+      }
+    ]
+  }
+}

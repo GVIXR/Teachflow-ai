@@ -25,9 +25,13 @@ export interface Quiz {
   questions: QuizQuestion[];
 }
 
-const maxTextLength = 4000;
-const minOptions = 2;
-const maxOptions = 6;
+/** Limits on generated quiz text; Rust mirrors them in `quiz/validate.rs`. */
+export const quizOutputLimits = {
+  maxTextLength: 4000,
+  minOptions: 2,
+  maxOptions: 6,
+} as const;
+const { maxTextLength, minOptions, maxOptions } = quizOutputLimits;
 
 function text(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;

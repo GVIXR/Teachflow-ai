@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { Icon } from "../../components/ui/Icon";
 import { useMessages } from "../../i18n";
 import { getCatalogModels, hasCatalog } from "../../domain/model-catalog";
 import type { ProviderProtocol } from "../../domain/providers";
@@ -31,6 +32,10 @@ export function ModelSelector({
 }: ModelSelectorProps) {
   const msgs = useMessages();
   const page = msgs.pages.aiProviders;
+  const controlId = useId();
+  const radioName = useId();
+  const hintId = useId();
+  const errorId = useId();
 
   const catalogModels = getCatalogModels(protocol);
   const showCatalog = hasCatalog(protocol);
@@ -65,16 +70,11 @@ export function ModelSelector({
   // to avoid synchronous setState-in-effect (react-hooks/set-state-in-effect).
   useEffect(() => {
     if (protocol === "ollama") {
-      // Data fetching on mount/dependency change is the documented useEffect pattern.
-      // The async function sets state only after awaiting network I/O —
-      // this is not a synchronous render-cascading setState call.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchOllamaModels();
     }
   }, [protocol, baseUrl, fetchOllamaModels]);
 
-  // When the protocol is not ollama, treat ollamaState as idle without
-  // calling setState inside the effect.
   const resolvedOllamaState: OllamaState =
     protocol !== "ollama" ? { status: "idle" } : ollamaState;
 
@@ -88,9 +88,12 @@ export function ModelSelector({
   if (protocol === "gemini") {
     return (
       <div className={styles.root}>
-        <label className={styles.label}>{page.fields.model}</label>
+        <label className={styles.label} htmlFor={controlId}>
+          {page.fields.model}
+        </label>
         <p className={styles.notice}>{page.hints.geminiNotSupported}</p>
         <input
+          id={controlId}
           type="text"
           className={[styles.input, fieldError ? styles.inputError : ""]
             .filter(Boolean)
@@ -99,10 +102,11 @@ export function ModelSelector({
           onChange={(e) => onChange(e.target.value)}
           placeholder="e.g. gemini-2.0-flash"
           disabled={disabled}
-          aria-describedby={fieldError ? "model-error" : undefined}
+          aria-invalid={fieldError ? "true" : undefined}
+          aria-describedby={fieldError ? errorId : undefined}
         />
         {fieldError && (
-          <span id="model-error" className={styles.fieldError}>
+          <span id={errorId} className={styles.fieldError} role="alert">
             {fieldError}
           </span>
         )}
@@ -117,35 +121,42 @@ export function ModelSelector({
     return (
       <div className={styles.root}>
         <div className={styles.labelRow}>
-          <label className={styles.label}>{page.fields.model}</label>
+          <label className={styles.label} htmlFor={controlId}>
+            {page.fields.model}
+          </label>
           <button
             type="button"
             className={styles.refreshBtn}
             onClick={fetchOllamaModels}
             disabled={disabled || resolvedOllamaState.status === "loading"}
-            aria-label="Refresh Ollama model list"
+            aria-label={page.refreshModelsLabel}
           >
-            ↻ Refresh
+            <Icon name="refresh" size={14} />
+            {page.refreshModels}
           </button>
         </div>
 
         {resolvedOllamaState.status === "loading" && (
-          <p className={styles.hint}>{page.hints.ollamaModelsLoading}</p>
+          <p className={styles.hint} role="status">
+            {page.hints.ollamaModelsLoading}
+          </p>
         )}
         {resolvedOllamaState.status === "error" && (
-          <p className={styles.hintError}>{page.hints.ollamaModelsError}</p>
+          <p className={styles.hintError} role="alert">
+            {page.hints.ollamaModelsError}
+          </p>
         )}
         {resolvedOllamaState.status === "empty" && (
-          <p className={styles.hint}>{page.hints.ollamaModelsEmpty}</p>
+          <p className={styles.hint} role="status">
+            {page.hints.ollamaModelsEmpty}
+          </p>
         )}
 
-        {/* Always show a text input when discovery is unavailable so the
-            user can still configure a model (e.g. while Ollama is loading,
-            erroring, or has no installed models). */}
         {(resolvedOllamaState.status === "loading" ||
           resolvedOllamaState.status === "error" ||
           resolvedOllamaState.status === "empty") && (
           <input
+            id={controlId}
             type="text"
             className={[styles.input, fieldError ? styles.inputError : ""]
               .filter(Boolean)
@@ -154,6 +165,8 @@ export function ModelSelector({
             onChange={(e) => onChange(e.target.value)}
             placeholder="e.g. llama3:latest"
             disabled={disabled || resolvedOllamaState.status === "loading"}
+            aria-invalid={fieldError ? "true" : undefined}
+            aria-describedby={fieldError ? errorId : undefined}
           />
         )}
 
@@ -161,36 +174,46 @@ export function ModelSelector({
           resolvedOllamaState.status === "idle") && (
           <>
             {ollamaModels.length > 0 && (
-              <div className={styles.modeToggle}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    checked={mode === "catalog"}
-                    onChange={() => handleModeChange("catalog")}
-                    disabled={disabled}
-                  />
-                  From Ollama
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    checked={mode === "custom"}
-                    onChange={() => handleModeChange("custom")}
-                    disabled={disabled}
-                  />
-                  Custom
-                </label>
-              </div>
+              <fieldset className={styles.modeToggleFieldset}>
+                <legend className="visually-hidden">
+                  {page.fields.modelSource}
+                </legend>
+                <div className={styles.modeToggle}>
+                  <label className={styles.radioLabel}>
+                    <input
+                      type="radio"
+                      name={radioName}
+                      checked={mode === "catalog"}
+                      onChange={() => handleModeChange("catalog")}
+                      disabled={disabled}
+                    />
+                    {page.fields.modelFromOllama}
+                  </label>
+                  <label className={styles.radioLabel}>
+                    <input
+                      type="radio"
+                      name={radioName}
+                      checked={mode === "custom"}
+                      onChange={() => handleModeChange("custom")}
+                      disabled={disabled}
+                    />
+                    {page.fields.modelCustom}
+                  </label>
+                </div>
+              </fieldset>
             )}
 
             {mode === "catalog" && ollamaModels.length > 0 ? (
               <select
+                id={controlId}
                 className={[styles.select, fieldError ? styles.inputError : ""]
                   .filter(Boolean)
                   .join(" ")}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 disabled={disabled}
+                aria-invalid={fieldError ? "true" : undefined}
+                aria-describedby={fieldError ? errorId : undefined}
               >
                 {ollamaModels.map((om) => (
                   <option key={om.name} value={om.name}>
@@ -200,6 +223,7 @@ export function ModelSelector({
               </select>
             ) : (
               <input
+                id={controlId}
                 type="text"
                 className={[styles.input, fieldError ? styles.inputError : ""]
                   .filter(Boolean)
@@ -208,12 +232,18 @@ export function ModelSelector({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder="e.g. llama3:latest"
                 disabled={disabled}
+                aria-invalid={fieldError ? "true" : undefined}
+                aria-describedby={fieldError ? errorId : undefined}
               />
             )}
           </>
         )}
 
-        {fieldError && <span className={styles.fieldError}>{fieldError}</span>}
+        {fieldError && (
+          <span id={errorId} className={styles.fieldError} role="alert">
+            {fieldError}
+          </span>
+        )}
       </div>
     );
   }
@@ -221,41 +251,48 @@ export function ModelSelector({
   if (showCatalog) {
     return (
       <div className={styles.root}>
-        <label className={styles.label}>{page.fields.model}</label>
+        <label className={styles.label} htmlFor={controlId}>
+          {page.fields.model}
+        </label>
 
-        <div className={styles.modeToggle}>
-          <label className={styles.radioLabel}>
-            <input
-              type="radio"
-              name="model-mode"
-              checked={mode === "catalog"}
-              onChange={() => handleModeChange("catalog")}
-              disabled={disabled}
-            />
-            {page.fields.suggestedModel}
-          </label>
-          <label className={styles.radioLabel}>
-            <input
-              type="radio"
-              name="model-mode"
-              checked={mode === "custom"}
-              onChange={() => handleModeChange("custom")}
-              disabled={disabled}
-            />
-            {page.fields.customModel}
-          </label>
-        </div>
+        <fieldset className={styles.modeToggleFieldset}>
+          <legend className="visually-hidden">{page.fields.modelSource}</legend>
+          <div className={styles.modeToggle}>
+            <label className={styles.radioLabel}>
+              <input
+                type="radio"
+                name={radioName}
+                checked={mode === "catalog"}
+                onChange={() => handleModeChange("catalog")}
+                disabled={disabled}
+              />
+              {page.fields.suggestedModel}
+            </label>
+            <label className={styles.radioLabel}>
+              <input
+                type="radio"
+                name={radioName}
+                checked={mode === "custom"}
+                onChange={() => handleModeChange("custom")}
+                disabled={disabled}
+              />
+              {page.fields.customModel}
+            </label>
+          </div>
+        </fieldset>
 
         {mode === "catalog" ? (
           <>
             <select
+              id={controlId}
               className={[styles.select, fieldError ? styles.inputError : ""]
                 .filter(Boolean)
                 .join(" ")}
               value={value}
               onChange={(e) => onChange(e.target.value)}
               disabled={disabled}
-              aria-describedby={fieldError ? "model-error" : undefined}
+              aria-invalid={fieldError ? "true" : undefined}
+              aria-describedby={fieldError ? errorId : undefined}
             >
               {catalogModels.map((cm) => (
                 <option key={cm.id} value={cm.id}>
@@ -278,6 +315,7 @@ export function ModelSelector({
         ) : (
           <>
             <input
+              id={controlId}
               type="text"
               className={[styles.input, fieldError ? styles.inputError : ""]
                 .filter(Boolean)
@@ -286,16 +324,17 @@ export function ModelSelector({
               onChange={(e) => onChange(e.target.value)}
               placeholder="e.g. gpt-4o"
               disabled={disabled}
-              aria-describedby={fieldError ? "model-error" : "model-hint"}
+              aria-invalid={fieldError ? "true" : undefined}
+              aria-describedby={fieldError ? errorId : hintId}
             />
-            <p id="model-hint" className={styles.hint}>
+            <p id={hintId} className={styles.hint}>
               {page.hints.customModelHint}
             </p>
           </>
         )}
 
         {fieldError && (
-          <span id="model-error" className={styles.fieldError}>
+          <span id={errorId} className={styles.fieldError} role="alert">
             {fieldError}
           </span>
         )}
@@ -305,8 +344,11 @@ export function ModelSelector({
 
   return (
     <div className={styles.root}>
-      <label className={styles.label}>{page.fields.model}</label>
+      <label className={styles.label} htmlFor={controlId}>
+        {page.fields.model}
+      </label>
       <input
+        id={controlId}
         type="text"
         className={[styles.input, fieldError ? styles.inputError : ""]
           .filter(Boolean)
@@ -315,13 +357,14 @@ export function ModelSelector({
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. gpt-4o"
         disabled={disabled}
-        aria-describedby={fieldError ? "model-error" : "model-hint"}
+        aria-invalid={fieldError ? "true" : undefined}
+        aria-describedby={fieldError ? errorId : hintId}
       />
-      <p id="model-hint" className={styles.hint}>
+      <p id={hintId} className={styles.hint}>
         {page.hints.customModelHint}
       </p>
       {fieldError && (
-        <span id="model-error" className={styles.fieldError}>
+        <span id={errorId} className={styles.fieldError} role="alert">
           {fieldError}
         </span>
       )}

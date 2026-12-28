@@ -1,0 +1,28 @@
+{
+  "description": "A true-false answer must be a boolean.",
+  "check": "output",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 1,
+    "questionTypes": ["true-false"],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "quiz": {
+    "title": "T",
+    "questions": [
+      {
+        "type": "true-false",
+        "prompt": "Sky is blue.",
+        "answer": "true"
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "error": "Question 1: answer must be boolean."
+  }
+}

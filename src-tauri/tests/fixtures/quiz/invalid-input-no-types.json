@@ -1,0 +1,23 @@
+{
+  "description": "At least one question type.",
+  "check": "input",
+  "input": {
+    "subject": "Science",
+    "topic": "Photosynthesis",
+    "educationLevel": "lower-secondary",
+    "grade": 7,
+    "questionCount": 5,
+    "questionTypes": [],
+    "difficulty": "medium",
+    "outputLanguage": "en"
+  },
+  "expected": {
+    "valid": false,
+    "errors": [
+      {
+        "field": "questionTypes",
+        "code": "required"
+      }
+    ]
+  }
+}

@@ -1,12 +1,15 @@
 .state {
   max-width: var(--measure);
-  padding: var(--space-5) 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
 }
 
 .title {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-snug);
 }
 
 .body {
@@ -15,7 +18,14 @@
 }
 
 .action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: var(--space-4);
+}
+
+.danger {
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-rule));
 }
 
 .danger .title {
@@ -33,7 +43,19 @@
   padding: var(--space-3);
   overflow-x: auto;
   white-space: pre-wrap;
-  background: var(--color-surface);
+  background: var(--color-surface-sunken);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-sm);
+}
+
+.quiet {
+  padding: var(--space-4) 0;
+  background: none;
+  border: 0;
+}
+
+.quiet .title {
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
 }

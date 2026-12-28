@@ -1,0 +1,53 @@
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.sm {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+}
+
+.md {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.lg {
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: var(--radius-lg);
+}
+
+.violet {
+  background: var(--tone-violet-bg);
+  color: var(--tone-violet-ink);
+}
+
+.green {
+  background: var(--tone-green-bg);
+  color: var(--tone-green-ink);
+}
+
+.amber {
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+}
+
+.rose {
+  background: var(--tone-rose-bg);
+  color: var(--tone-rose-ink);
+}
+
+.blue {
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue-ink);
+}
+
+.ochre {
+  background: var(--tone-ochre-bg);
+  color: var(--tone-ochre-ink);
+}

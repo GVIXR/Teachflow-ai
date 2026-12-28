@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
 import { deleteResource, getResource } from "../../lib/storage";
+import { QuizQuestionView } from "../workflows/QuizQuestionView";
 import styles from "./ResourceDetail.module.css";
 
 function formatDate(iso: string): string {
@@ -37,6 +39,7 @@ export function ResourceDetail({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
@@ -70,10 +73,6 @@ export function ResourceDetail({
   const handleDelete = async () => {
     if (!resource) return;
     setDeleteError(false);
-    const confirmed = window.confirm(
-      format(detail.deleteConfirm, { title: resource.title }),
-    );
-    if (!confirmed) return;
     setDeleting(true);
     const result = await deleteResource(id);
     if (result.ok) {
@@ -81,6 +80,7 @@ export function ResourceDetail({
     } else {
       setDeleteError(true);
       setDeleting(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -89,7 +89,8 @@ export function ResourceDetail({
   return (
     <Page title={title}>
       <button type="button" className={styles.backButton} onClick={onBack}>
-        ← {detail.back}
+        <Icon name="arrowLeft" size={16} />
+        {detail.back}
       </button>
 
       {loading ? (
@@ -154,27 +155,59 @@ export function ResourceDetail({
                   count: String(resource.content.questions.length),
                 })}
               </h2>
-              <ol className={styles.questions}>
-                {resource.content.questions.map((q, i) => (
-                  <li key={i} className={styles.question}>
-                    <span className={styles.questionType}>
-                      {labels.questionTypes[q.type]}
-                    </span>
-                    <p className={styles.questionPrompt}>{q.prompt}</p>
-                  </li>
-                ))}
-              </ol>
+              <QuizQuestionView
+                quiz={{
+                  title: resource.title,
+                  questions: resource.content.questions,
+                }}
+                defaultShowAnswers
+              />
             </section>
           )}
 
           <div className={styles.dangerZone}>
-            <Button
-              variant="secondary"
-              disabled={deleting}
-              onClick={handleDelete}
-            >
-              {detail.deleteButton}
-            </Button>
+            {confirmingDelete ? (
+              <div
+                className={styles.confirmBox}
+                role="alertdialog"
+                aria-labelledby="resource-delete-confirm"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && !deleting) {
+                    setConfirmingDelete(false);
+                  }
+                }}
+              >
+                <p id="resource-delete-confirm" className={styles.confirmText}>
+                  {format(detail.deleteConfirm, { title: resource.title })}
+                </p>
+                <div className={styles.confirmActions}>
+                  <Button
+                    variant="danger"
+                    disabled={deleting}
+                    onClick={handleDelete}
+                  >
+                    {detail.deleteConfirmAction}
+                  </Button>
+                  <Button
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    {detail.deleteCancel}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleteError(false);
+                  setConfirmingDelete(true);
+                }}
+              >
+                {detail.deleteButton}
+              </Button>
+            )}
             {deleteError && (
               <p className={styles.deleteError} role="alert">
                 {detail.deleteError}

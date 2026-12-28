@@ -1,9 +1,12 @@
-import { useState, type ComponentType } from "react";
+import { useCallback, useMemo, useState, type ComponentType } from "react";
 import { AppShell } from "../components/layout/AppShell";
-import { AiProvidersPage } from "../features/ai-providers/AiProvidersPage";
+import {
+  NavigationProvider,
+  type Location,
+} from "../components/navigation/navigation";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
-import { DevicePage } from "../features/device-intelligence/DevicePage";
-import { ToolsPage } from "../features/marketplace/ToolsPage";
+import { MarketplacePage } from "../features/marketplace/MarketplacePage";
+import { PluginsPage } from "../features/marketplace/PluginsPage";
 import { ResourcesPage } from "../features/resources/ResourcesPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { QuizGeneratorPage } from "../features/workflows/QuizGeneratorPage";
@@ -12,29 +15,57 @@ import { I18nProvider } from "../i18n";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { defaultRoute, type RouteId } from "./routes";
 import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
 
 const pages: Record<RouteId, ComponentType> = {
   dashboard: DashboardPage,
-  tools: ToolsPage,
+  marketplace: MarketplacePage,
+  plugins: PluginsPage,
   resources: ResourcesPage,
-  aiProviders: AiProvidersPage,
-  device: DevicePage,
   settings: SettingsPage,
   quizGenerator: QuizGeneratorPage,
 };
 
 export function App() {
-  const [route, setRoute] = useState<RouteId>(defaultRoute);
-  const CurrentPage = pages[route];
+  const [location, setLocation] = useState<Location>({ route: defaultRoute });
+  // Bumped on every navigation so choosing the current page again (or a
+  // different section of it) remounts it fresh.
+  const [visit, setVisit] = useState(0);
+
+  const navigate = useCallback((route: RouteId, section?: string) => {
+    setLocation({ route, section });
+    setVisit((n) => n + 1);
+  }, []);
+
+  const navigation = useMemo(
+    () => ({ location, navigate }),
+    [location, navigate],
+  );
+  const CurrentPage = pages[location.route];
 
   return (
     <ThemeProvider>
       <I18nProvider>
-        <AppShell sidebar={<Sidebar current={route} onNavigate={setRoute} />}>
-          <ErrorBoundary key={route}>
-            <CurrentPage />
-          </ErrorBoundary>
-        </AppShell>
+        <NavigationProvider value={navigation}>
+          <AppShell
+            sidebar={
+              <Sidebar
+                current={location.route}
+                onNavigate={(route) => navigate(route)}
+              />
+            }
+            topbar={
+              <TopBar
+                current={location.route}
+                onNavigate={(route) => navigate(route)}
+              />
+            }
+          >
+            <ErrorBoundary key={visit}>
+              <CurrentPage />
+            </ErrorBoundary>
+          </AppShell>
+        </NavigationProvider>
       </I18nProvider>
     </ThemeProvider>
   );

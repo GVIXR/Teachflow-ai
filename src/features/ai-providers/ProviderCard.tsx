@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
+import { IconTile } from "../../components/ui/IconTile";
 import { testProviderConnection } from "../../lib/ai";
 import { useMessages } from "../../i18n";
 import type { ProviderConfig } from "../../domain/providers";
@@ -18,10 +20,6 @@ type TestState =
   | { status: "testing" }
   | { status: "ok"; message: string; latencyMs: number }
   | { status: "fail"; message: string };
-
-function protocolIcon(kind: "cloud" | "local"): string {
-  return kind === "cloud" ? "☁" : "⬡";
-}
 
 export function ProviderCard({
   provider,
@@ -64,7 +62,8 @@ export function ProviderCard({
     if (provider.credential === "stored") {
       return (
         <span className={styles.credentialOk}>
-          {"✓"} {page.credentialStored}
+          <Icon name="check" size={14} />
+          {page.credentialStored}
         </span>
       );
     }
@@ -73,6 +72,8 @@ export function ProviderCard({
     );
   };
 
+  const local = provider.kind === "local";
+
   return (
     <article
       className={[styles.card, isActive ? styles.cardActive : ""]
@@ -80,73 +81,67 @@ export function ProviderCard({
         .join(" ")}
       aria-label={provider.label}
     >
+      <IconTile
+        icon={local ? "laptop" : "cloud"}
+        tone={local ? "green" : "blue"}
+      />
       <div className={styles.cardBody}>
-        {/* Header */}
-        <header className={styles.cardHeader}>
-          <div className={styles.titleRow}>
-            <span className={styles.icon} aria-hidden="true">
-              {protocolIcon(provider.kind)}
-            </span>
-            <h3 className={styles.title}>{provider.label}</h3>
-            {isActive && (
-              <Badge variant="active" size="sm">
-                {page.active}
-              </Badge>
-            )}
-          </div>
-        </header>
-
-        {/* Meta */}
-        <div className={styles.meta}>
-          <span className={styles.metaItem}>
-            <span className={styles.metaLabel}>Protocol</span>{" "}
+        <div className={styles.titleRow}>
+          <h4 className={styles.title}>{provider.label}</h4>
+          {isActive && (
+            <Badge variant="active" size="sm">
+              {page.active}
+            </Badge>
+          )}
+        </div>
+        <p className={styles.meta}>
+          <span>
+            <span className={styles.metaLabel}>{page.fields.protocol}</span>{" "}
             {labels.protocols[provider.protocol]}
           </span>
-          <span className={styles.metaDot} aria-hidden="true">
-            {"·"}
-          </span>
-          <span className={styles.metaItem}>
-            <span className={styles.metaLabel}>Model</span>{" "}
+          <span>
+            <span className={styles.metaLabel}>{page.fields.model}</span>{" "}
             <code className={styles.modelId}>{provider.model}</code>
           </span>
-          <span className={styles.metaDot} aria-hidden="true">
-            {"·"}
-          </span>
-          <Badge variant="muted" size="sm">
-            {labels.providerKinds[provider.kind]}
-          </Badge>
-        </div>
+          {credentialStatus()}
+        </p>
 
-        {/* Credential */}
-        <div className={styles.credential}>{credentialStatus()}</div>
-
-        {/* Test result */}
         {testState.status === "ok" && (
-          <p className={styles.testOk}>
-            {"✓"} {testState.message}{" "}
-            <span className={styles.latency}>{testState.latencyMs}ms</span>
+          <p className={styles.testOk} role="status">
+            <Icon name="check" size={16} />
+            {testState.message}{" "}
+            <span className={styles.latency}>{testState.latencyMs} ms</span>
           </p>
         )}
         {testState.status === "fail" && (
-          <p className={styles.testFail}>
-            {"✕"} {testState.message}
+          <p className={styles.testFail} role="alert">
+            <Icon name="x" size={16} />
+            {testState.message}
           </p>
         )}
       </div>
 
-      {/* Footer actions */}
-      <footer className={styles.cardFooter}>
-        <Button onClick={onEdit}>{page.editProvider}</Button>
-        <Button onClick={handleTest} disabled={testState.status === "testing"}>
+      <div className={styles.actions}>
+        <Button
+          size="sm"
+          onClick={handleTest}
+          disabled={testState.status === "testing"}
+        >
           {testState.status === "testing"
             ? page.testingConnection
             : page.testConnection}
         </Button>
-        <span className={styles.footerSpacer} />
-        <Button onClick={onSetActive}>
+        <Button size="sm" onClick={onEdit}>
+          {page.editProvider}
+        </Button>
+        <Button
+          size="sm"
+          variant={isActive ? "ghost" : "soft"}
+          onClick={onSetActive}
+        >
           {isActive ? page.unsetActive : page.setActive}
         </Button>
-      </footer>
+      </div>
     </article>
   );
 }

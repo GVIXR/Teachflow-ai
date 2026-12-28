@@ -1,23 +1,38 @@
-import type { Messages } from "../i18n";
+import type { RouteId } from "../components/navigation/navigation";
+
+export type { RouteId };
 
 /**
- * Top-level sections. Deriving the ids from the nav labels guarantees every
- * section has a label. Navigation is plain state, no router library: there
- * are no URLs or nested routes to manage in a desktop shell yet.
+ * Navigation is plain state, no router library: there are no URLs or deep
+ * nested routes to manage in a desktop shell yet.
  */
-export type RouteId = keyof Messages["nav"]["items"];
+export type NavGroupId = "workspace";
 
-export type NavGroupId = keyof Messages["nav"]["groups"];
-
+/** Sections listed in the sidebar, in order. */
 export const navGroups: ReadonlyArray<{
   id: NavGroupId;
   routes: readonly RouteId[];
 }> = [
   {
     id: "workspace",
-    routes: ["dashboard", "tools", "quizGenerator", "resources"],
+    routes: ["dashboard", "marketplace", "plugins", "resources"],
   },
-  { id: "setup", routes: ["aiProviders", "device", "settings"] },
 ];
 
+/** Sections pinned to the bottom of the sidebar. */
+export const footerRoutes: readonly RouteId[] = ["settings"];
+
+/**
+ * Pages reached from inside another section. The sidebar marks the parent
+ * as current and the breadcrumb leads back to it.
+ */
+export const childRoutes: Partial<Record<RouteId, RouteId>> = {
+  quizGenerator: "plugins",
+};
+
 export const defaultRoute: RouteId = "dashboard";
+
+/** The sidebar entry that should read as current for a route. */
+export function navOwner(route: RouteId): RouteId {
+  return childRoutes[route] ?? route;
+}

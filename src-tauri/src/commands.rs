@@ -14,8 +14,7 @@ use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
 use crate::db::{
     self, Database,
     providers::{ProviderInput, ProviderRecord},
-    resources::Resource,
-    resources::ResourceSummary,
+    resources::{Resource, ResourcePage, ResourceQuery, ResourceSummary},
 };
 use crate::error::{CommandError, ErrorCode};
 use crate::runs::{self, RunRegistry};
@@ -184,6 +183,15 @@ pub async fn list_resources(
     offset: u32,
 ) -> Result<Vec<ResourceSummary>, CommandError> {
     blocking(&db, move |db| db::resources::list(db, limit, offset)).await
+}
+
+/// Searches, filters and sorts the whole library, one page at a time.
+#[tauri::command]
+pub async fn query_resources(
+    db: State<'_, Database>,
+    query: ResourceQuery,
+) -> Result<ResourcePage, CommandError> {
+    blocking(&db, move |db| db::resources::query(db, &query)).await
 }
 
 #[tauri::command]

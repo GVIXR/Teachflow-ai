@@ -10,7 +10,12 @@ import {
 import type { ResourcePage } from "../../domain/resources";
 import { defaultPreferences } from "../../domain/preferences";
 import { I18nProvider, LocaleProvider } from "../../i18n";
-import { loadPreferences, queryResources } from "../../lib/storage";
+import {
+  deleteResource,
+  getResource,
+  loadPreferences,
+  queryResources,
+} from "../../lib/storage";
 import { ResourcesPage } from "./ResourcesPage";
 
 vi.mock("../../lib/storage", () => ({
@@ -24,6 +29,8 @@ vi.mock("../../lib/providers", () => ({ listProviders: vi.fn() }));
 
 const mockLoad = vi.mocked(loadPreferences);
 const mockQuery = vi.mocked(queryResources);
+const mockGetResource = vi.mocked(getResource);
+const mockDeleteResource = vi.mocked(deleteResource);
 
 const resource = {
   id: "r1",
@@ -55,6 +62,24 @@ describe("ResourcesPage query UI", () => {
     mockQuery.mockReset();
     mockLoad.mockResolvedValue({ ok: true, value: defaultPreferences });
     mockQuery.mockResolvedValue({ ok: true, value: page() });
+    mockGetResource.mockResolvedValue({
+      ok: true,
+      value: {
+        ...resource,
+        content: { questions: [] },
+        metadata: {
+          subject: "Math",
+          topic: "Fractions",
+          educationLevel: "primary",
+          grade: 3,
+          language: "en",
+          createdAt: resource.createdAt,
+          updatedAt: resource.updatedAt,
+          origin: { provider: { label: "Test", kind: "local", model: "test" } },
+        },
+      } as never,
+    });
+    mockDeleteResource.mockResolvedValue({ ok: true, value: true });
   });
 
   afterEach(() => cleanup());
@@ -118,6 +143,35 @@ describe("ResourcesPage query UI", () => {
       expect(screen.queryByText("Fractions basics")).toBeNull(),
     );
     expect(screen.getByText("Indonesian quiz")).toBeTruthy();
+  });
+
+  it("returns to the last existing page after deleting its only item", async () => {
+    const firstPage = Array.from({ length: 20 }, (_, index) => ({
+      ...resource,
+      id: `r${index + 1}`,
+      title: `Resource ${index + 1}`,
+    }));
+    mockQuery
+      .mockResolvedValueOnce({ ok: true, value: page(firstPage, 21) })
+      .mockResolvedValueOnce({ ok: true, value: page([resource], 21) })
+      .mockResolvedValueOnce({ ok: true, value: page([], 20) })
+      .mockResolvedValueOnce({ ok: true, value: page(firstPage, 20) });
+
+    renderPage();
+    await screen.findByText("Resource 1");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(mockQuery).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: /Fractions basics/ }));
+    await screen.findByRole("button", { name: /Delete/ });
+    fireEvent.click(screen.getByRole("button", { name: /Delete/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Delete/ }));
+
+    expect(await screen.findByText("Resource 1")).toBeTruthy();
+    expect(mockQuery).toHaveBeenLastCalledWith({
+      limit: 20,
+      offset: 0,
+      sort: "updated-desc",
+    });
   });
 
   it("shows a distinct no-results state and reset action", async () => {

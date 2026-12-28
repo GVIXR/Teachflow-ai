@@ -72,7 +72,7 @@ fn build_client(timeout_secs: u64) -> Result<reqwest::Client, CommandError> {
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .connect_timeout(std::time::Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .build()
-        .map_err(|e| CommandError::new(ErrorCode::Unexpected, e.to_string()))
+        .map_err(|_| CommandError::new(ErrorCode::Unexpected, "Failed to initialize HTTP client."))
 }
 
 // ── Error mapping ─────────────────────────────────────────────
@@ -86,11 +86,11 @@ fn map_transport_error(e: reqwest::Error) -> CommandError {
             "Could not connect to Anthropic.",
         )
     } else {
-        CommandError::new(ErrorCode::ProviderFailed, e.to_string())
+        CommandError::new(ErrorCode::ProviderFailed, "Network error.")
     }
 }
 
-fn map_http_status(status: u16, body: &str) -> CommandError {
+fn map_http_status(status: u16) -> CommandError {
     match status {
         401 | 403 => CommandError::new(
             ErrorCode::CredentialFailed,
@@ -106,7 +106,7 @@ fn map_http_status(status: u16, body: &str) -> CommandError {
         ),
         s => CommandError::new(
             ErrorCode::ProviderFailed,
-            format!("Unexpected status {s}: {}", &body[..body.len().min(120)]),
+            format!("Unexpected response from provider (HTTP {s})."),
         ),
     }
 }
@@ -183,11 +183,15 @@ pub async fn execute_completion(
     let text = resp.text().await.unwrap_or_default();
 
     if !(200..=299).contains(&(status as i32)) {
-        return Err(map_http_status(status, &text));
+        return Err(map_http_status(status));
     }
 
-    let parsed: AnthropicResponse = serde_json::from_str(&text)
-        .map_err(|e| CommandError::new(ErrorCode::InvalidOutput, format!("Parse error: {e}")))?;
+    let parsed: AnthropicResponse = serde_json::from_str(&text).map_err(|_| {
+        CommandError::new(
+            ErrorCode::InvalidOutput,
+            "Could not parse provider response.",
+        )
+    })?;
 
     let content = parsed
         .content

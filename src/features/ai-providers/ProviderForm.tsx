@@ -341,6 +341,11 @@ export function ProviderForm({
               </option>
             ))}
           </select>
+          {form.protocol === "gemini" && (
+            <p className={styles.geminiWarning}>
+              {page.hints.geminiProtocolWarning}
+            </p>
+          )}
         </div>
 
         {availableKinds.length > 1 && (

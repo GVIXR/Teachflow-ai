@@ -28,12 +28,7 @@ type Phase =
 
 export function SettingsPage() {
   const m = useMessages();
-  const {
-    locale,
-    setLocale,
-    rememberPreferences,
-    saveError: localeSaveError,
-  } = useLocale();
+  const { locale, setLocale, saveError: localeSaveError } = useLocale();
   const page = m.pages.settings;
   const labels = m.labels;
 
@@ -92,7 +87,6 @@ export function SettingsPage() {
     setError(null);
     const result = await savePreferences(prefs);
     if (result.ok) {
-      rememberPreferences(p);
       setPhase("saved");
       clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => {

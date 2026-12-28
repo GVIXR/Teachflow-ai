@@ -120,6 +120,37 @@ describe("settings locale wiring", () => {
     ).toBeTruthy();
   });
 
+  it("preserves current provider and theme preferences when changing locale", async () => {
+    mockSave.mockResolvedValue({ ok: true, value: undefined });
+
+    render(
+      <LocaleProvider>
+        <Harness />
+      </LocaleProvider>,
+    );
+
+    const uiLocale = (await screen.findByLabelText(
+      /interface language/i,
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled());
+
+    const latestPreferences = {
+      ...defaultPreferences,
+      activeProviderId: "provider-after-startup",
+      uiTheme: "dark" as const,
+    };
+    mockLoad.mockResolvedValue({ ok: true, value: latestPreferences });
+
+    fireEvent.change(uiLocale, { target: { value: "id" } });
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave).toHaveBeenCalledWith({
+      ...latestPreferences,
+      uiLocale: "id",
+    });
+    expect(uiLocale.value).toBe("id");
+  });
+
   it("does not persist unsaved form edits when changing interface language", async () => {
     mockSave.mockResolvedValue({ ok: true, value: undefined });
 

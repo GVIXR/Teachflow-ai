@@ -5,7 +5,14 @@ import { ConfirmBar } from "../../components/ui/ConfirmBar";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
-import { formatQuizMarkdown } from "../../domain/quiz/export";
+import {
+  formatQuizCsv,
+  formatQuizHtml,
+  formatQuizMarkdown,
+  safeQuizFilename,
+  type QuizExportFormat,
+  type QuizExportLabels,
+} from "../../domain/quiz/export";
 import { format, formatDate, useLocale, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
@@ -37,6 +44,51 @@ export function ResourceDetail({
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
     "idle",
   );
+  const [downloadError, setDownloadError] = useState(false);
+
+  const getExportLabels = (): QuizExportLabels => ({
+    answerTrue: m.pages.quizGenerator.answerTrue,
+    answerFalse: m.pages.quizGenerator.answerFalse,
+    answerLabel: detail.answerLabel,
+    sampleAnswerLabel: m.pages.quizGenerator.sampleAnswerLabel,
+    guidanceLabel: m.pages.quizGenerator.guidanceLabel,
+    explanationLabel: detail.explanationLabel,
+    correctMarker: detail.correctAnswerTag,
+    questionTypes: labels.questionTypes,
+    columns: detail.exportColumns,
+  });
+
+  const handleDownload = (exportFormat: QuizExportFormat) => {
+    if (!resource || resource.kind !== "quiz") return;
+    try {
+      const exportLabels = getExportLabels();
+      const content =
+        exportFormat === "html"
+          ? formatQuizHtml(resource.content, exportLabels, showAnswers, locale)
+          : exportFormat === "csv"
+            ? formatQuizCsv(resource.content, exportLabels, showAnswers)
+            : formatQuizMarkdown(resource.content, exportLabels, showAnswers);
+      const mimeTypes: Record<QuizExportFormat, string> = {
+        md: "text/markdown;charset=utf-8",
+        html: "text/html;charset=utf-8",
+        csv: "text/csv;charset=utf-8",
+      };
+      const url = URL.createObjectURL(
+        new Blob([content], { type: mimeTypes[exportFormat] }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = safeQuizFilename(resource.title, exportFormat);
+      link.hidden = true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setDownloadError(false);
+    } catch {
+      setDownloadError(true);
+    }
+  };
 
   const handleCopyMarkdown = async () => {
     if (!resource || resource.kind !== "quiz") return;
@@ -51,6 +103,7 @@ export function ResourceDetail({
           sampleAnswerLabel: qPage.sampleAnswerLabel,
           guidanceLabel: qPage.guidanceLabel,
           explanationLabel: detail.explanationLabel,
+          correctMarker: detail.correctAnswerTag,
         },
         showAnswers,
       );
@@ -178,8 +231,8 @@ export function ResourceDetail({
                 <div className={styles.sectionActions}>
                   <Button
                     size="sm"
-                    aria-pressed={showAnswers}
                     onClick={() => setShowAnswers((prev) => !prev)}
+                    aria-pressed={showAnswers}
                   >
                     {showAnswers ? detail.hideAnswerKey : detail.showAnswerKey}
                   </Button>
@@ -187,6 +240,15 @@ export function ResourceDetail({
                     {copyState === "copied"
                       ? detail.copiedMarkdown
                       : detail.copyMarkdown}
+                  </Button>
+                  <Button size="sm" onClick={() => handleDownload("md")}>
+                    {detail.downloadMarkdown}
+                  </Button>
+                  <Button size="sm" onClick={() => handleDownload("html")}>
+                    {detail.downloadHtml}
+                  </Button>
+                  <Button size="sm" onClick={() => handleDownload("csv")}>
+                    {detail.downloadCsv}
                   </Button>
                   <Button size="sm" onClick={() => window.print()}>
                     {detail.printQuiz}
@@ -196,6 +258,11 @@ export function ResourceDetail({
               {copyState === "error" && (
                 <p className={styles.deleteError} role="alert">
                   {detail.copyError}
+                </p>
+              )}
+              {downloadError && (
+                <p className={styles.deleteError} role="alert">
+                  {detail.exportError}
                 </p>
               )}
               <ol className={styles.questions}>

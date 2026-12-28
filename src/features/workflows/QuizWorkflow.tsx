@@ -3,6 +3,7 @@ import { format, useMessages as useMsg } from "../../i18n";
 import type { EducationLevel } from "../../domain/education";
 import type { ProviderConfig } from "../../domain/providers";
 import type { QuizPrefill } from "../../domain/quiz/prefill";
+import type { Quiz } from "../../domain/quiz/output";
 import { useNavigate } from "../../lib/navigation";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
@@ -10,6 +11,10 @@ import { QuizForm } from "./QuizForm";
 import { QuizReview } from "./QuizReview";
 import { useQuizWorkflow } from "./useQuizWorkflow";
 import styles from "./QuizGeneratorPage.module.css";
+
+/** Undoing an edit by hand counts as not edited. */
+const sameQuiz = (a: Quiz, b: Quiz) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export function QuizWorkflow({
   provider,
@@ -80,10 +85,12 @@ export function QuizWorkflow({
         {fallbackBanner}
         <QuizReview
           key={`${state.attempt}-${state.finishedAt}`}
-          quiz={state.output}
+          quiz={state.draftOutput}
+          edited={!sameQuiz(state.draftOutput, state.output)}
           page={page}
           saving={saving}
           saveError={saveError}
+          onChange={(quiz) => session.revise(quiz)}
           onRegenerate={handleRegenerate}
           onEditParameters={handleEditParameters}
           onAccept={handleAccept}

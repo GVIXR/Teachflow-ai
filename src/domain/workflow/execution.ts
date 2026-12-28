@@ -11,6 +11,7 @@ import type { FieldError } from "../core/validation";
  *     │                ▼  ▼
  *     └────edit──── failed / cancelled ──start (retry)──▶ running
  *
+ * In `review`, `revise` changes the draft output without leaving the state.
  * `review` and `failed`/`cancelled` can also go back to `draft` to change the input.
  */
 export type ExecutionState<Input, Output> =
@@ -19,7 +20,10 @@ export type ExecutionState<Input, Output> =
   | {
       status: "review";
       input: Input;
+      /** What the executor returned. Never changes while reviewing. */
       output: Output;
+      /** What gets accepted: `output` plus the user's edits so far. */
+      draftOutput: Output;
       attempt: number;
       finishedAt: string;
     }
@@ -36,6 +40,7 @@ export type ExecutionEvent<Input, Output> =
   | { type: "fail"; error: AppError }
   | { type: "cancel" }
   | { type: "edit" }
+  | { type: "revise"; output: Output }
   | { type: "accept"; at: string };
 
 export function initialState<Input, Output>(
@@ -84,6 +89,7 @@ export function transition<Input, Output>(
           status: "review",
           input: state.input,
           output: event.output,
+          draftOutput: event.output,
           attempt: state.attempt,
           finishedAt: event.at,
         });
@@ -117,12 +123,17 @@ export function transition<Input, Output>(
         return ok({ status: "draft", draft: state.input, fieldErrors: [] });
       }
       break;
+    case "revise":
+      if (state.status === "review") {
+        return ok({ ...state, draftOutput: event.output });
+      }
+      break;
     case "accept":
       if (state.status === "review") {
         return ok({
           status: "accepted",
           input: state.input,
-          output: state.output,
+          output: state.draftOutput,
           acceptedAt: event.at,
         });
       }

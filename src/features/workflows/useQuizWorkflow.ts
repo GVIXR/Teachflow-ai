@@ -46,6 +46,8 @@ export function useQuizWorkflow({
 } {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  // A second click can arrive before `saving` has re-rendered.
+  const savingRef = useRef(false);
   // Kept across save retries so a retry overwrites instead of duplicating.
   const resourceIdRef = useRef<string | null>(null);
 
@@ -146,12 +148,17 @@ export function useQuizWorkflow({
 
   const persistAndAccept = useCallback(
     async (resource: ReturnType<typeof createQuizResource>) => {
+      savingRef.current = true;
       setSaving(true);
       setSaveError(false);
       const ok = await saveAndAccept(
         () => saveResource(resource),
-        () => session.accept(),
+        () => {
+          session.revise(resource.content);
+          return session.accept();
+        },
       );
+      savingRef.current = false;
       setSaving(false);
       if (!ok) {
         setSaveError(true);
@@ -164,7 +171,7 @@ export function useQuizWorkflow({
 
   const handleAccept = useCallback(
     async (quizToSave: Quiz) => {
-      if (state.status !== "review" || saving) return;
+      if (state.status !== "review" || savingRef.current) return;
       if (!resourceIdRef.current) {
         resourceIdRef.current = crypto.randomUUID();
       }
@@ -184,15 +191,7 @@ export function useQuizWorkflow({
       });
       await persistAndAccept(resource);
     },
-    [
-      state,
-      saving,
-      session,
-      provider,
-      useFallback,
-      fallbackProvider,
-      persistAndAccept,
-    ],
+    [state, session, provider, useFallback, fallbackProvider, persistAndAccept],
   );
 
   const handleRegenerate = useCallback(() => {

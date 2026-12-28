@@ -1,63 +1,149 @@
-import { useState } from "react";
-import { useMessages } from "../../i18n";
-import { formatQuizMarkdown } from "../../domain/quiz/export";
-import {
-  parseStoredQuiz,
-  type Quiz,
-  type QuizQuestion,
-} from "../../domain/quiz/output";
+import { useEffect, useRef, useState } from "react";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
 import { Button } from "../../components/ui/Button";
+import {
+  blankQuestion,
+  finishQuiz,
+  questionField,
+  quizEditLimits,
+  quizProblems,
+} from "../../domain/quiz/edit";
+import { formatQuizMarkdown } from "../../domain/quiz/export";
+import { questionTypes, type QuestionType } from "../../domain/quiz/input";
+import type { Quiz, QuizQuestion } from "../../domain/quiz/output";
+import { format, formatFieldError, useMessages } from "../../i18n";
+import { controlId, QuestionEditor, TextField } from "./QuestionEditor";
 import styles from "./QuizGeneratorPage.module.css";
 
+const editButtonId = (index: number) => `qg-edit-question-${index}`;
+const TITLE_BUTTON_ID = "qg-edit-title-button";
+const UNDO_BUTTON_ID = "qg-undo-remove";
+const KEEP_BUTTON_ID = "qg-keep-edits";
+
+type Discard = "regenerate" | "parameters";
+
+/**
+ * Review and edit before saving. The edited quiz lives in the workflow session
+ * (`onChange`); only what is open or being confirmed is kept here.
+ */
 export function QuizReview({
   quiz,
+  edited,
   page,
   saving,
   saveError,
+  onChange,
   onRegenerate,
   onEditParameters,
   onAccept,
 }: {
   quiz: Quiz;
+  /** Whether the quiz differs from what the AI returned. */
+  edited: boolean;
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   saving: boolean;
   saveError: boolean;
+  onChange: (quiz: Quiz) => void;
   onRegenerate: () => void;
   onEditParameters: () => void;
   onAccept: (quiz: Quiz) => void;
 }) {
   const m = useMessages();
   const detail = m.pages.resources.detail;
-  const [draftQuiz, setDraftQuiz] = useState<Quiz>(quiz);
   const [editingTitle, setEditingTitle] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [validationError, setValidationError] = useState(false);
+  const [newType, setNewType] = useState<QuestionType>("multiple-choice");
+  const [removed, setRemoved] = useState<{
+    index: number;
+    question: QuizQuestion;
+  } | null>(null);
+  const [discard, setDiscard] = useState<Discard | null>(null);
+  // Problems appear after the first attempt to save, then update live.
+  const [showProblems, setShowProblems] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
     "idle",
   );
 
-  const updateQuestion = (index: number, nextQuestion: QuizQuestion) => {
-    setDraftQuiz((prev) => ({
-      ...prev,
-      questions: prev.questions.map((q, i) => (i === index ? nextQuestion : q)),
-    }));
-    setValidationError(false);
+  // Controls appear and disappear while editing: move the keyboard focus along.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNext.current) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+
+  const problems = showProblems ? quizProblems(quiz) : [];
+  const count = quiz.questions.length;
+
+  const setQuestions = (questions: QuizQuestion[]) =>
+    onChange({ ...quiz, questions });
+
+  const openQuestion = (index: number) => {
+    setEditingIndex(index);
+    focusNext.current = controlId(questionField(index, "prompt"));
   };
 
-  const handleSaveClick = () => {
-    const parsed = parseStoredQuiz(draftQuiz);
-    if (!parsed.ok) {
-      setValidationError(true);
+  const addQuestion = () => {
+    setQuestions([...quiz.questions, blankQuestion(newType)]);
+    setRemoved(null);
+    openQuestion(count);
+  };
+
+  const removeQuestion = (index: number) => {
+    setRemoved({ index, question: quiz.questions[index] });
+    setQuestions(quiz.questions.filter((_, i) => i !== index));
+    setEditingIndex((open) =>
+      open === null || open === index ? null : open > index ? open - 1 : open,
+    );
+    focusNext.current = UNDO_BUTTON_ID;
+  };
+
+  const undoRemove = () => {
+    if (!removed) return;
+    setQuestions([
+      ...quiz.questions.slice(0, removed.index),
+      removed.question,
+      ...quiz.questions.slice(removed.index),
+    ]);
+    setEditingIndex((open) =>
+      open !== null && open >= removed.index ? open + 1 : open,
+    );
+    focusNext.current = editButtonId(removed.index);
+    setRemoved(null);
+  };
+
+  const save = () => {
+    const finished = finishQuiz(quiz);
+    if (finished.ok) {
+      setShowProblems(false);
+      onAccept(finished.value);
       return;
     }
-    setValidationError(false);
-    onAccept(parsed.value);
+    setShowProblems(true);
+    // Open the first field that needs fixing.
+    const { field } = finished.error[0];
+    const index = Number(/^questions\.(\d+)\./.exec(field)?.[1] ?? NaN);
+    if (field === "title") setEditingTitle(true);
+    if (!Number.isNaN(index)) setEditingIndex(index);
+    focusNext.current = controlId(field);
+  };
+
+  const discardEdits: Record<Discard, () => void> = {
+    regenerate: onRegenerate,
+    parameters: onEditParameters,
+  };
+  const leave = (how: Discard) => {
+    if (!edited) {
+      discardEdits[how]();
+      return;
+    }
+    setDiscard(how);
+    focusNext.current = KEEP_BUTTON_ID;
   };
 
   const handleCopyMarkdown = async () => {
     try {
-      const md = formatQuizMarkdown(draftQuiz, {
+      const md = formatQuizMarkdown(quiz, {
         answerTrue: page.answerTrue,
         answerFalse: page.answerFalse,
         answerLabel: detail.answerLabel,
@@ -99,80 +185,150 @@ export function QuizReview({
         )}
       </div>
 
-      <div className={styles.quizTitleRow}>
-        {editingTitle ? (
-          <div className={styles.titleEditBox}>
-            <label htmlFor="qg-edit-title" className={styles.label}>
-              {page.quizTitleLabel}
-            </label>
-            <div className={styles.inlineEditRow}>
-              <input
-                id="qg-edit-title"
-                type="text"
-                className={styles.input}
-                value={draftQuiz.title}
-                onChange={(e) => {
-                  setDraftQuiz((prev) => ({ ...prev, title: e.target.value }));
-                  setValidationError(false);
-                }}
+      <fieldset className={styles.editArea} disabled={saving}>
+        <div className={styles.quizTitleRow}>
+          {editingTitle ? (
+            <div className={styles.titleEditBox}>
+              <TextField
+                field="title"
+                label={page.quizTitleLabel}
+                value={quiz.title}
+                problems={problems}
+                onChange={(title) => onChange({ ...quiz, title })}
               />
-              <Button size="sm" onClick={() => setEditingTitle(false)}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditingTitle(false);
+                  focusNext.current = TITLE_BUTTON_ID;
+                }}
+              >
                 {page.doneEditing}
               </Button>
             </div>
-          </div>
-        ) : (
-          <>
-            <p className={styles.quizTitle}>{draftQuiz.title}</p>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setEditingTitle(true)}
-            >
-              {page.editQuestion}
-            </Button>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <p className={styles.quizTitle}>{quiz.title}</p>
+              <Button
+                id={TITLE_BUTTON_ID}
+                size="sm"
+                variant="ghost"
+                aria-label={page.editTitle}
+                onClick={() => {
+                  setEditingTitle(true);
+                  focusNext.current = controlId("title");
+                }}
+              >
+                {page.editQuestion}
+              </Button>
+            </>
+          )}
+        </div>
 
-      <div className={styles.questionList}>
-        {draftQuiz.questions.map((q, i) => (
-          <div key={i} className={styles.editableQuestionBlock}>
-            {editingIndex === i ? (
+        <div className={styles.questionList}>
+          {quiz.questions.map((question, i) =>
+            editingIndex === i ? (
               <QuestionEditor
+                key={i}
                 index={i}
-                question={q}
-                page={page}
-                detail={detail}
-                onChange={(nextQ) => updateQuestion(i, nextQ)}
-                onDone={() => setEditingIndex(null)}
+                question={question}
+                problems={problems}
+                onChange={(next) =>
+                  setQuestions(
+                    quiz.questions.map((q, j) => (j === i ? next : q)),
+                  )
+                }
+                onDone={() => {
+                  setEditingIndex(null);
+                  focusNext.current = editButtonId(i);
+                }}
               />
             ) : (
-              <div className={styles.questionCardWrap}>
-                <QuizQuestionCard
-                  index={i}
-                  total={draftQuiz.questions.length}
-                  question={q}
-                />
+              <div key={i} className={styles.questionCardWrap}>
+                <QuizQuestionCard index={i} total={count} question={question} />
+                {problems.some((p) =>
+                  p.field.startsWith(questionField(i, "")),
+                ) && (
+                  <p className={styles.fieldError}>{page.questionIncomplete}</p>
+                )}
                 <div className={styles.cardEditToolbar}>
                   <Button
+                    id={editButtonId(i)}
                     size="sm"
                     variant="ghost"
-                    disabled={saving}
-                    onClick={() => setEditingIndex(i)}
+                    aria-label={format(page.editQuestionNumber, {
+                      number: i + 1,
+                    })}
+                    onClick={() => openQuestion(i)}
                   >
                     {page.editQuestion}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={format(page.removeQuestionNumber, {
+                      number: i + 1,
+                    })}
+                    disabled={count <= quizEditLimits.minQuestions}
+                    onClick={() => removeQuestion(i)}
+                  >
+                    {page.remove}
+                  </Button>
                 </div>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            ),
+          )}
+        </div>
 
-      {validationError && (
+        {removed && (
+          <div className={styles.removedNotice}>
+            <span role="status">
+              {format(page.questionRemoved, { number: removed.index + 1 })}
+            </span>
+            <Button id={UNDO_BUTTON_ID} size="sm" onClick={undoRemove}>
+              {page.undo}
+            </Button>
+          </div>
+        )}
+
+        <div className={styles.addQuestion}>
+          <label htmlFor="qg-new-type" className={styles.label}>
+            {page.newQuestionType}
+          </label>
+          <select
+            id="qg-new-type"
+            className={styles.select}
+            value={newType}
+            onChange={(e) => setNewType(e.target.value as QuestionType)}
+          >
+            {questionTypes.map((type) => (
+              <option key={type} value={type}>
+                {page.questionTypeLabels[type]}
+              </option>
+            ))}
+          </select>
+          <Button
+            disabled={count >= quizEditLimits.maxQuestions}
+            aria-describedby="qg-add-hint"
+            onClick={addQuestion}
+          >
+            {page.addQuestion}
+          </Button>
+          <p id="qg-add-hint" className={styles.hint}>
+            {format(page.questionTotal, {
+              count,
+              max: quizEditLimits.maxQuestions,
+            })}
+          </p>
+        </div>
+      </fieldset>
+
+      {problems.length > 0 && (
         <p className={styles.errorMessage} role="alert">
           {page.reviewValidationError}
+          {problems
+            .filter((p) => p.field === "questions")
+            .map((p) => ` ${formatFieldError(p, m.validation)}`)}
         </p>
       )}
       {saveError && (
@@ -180,198 +336,57 @@ export function QuizReview({
           {page.saveError}
         </p>
       )}
-      <div className={styles.actions}>
-        <Button variant="primary" onClick={handleSaveClick} disabled={saving}>
-          {saving
-            ? page.savingQuiz
-            : saveError
-              ? page.retrySave
-              : page.acceptAndSave}
-        </Button>
-        <Button onClick={onRegenerate} disabled={saving}>
-          {page.regenerate}
-        </Button>
-        <Button onClick={onEditParameters} disabled={saving}>
-          {page.editParameters}
-        </Button>
-      </div>
+
+      {discard ? (
+        <div
+          className={styles.discardBox}
+          role="group"
+          aria-labelledby="qg-discard-text"
+        >
+          <p id="qg-discard-text">{page.discardEdits}</p>
+          <div className={styles.discardActions}>
+            <Button
+              id={KEEP_BUTTON_ID}
+              variant="primary"
+              onClick={() => {
+                focusNext.current = `qg-${discard}`;
+                setDiscard(null);
+              }}
+            >
+              {page.keepEditing}
+            </Button>
+            <Button variant="danger" onClick={discardEdits[discard]}>
+              {discard === "regenerate"
+                ? page.discardAndRegenerate
+                : page.discardAndEditParameters}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.actions}>
+          <Button variant="primary" onClick={save} disabled={saving}>
+            {saving
+              ? page.savingQuiz
+              : saveError
+                ? page.retrySave
+                : page.acceptAndSave}
+          </Button>
+          <Button
+            id="qg-regenerate"
+            onClick={() => leave("regenerate")}
+            disabled={saving}
+          >
+            {page.regenerate}
+          </Button>
+          <Button
+            id="qg-parameters"
+            onClick={() => leave("parameters")}
+            disabled={saving}
+          >
+            {page.editParameters}
+          </Button>
+        </div>
+      )}
     </>
-  );
-}
-
-function QuestionEditor({
-  index,
-  question,
-  page,
-  detail,
-  onChange,
-  onDone,
-}: {
-  index: number;
-  question: QuizQuestion;
-  page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
-  detail: ReturnType<typeof useMessages>["pages"]["resources"]["detail"];
-  onChange: (next: QuizQuestion) => void;
-  onDone: () => void;
-}) {
-  const promptId = `qg-edit-prompt-${index}`;
-
-  return (
-    <div className={styles.questionEditor}>
-      <div className={styles.editorHeader}>
-        <span className={styles.label}>
-          {page.question} {index + 1}
-        </span>
-        <Button size="sm" variant="primary" onClick={onDone}>
-          {page.doneEditing}
-        </Button>
-      </div>
-
-      <div className={styles.field}>
-        <label htmlFor={promptId} className={styles.label}>
-          {page.questionPromptLabel}
-        </label>
-        <textarea
-          id={promptId}
-          className={styles.textarea}
-          value={question.prompt}
-          onChange={(e) => onChange({ ...question, prompt: e.target.value })}
-        />
-      </div>
-
-      {question.type === "multiple-choice" && (
-        <>
-          <div className={styles.field}>
-            <span className={styles.label}>{page.correctOptionLabel}</span>
-            <div className={styles.mcOptionsEdit}>
-              {question.options.map((opt, optIdx) => (
-                <div key={optIdx} className={styles.mcOptionRow}>
-                  <input
-                    type="radio"
-                    name={`qg-correct-${index}`}
-                    aria-label={`${page.correctOptionLabel} ${String.fromCharCode(65 + optIdx)}`}
-                    checked={question.correctOption === optIdx}
-                    onChange={() =>
-                      onChange({ ...question, correctOption: optIdx })
-                    }
-                  />
-                  <input
-                    type="text"
-                    className={styles.input}
-                    value={opt}
-                    aria-label={`${String.fromCharCode(65 + optIdx)}`}
-                    onChange={(e) =>
-                      onChange({
-                        ...question,
-                        options: question.options.map((o, j) =>
-                          j === optIdx ? e.target.value : o,
-                        ),
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor={`qg-exp-${index}`} className={styles.label}>
-              {detail.explanationLabel}
-            </label>
-            <input
-              id={`qg-exp-${index}`}
-              type="text"
-              className={styles.input}
-              value={question.explanation ?? ""}
-              onChange={(e) =>
-                onChange({
-                  ...question,
-                  explanation: e.target.value || undefined,
-                })
-              }
-            />
-          </div>
-        </>
-      )}
-
-      {question.type === "true-false" && (
-        <>
-          <div className={styles.field}>
-            <span className={styles.label}>{detail.answerLabel}</span>
-            <div className={styles.checkboxGroup}>
-              <label className={styles.checkboxItem}>
-                <input
-                  type="radio"
-                  name={`qg-tf-${index}`}
-                  checked={question.answer === true}
-                  onChange={() => onChange({ ...question, answer: true })}
-                />
-                {page.answerTrue}
-              </label>
-              <label className={styles.checkboxItem}>
-                <input
-                  type="radio"
-                  name={`qg-tf-${index}`}
-                  checked={question.answer === false}
-                  onChange={() => onChange({ ...question, answer: false })}
-                />
-                {page.answerFalse}
-              </label>
-            </div>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor={`qg-tf-exp-${index}`} className={styles.label}>
-              {detail.explanationLabel}
-            </label>
-            <input
-              id={`qg-tf-exp-${index}`}
-              type="text"
-              className={styles.input}
-              value={question.explanation ?? ""}
-              onChange={(e) =>
-                onChange({
-                  ...question,
-                  explanation: e.target.value || undefined,
-                })
-              }
-            />
-          </div>
-        </>
-      )}
-
-      {question.type === "short-answer" && (
-        <div className={styles.field}>
-          <label htmlFor={`qg-sa-${index}`} className={styles.label}>
-            {page.sampleAnswerLabel}
-          </label>
-          <textarea
-            id={`qg-sa-${index}`}
-            className={styles.textarea}
-            value={question.sampleAnswer}
-            onChange={(e) =>
-              onChange({ ...question, sampleAnswer: e.target.value })
-            }
-          />
-        </div>
-      )}
-
-      {question.type === "essay" && (
-        <div className={styles.field}>
-          <label htmlFor={`qg-essay-${index}`} className={styles.label}>
-            {page.guidanceLabel}
-          </label>
-          <textarea
-            id={`qg-essay-${index}`}
-            className={styles.textarea}
-            value={question.guidance ?? ""}
-            onChange={(e) =>
-              onChange({
-                ...question,
-                guidance: e.target.value || undefined,
-              })
-            }
-          />
-        </div>
-      )}
-    </div>
   );
 }

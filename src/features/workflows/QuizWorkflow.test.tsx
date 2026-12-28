@@ -287,7 +287,7 @@ describe("QuizWorkflow", () => {
     fillAndSubmit();
 
     await waitFor(() => expect(screen.getByText("Math Quiz")).toBeDefined());
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit quiz title" }));
     fireEvent.change(document.getElementById("qg-edit-title")!, {
       target: { value: "Edited Quiz" },
     });
@@ -403,6 +403,154 @@ describe("QuizWorkflow", () => {
       );
       await screen.findByRole("button", { name: "Send to Test OpenAI" });
       expect(requestedProviders()).toEqual([local.id, provider.id, local.id]);
+    });
+  });
+
+  describe("editing the quiz before saving", () => {
+    const button = (name: string) =>
+      screen.getByRole("button", { name }) as HTMLButtonElement;
+    const type = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const requests = () =>
+      invoke.mock.calls.filter(([cmd]) => cmd === "execute_ai_request").length;
+    const saved = () => vi.mocked(saveResource).mock.lastCall![0];
+
+    beforeEach(async () => {
+      invoke.mockResolvedValue({
+        content: JSON.stringify(validQuiz),
+        model: "gpt-4o-mini",
+        usage: null,
+      });
+      vi.mocked(saveResource).mockResolvedValue({ ok: true, value: undefined });
+      wrap(
+        <WorkflowWithMessages
+          provider={provider}
+          fallbackProvider={null}
+          onReset={vi.fn()}
+        />,
+      );
+      fillAndSubmit();
+      await screen.findByText("Math Quiz");
+    });
+
+    it("adds a question, and won't save it until it is complete", async () => {
+      fireEvent.change(screen.getByLabelText("New question type"), {
+        target: { value: "short-answer" },
+      });
+      fireEvent.click(button("Add Question"));
+      const prompt = screen.getByLabelText("Question Prompt");
+      expect(document.activeElement).toBe(prompt);
+
+      fireEvent.click(button("Done"));
+      fireEvent.click(button("Accept & Save"));
+      expect(saveResource).not.toHaveBeenCalled();
+      expect(screen.getAllByText("This field is required.")).toHaveLength(2);
+      const reopened = screen.getByLabelText("Question Prompt");
+      expect(document.activeElement).toBe(reopened);
+      expect(reopened.getAttribute("aria-invalid")).toBe("true");
+
+      type("Question Prompt", "Name a prime number.");
+      type("Sample answer:", "7");
+      expect(screen.queryByText("This field is required.")).toBeNull();
+      fireEvent.click(button("Accept & Save"));
+      await screen.findByText("Quiz Saved");
+      expect(saved().content.questions).toHaveLength(6);
+      expect(saved().content.questions[5]).toEqual({
+        type: "short-answer",
+        prompt: "Name a prime number.",
+        sampleAnswer: "7",
+      });
+    });
+
+    it("removes a question and can undo it", () => {
+      fireEvent.click(button("Remove question 2"));
+      expect(screen.queryByText("Question 2?")).toBeNull();
+      expect(document.activeElement).toBe(button("Undo"));
+
+      fireEvent.click(button("Undo"));
+      const prompts = screen.getAllByText(/^Question \d\?$/);
+      expect(prompts.map((p) => p.textContent)).toEqual(
+        validQuiz.questions.map((q) => q.prompt),
+      );
+      expect(document.activeElement).toBe(button("Edit question 2"));
+    });
+
+    it("keeps the last question", () => {
+      for (let i = 0; i < 4; i++) fireEvent.click(button("Remove question 1"));
+      expect(button("Remove question 1").disabled).toBe(true);
+    });
+
+    it("edits options without losing the answer key", async () => {
+      fireEvent.click(button("Edit question 1"));
+      // B is correct, so it can't be removed.
+      expect(button("Remove option B").disabled).toBe(true);
+      fireEvent.click(button("Remove option A"));
+      fireEvent.click(button("Add Option"));
+      type("Option D", "c");
+      fireEvent.click(button("Accept & Save"));
+      expect(
+        screen.getByText("Duplicate entries are not allowed."),
+      ).toBeDefined();
+
+      type("Option D", "E");
+      fireEvent.click(button("Accept & Save"));
+      await screen.findByText("Quiz Saved");
+      expect(saved().content.questions[0]).toMatchObject({
+        options: ["B", "C", "D", "E"],
+        correctOption: 0,
+      });
+    });
+
+    it("asks before regenerating throws edits away", async () => {
+      fireEvent.click(button("Remove question 1"));
+      fireEvent.click(button("Regenerate"));
+      expect(requests()).toBe(1);
+      expect(
+        screen.getByText("Your edits to this quiz will be lost."),
+      ).toBeDefined();
+
+      fireEvent.click(button("Keep Editing"));
+      expect(screen.queryByText("Question 1?")).toBeNull();
+      expect(document.activeElement).toBe(button("Regenerate"));
+
+      fireEvent.click(button("Regenerate"));
+      fireEvent.click(button("Discard and Regenerate"));
+      await screen.findByText("Question 1?");
+      expect(requests()).toBe(2);
+    });
+
+    it("regenerates right away when nothing was edited", async () => {
+      fireEvent.click(button("Regenerate"));
+      await waitFor(() => expect(requests()).toBe(2));
+    });
+
+    it("saves once on a double click", async () => {
+      const save = button("Accept & Save");
+      save.click();
+      save.click();
+      await screen.findByText("Quiz Saved");
+      expect(saveResource).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps edits after a failed save and retries the same resource", async () => {
+      vi.mocked(saveResource).mockResolvedValueOnce({
+        ok: false,
+        error: { code: "storage_failed", message: "Full.", retryable: false },
+      });
+      fireEvent.click(button("Remove question 5"));
+      fireEvent.click(button("Accept & Save"));
+      await screen.findByText("Could not save the quiz.");
+      const firstTry = saved();
+
+      fireEvent.click(button("Remove question 4"));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      fireEvent.click(button("Retry Save"));
+      await screen.findByText("Quiz Saved");
+      expect(saved().id).toBe(firstTry.id);
+      expect(saved().content.questions).toHaveLength(3);
+      expect(saved().metadata.updatedAt > firstTry.metadata.updatedAt).toBe(
+        true,
+      );
     });
   });
 });

@@ -247,17 +247,6 @@
   width: 100%;
 }
 
-.inlineEditRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.editableQuestionBlock {
-  display: flex;
-  flex-direction: column;
-}
-
 .questionCardWrap {
   position: relative;
 }
@@ -282,12 +271,6 @@
   margin-bottom: var(--space-3);
 }
 
-.mcOptionsEdit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .mcOptionRow {
   display: flex;
   align-items: center;
@@ -296,4 +279,67 @@
 
 .mcOptionRow input[type="radio"] {
   accent-color: var(--color-pen);
+}
+
+.editArea,
+.optionGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.optionGroup {
+  margin-bottom: var(--space-4);
+}
+
+.optionGroup .hint {
+  margin: 0 0 var(--space-2);
+}
+
+.optionGroup .mcOptionRow {
+  margin-bottom: var(--space-2);
+}
+
+.optionField {
+  flex: 1;
+  max-width: 24rem;
+}
+
+.editorTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.addQuestion,
+.removedNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin: var(--space-4) 0;
+}
+
+.addQuestion .label,
+.addQuestion .hint {
+  margin: 0;
+}
+
+.addQuestion .select {
+  width: auto;
+}
+
+.discardBox {
+  max-width: var(--measure);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-rule);
+}
+
+.discardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }

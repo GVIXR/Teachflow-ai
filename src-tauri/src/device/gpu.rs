@@ -162,38 +162,37 @@ async fn collect_macos() -> Vec<GpuInfo> {
         Ok(Ok(output)) if !output.status.success() => vec![],
         Ok(Ok(output)) => {
             let text = String::from_utf8_lossy(&output.stdout);
-            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) {
-                if let Some(displays) = json.get("SPDisplaysDataType").and_then(|v| v.as_array()) {
-                    return displays
-                        .iter()
-                        .map(|d| {
-                            let model = d
-                                .get("sppci_model")
-                                .and_then(|v| v.as_str())
-                                .map(str::to_owned);
-                            let vendor = d
-                                .get("sppci_vendor")
-                                .and_then(|v| v.as_str())
-                                .map(str::to_owned);
-                            let vram_str =
-                                d.get("sppci_vram").and_then(|v| v.as_str()).unwrap_or("");
-                            let vram_total_mib = vram_str
-                                .split_whitespace()
-                                .next()
-                                .and_then(|s| s.parse::<u64>().ok())
-                                .map(|gb| gb * 1024);
+            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text)
+                && let Some(displays) = json.get("SPDisplaysDataType").and_then(|v| v.as_array())
+            {
+                return displays
+                    .iter()
+                    .map(|d| {
+                        let model = d
+                            .get("sppci_model")
+                            .and_then(|v| v.as_str())
+                            .map(str::to_owned);
+                        let vendor = d
+                            .get("sppci_vendor")
+                            .and_then(|v| v.as_str())
+                            .map(str::to_owned);
+                        let vram_str = d.get("sppci_vram").and_then(|v| v.as_str()).unwrap_or("");
+                        let vram_total_mib = vram_str
+                            .split_whitespace()
+                            .next()
+                            .and_then(|s| s.parse::<u64>().ok())
+                            .map(|gb| gb * 1024);
 
-                            GpuInfo {
-                                model,
-                                vendor,
-                                vram_total_mib,
-                                compute_capability: None,
-                                acceleration_estimate: false,
-                                detection_source: "system_profiler".to_owned(),
-                            }
-                        })
-                        .collect();
-                }
+                        GpuInfo {
+                            model,
+                            vendor,
+                            vram_total_mib,
+                            compute_capability: None,
+                            acceleration_estimate: false,
+                            detection_source: "system_profiler".to_owned(),
+                        }
+                    })
+                    .collect();
             }
             vec![]
         }
@@ -269,6 +268,8 @@ async fn probe_nvidia_compute_caps_windows() -> Vec<GpuInfo> {
     }
 }
 
+// macOS has no nvidia-smi, so only the tests use this there.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn parse_compute_major(cap: &str) -> Option<u32> {
     cap.split('.').next()?.parse().ok()
 }

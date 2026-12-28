@@ -51,7 +51,7 @@
 /* Soft: the violet-tinted action on cards ("Open"). */
 .soft {
   background: var(--color-pen-soft);
-  border-color: color-mix(in srgb, var(--color-pen) 18%, transparent);
+  border-color: color-mix(in srgb, var(--color-pen) 50%, var(--color-pen-soft));
   color: var(--color-pen-ink);
 }
 
@@ -72,7 +72,11 @@
 
 .danger {
   background: var(--color-surface);
-  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--color-danger) 70%,
+    var(--color-surface)
+  );
   color: var(--color-danger);
 }
 

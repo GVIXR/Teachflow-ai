@@ -32,7 +32,7 @@
   /* Borders */
   --color-rule: #e1e0eb;
   --color-rule-soft: #ecebf3;
-  --color-rule-strong: #c9c6d6;
+  --color-rule-strong: #8b869e;
 
   /* Accent: violet */
   --color-pen: #6146c4;
@@ -135,7 +135,7 @@
 
     --color-rule: #2a2d38;
     --color-rule-soft: #22252f;
-    --color-rule-strong: #3d4150;
+    --color-rule-strong: #666a7f;
 
     --color-pen: #b3a5ff;
     --color-pen-hover: #c4b9ff;
@@ -184,7 +184,7 @@
 
   --color-rule: #2a2d38;
   --color-rule-soft: #22252f;
-  --color-rule-strong: #3d4150;
+  --color-rule-strong: #666a7f;
 
   --color-pen: #b3a5ff;
   --color-pen-hover: #c4b9ff;

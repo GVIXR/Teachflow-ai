@@ -18,10 +18,14 @@ import type { ExecutionState } from "../../domain/workflow/execution";
 import { saveResource } from "../../lib/storage";
 import { shouldTriggerFallback } from "../../domain/routing";
 
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+
 /**
- * Drives one Quiz Generator run on `runner`, falling back to
- * `fallbackRunner` when the provider is unavailable. Sessions are created
- * once: key the component by the runners so a change starts a fresh one.
+ * Drives one Quiz Generator run on `runner`. When the primary fails with a
+ * fallback-eligible error, exposes `pendingFallback` so the UI asks the
+ * teacher before sending the quiz request to `fallbackRunner`.
+ * Sessions are created once: key the component by the runners so a change
+ * starts a fresh one.
  */
 export function useQuizWorkflow({
   runner,
@@ -32,19 +36,26 @@ export function useQuizWorkflow({
 }): {
   state: ExecutionState<QuizInput, Quiz>;
   session: WorkflowSession<QuizInput, Quiz>;
+  activeRunner: QuizRunner;
   useFallback: boolean;
-  saveError: boolean;
+  pendingFallback: QuizRunner | null;
+  saveStatus: SaveStatus;
+  confirmFallback: () => void;
+  declineFallback: () => void;
   handleSubmit: (raw: Record<string, unknown>) => void;
   handleAccept: () => Promise<void>;
   handleRetrySave: () => Promise<void>;
 } {
-  const [saveError, setSaveError] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const pendingResourceRef = useRef<ReturnType<
     typeof createQuizResource
   > | null>(null);
 
   const [useFallback, setUseFallback] = useState(false);
-
+  const [pendingFallback, setPendingFallback] = useState<QuizRunner | null>(
+    null,
+  );
+  const declinedFallbackRef = useRef(false);
   const hasEverStartedRef = useRef(false);
 
   const [primarySession] = useState(() =>
@@ -99,42 +110,71 @@ export function useQuizWorkflow({
   const state = useFallback && fallbackSession ? fallbackState : primaryState;
   const session =
     useFallback && fallbackSession ? activeFallbackSession : primarySession;
+  const activeRunner = useFallback && fallbackRunner ? fallbackRunner : runner;
 
   useEffect(() => {
     if (state.status === "running") {
       hasEverStartedRef.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset save status for a new run
+      setSaveStatus("idle");
+      pendingResourceRef.current = null;
+    }
+    if (primaryState.status === "draft" || primaryState.status === "running") {
+      declinedFallbackRef.current = false;
+      setPendingFallback(null);
     }
     if (state.status === "draft" && hasEverStartedRef.current && useFallback) {
       setUseFallback(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.status]);
+  }, [state.status, primaryState.status]);
 
+  // Never silently switch providers (especially local -> cloud): surface a
+  // confirmation prompt and wait for explicit teacher approval.
   useEffect(() => {
     if (
       primaryState.status === "failed" &&
       !useFallback &&
+      !declinedFallbackRef.current &&
       fallbackSession !== null &&
+      fallbackRunner !== null &&
       shouldTriggerFallback(primaryState.error.code)
     ) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time fallback trigger
-      setUseFallback(true);
-      fallbackSession.submit(primaryState.input as unknown).catch(() => {});
+      setPendingFallback(fallbackRunner);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryState.status]);
 
+  const confirmFallback = useCallback(() => {
+    if (
+      primaryState.status !== "failed" ||
+      !fallbackSession ||
+      !fallbackRunner
+    ) {
+      return;
+    }
+    setPendingFallback(null);
+    setUseFallback(true);
+    fallbackSession.submit(primaryState.input as unknown).catch(() => {});
+  }, [primaryState, fallbackSession, fallbackRunner]);
+
+  const declineFallback = useCallback(() => {
+    declinedFallbackRef.current = true;
+    setPendingFallback(null);
+  }, []);
+
   const handleSubmit = useCallback(
     (raw: Record<string, unknown>) => {
+      declinedFallbackRef.current = false;
+      setPendingFallback(null);
       session.submit(raw);
     },
     [session],
   );
 
   const handleAccept = useCallback(async () => {
-    if (state.status !== "review") return;
-    const result = session.accept();
-    if (!result.ok) return;
+    if (state.status !== "review" || saveStatus === "saving") return;
+    setSaveStatus("saving");
     const resource = createQuizResource({
       id: crypto.randomUUID(),
       now: new Date().toISOString(),
@@ -144,38 +184,43 @@ export function useQuizWorkflow({
         workflowId: quizWorkflow.id,
         workflowVersion: quizWorkflow.version,
         executionId: session.executionId,
-        provider:
-          useFallback && fallbackRunner
-            ? fallbackRunner.summary
-            : runner.summary,
+        provider: activeRunner.summary,
       },
     });
     pendingResourceRef.current = resource;
     const saved = await saveResource(resource);
     if (!saved.ok) {
-      setSaveError(true);
-    } else {
-      pendingResourceRef.current = null;
+      setSaveStatus("error");
+      return;
     }
-  }, [state, session, runner, useFallback, fallbackRunner]);
+    pendingResourceRef.current = null;
+    session.accept();
+    setSaveStatus("saved");
+  }, [state, saveStatus, session, activeRunner]);
 
   const handleRetrySave = useCallback(async () => {
     const resource = pendingResourceRef.current;
-    if (!resource) return;
-    setSaveError(false);
+    if (!resource || saveStatus === "saving") return;
+    setSaveStatus("saving");
     const saved = await saveResource(resource);
     if (!saved.ok) {
-      setSaveError(true);
-    } else {
-      pendingResourceRef.current = null;
+      setSaveStatus("error");
+      return;
     }
-  }, []);
+    pendingResourceRef.current = null;
+    session.accept();
+    setSaveStatus("saved");
+  }, [saveStatus, session]);
 
   return {
     state,
     session,
+    activeRunner,
     useFallback,
-    saveError,
+    pendingFallback,
+    saveStatus,
+    confirmFallback,
+    declineFallback,
     handleSubmit,
     handleAccept,
     handleRetrySave,

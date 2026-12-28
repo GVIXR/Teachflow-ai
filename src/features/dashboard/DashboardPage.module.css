@@ -121,7 +121,6 @@
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  overflow: hidden;
 }
 
 .panelHead {
@@ -150,7 +149,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-1);
   background: none;
   border: 0;
   border-radius: var(--radius-sm);
@@ -187,6 +187,11 @@
   text-align: left;
   cursor: pointer;
   transition: background-color var(--transition-fast);
+}
+
+.rows > li:last-child .row {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
 }
 
 .row:hover {

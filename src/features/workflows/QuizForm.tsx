@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
-import type { useMessages } from "../../i18n";
+import { formatFieldError, useMessages } from "../../i18n";
 import type { FieldError } from "../../domain/core/validation";
 import {
   educationLevels,
@@ -106,11 +106,10 @@ export function QuizForm({
     }
   };
 
+  const m = useMessages();
   const fieldError = (field: string): string | undefined => {
     const fe = fieldErrors.find((e) => e.field === field);
-    return fe
-      ? `${fe.code}${fe.params ? ` (${JSON.stringify(fe.params)})` : ""}`
-      : undefined;
+    return fe ? formatFieldError(fe, m) : undefined;
   };
 
   const handleTypeToggle = (type: QuestionType) => {
@@ -160,9 +159,14 @@ export function QuizForm({
             onChange={(e) => setSubject(e.target.value)}
             placeholder={page.subjectPlaceholder}
             aria-invalid={fieldError("subject") ? "true" : undefined}
+            aria-describedby={
+              fieldError("subject") ? "qg-subject-err" : undefined
+            }
           />
           {fieldError("subject") && (
-            <p className={styles.fieldError}>{fieldError("subject")}</p>
+            <p id="qg-subject-err" className={styles.fieldError} role="alert">
+              {fieldError("subject")}
+            </p>
           )}
         </div>
 
@@ -179,9 +183,12 @@ export function QuizForm({
             onChange={(e) => setTopic(e.target.value)}
             placeholder={page.topicPlaceholder}
             aria-invalid={fieldError("topic") ? "true" : undefined}
+            aria-describedby={fieldError("topic") ? "qg-topic-err" : undefined}
           />
           {fieldError("topic") && (
-            <p className={styles.fieldError}>{fieldError("topic")}</p>
+            <p id="qg-topic-err" className={styles.fieldError} role="alert">
+              {fieldError("topic")}
+            </p>
           )}
         </div>
 
@@ -218,9 +225,12 @@ export function QuizForm({
             value={clampedGrade}
             onChange={(e) => setGrade(Number(e.target.value))}
             aria-invalid={fieldError("grade") ? "true" : undefined}
+            aria-describedby={fieldError("grade") ? "qg-grade-err" : undefined}
           />
           {fieldError("grade") && (
-            <p className={styles.fieldError}>{fieldError("grade")}</p>
+            <p id="qg-grade-err" className={styles.fieldError} role="alert">
+              {fieldError("grade")}
+            </p>
           )}
         </div>
 
@@ -237,14 +247,19 @@ export function QuizForm({
             value={questionCount}
             onChange={(e) => setQuestionCount(Number(e.target.value))}
             aria-invalid={fieldError("questionCount") ? "true" : undefined}
+            aria-describedby={
+              fieldError("questionCount") ? "qg-count-err" : undefined
+            }
           />
           {fieldError("questionCount") && (
-            <p className={styles.fieldError}>{fieldError("questionCount")}</p>
+            <p id="qg-count-err" className={styles.fieldError} role="alert">
+              {fieldError("questionCount")}
+            </p>
           )}
         </div>
 
-        <div className={styles.field}>
-          <span className={styles.label}>{page.questionTypesLabel}</span>
+        <fieldset className={styles.fieldGroup}>
+          <legend className={styles.label}>{page.questionTypesLabel}</legend>
           <div className={styles.checkboxGroup}>
             {questionTypes.map((type) => (
               <label key={type} className={styles.checkboxItem}>
@@ -258,9 +273,11 @@ export function QuizForm({
             ))}
           </div>
           {fieldError("questionTypes") && (
-            <p className={styles.fieldError}>{fieldError("questionTypes")}</p>
+            <p id="qg-types-err" className={styles.fieldError} role="alert">
+              {fieldError("questionTypes")}
+            </p>
           )}
-        </div>
+        </fieldset>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="qg-difficulty">
@@ -308,7 +325,20 @@ export function QuizForm({
             value={objectives}
             onChange={(e) => setObjectives(e.target.value)}
             placeholder={page.learningObjectivesPlaceholder}
+            aria-invalid={fieldError("learningObjectives") ? "true" : undefined}
+            aria-describedby={
+              fieldError("learningObjectives") ? "qg-objectives-err" : undefined
+            }
           />
+          {fieldError("learningObjectives") && (
+            <p
+              id="qg-objectives-err"
+              className={styles.fieldError}
+              role="alert"
+            >
+              {fieldError("learningObjectives")}
+            </p>
+          )}
         </div>
       </fieldset>
 

@@ -11,7 +11,11 @@
 }
 
 .cardActive {
-  border-color: color-mix(in srgb, var(--color-pen) 45%, var(--color-rule));
+  border-color: color-mix(
+    in srgb,
+    var(--color-pen) 60%,
+    var(--color-rule-strong)
+  );
 }
 
 .cardBody {

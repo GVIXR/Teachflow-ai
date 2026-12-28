@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { formatFieldError, useMessages, type Messages } from "../../i18n";
 import {
   generateProviderId,
   kindsForProtocol,
@@ -67,11 +67,13 @@ function defaultFormState(): FormState {
   };
 }
 
-function fieldErrorCode(
+function fieldErrorMessage(
   errors: FieldError[],
   field: string,
+  messages: Messages,
 ): string | undefined {
-  return errors.find((e) => e.field === field)?.code;
+  const err = errors.find((e) => e.field === field);
+  return err ? formatFieldError(err, messages) : undefined;
 }
 
 export function ProviderForm({
@@ -310,14 +312,16 @@ export function ProviderForm({
             maxLength={60}
             disabled={isBusy}
             aria-describedby={
-              fieldErrorCode(fieldErrors, "label") ? "pf-label-err" : undefined
+              fieldErrorMessage(fieldErrors, "label", m)
+                ? "pf-label-err"
+                : undefined
             }
-            aria-invalid={!!fieldErrorCode(fieldErrors, "label")}
+            aria-invalid={!!fieldErrorMessage(fieldErrors, "label", m)}
             onChange={(e) => update("label", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "label") && (
-            <p id="pf-label-err" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "label")}
+          {fieldErrorMessage(fieldErrors, "label", m) && (
+            <p id="pf-label-err" className={styles.fieldError} role="alert">
+              {fieldErrorMessage(fieldErrors, "label", m)}
             </p>
           )}
         </div>
@@ -381,15 +385,12 @@ export function ProviderForm({
             maxLength={300}
             disabled={isBusy}
             aria-describedby="pf-url-hint"
-            aria-invalid={!!fieldErrorCode(fieldErrors, "baseUrl")}
+            aria-invalid={!!fieldErrorMessage(fieldErrors, "baseUrl", m)}
             onChange={(e) => update("baseUrl", e.target.value)}
           />
-          {fieldErrorCode(fieldErrors, "baseUrl") ? (
-            <p id="pf-url-hint" className={styles.fieldError}>
-              {fieldErrorCode(fieldErrors, "baseUrl") === "not_allowed" &&
-              form.kind === "local"
-                ? page.hints.baseUrlLocal
-                : page.hints.baseUrlCloud}
+          {fieldErrorMessage(fieldErrors, "baseUrl", m) ? (
+            <p id="pf-url-hint" className={styles.fieldError} role="alert">
+              {fieldErrorMessage(fieldErrors, "baseUrl", m)}
             </p>
           ) : (
             <p id="pf-url-hint" className={styles.hint}>
@@ -406,7 +407,7 @@ export function ProviderForm({
             baseUrl={form.baseUrl}
             value={form.model}
             onChange={(model) => update("model", model)}
-            fieldError={fieldErrorCode(fieldErrors, "model")}
+            fieldError={fieldErrorMessage(fieldErrors, "model", m)}
             disabled={isBusy}
           />
         </div>
@@ -537,12 +538,16 @@ export function ProviderForm({
 
                 {/* Removing indicator */}
                 {credPhase === "removing" && (
-                  <p className={styles.hint}>{page.savingApiKey}</p>
+                  <p className={styles.hint} role="status">
+                    {page.savingApiKey}
+                  </p>
                 )}
 
                 {/* Credential errors */}
                 {credError && (
-                  <p className={styles.credentialError}>{credError}</p>
+                  <p className={styles.credentialError} role="alert">
+                    {credError}
+                  </p>
                 )}
               </>
             )}
@@ -570,7 +575,7 @@ export function ProviderForm({
       )}
 
       {(phase === "save-error" || phase === "delete-error") && errorMessage && (
-        <p className={styles.saveError}>
+        <p className={styles.saveError} role="alert">
           {phase === "delete-error" ? page.deleteError : page.saveError}
         </p>
       )}
@@ -585,6 +590,7 @@ export function ProviderForm({
         {mode === "edit" && providerId && (
           <Button
             type="button"
+            variant="danger"
             disabled={isBusy}
             className={styles.deleteButton}
             onClick={handleDelete}

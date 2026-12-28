@@ -178,7 +178,9 @@ describe("QuizWorkflow", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Regenerate" })).toBeDefined();
-      expect(screen.getByRole("button", { name: "Edit" })).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Edit details" }),
+      ).toBeDefined();
     });
   });
 
@@ -259,6 +261,7 @@ describe("QuizWorkflow", () => {
     await waitFor(() => {
       expect(screen.getByText("Could not save the quiz.")).toBeDefined();
       expect(screen.getByRole("button", { name: "Retry Save" })).toBeDefined();
+      expect(screen.queryByText("Quiz Saved")).toBeNull();
     });
 
     // Click retry → saveResource succeeds → error clears, accepted state shown
@@ -270,7 +273,7 @@ describe("QuizWorkflow", () => {
     });
   });
 
-  it("shows fallback banner and review when primary fails with provider_unavailable", async () => {
+  it("asks before switching to fallback when primary fails with provider_unavailable", async () => {
     const fallback: ProviderConfig = {
       id: "fallback-ollama",
       label: "Ollama Fallback",
@@ -310,9 +313,23 @@ describe("QuizWorkflow", () => {
     fillAndSubmit();
 
     await waitFor(() => {
+      expect(screen.getByText("Primary AI service failed")).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Try with Ollama Fallback" }),
+      ).toBeDefined();
+    });
+    // Must not silently call the fallback before the teacher confirms.
+    expect(callCount).toBe(1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Try with Ollama Fallback" }),
+    );
+
+    await waitFor(() => {
       expect(screen.getByText("Using fallback: Ollama Fallback")).toBeDefined();
       expect(screen.getByText("Math Quiz")).toBeDefined();
     });
+    expect(callCount).toBe(2);
   });
 
   it("stops the backend run with the same run id when cancelled", async () => {

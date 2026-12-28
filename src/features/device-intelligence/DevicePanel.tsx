@@ -23,14 +23,19 @@ type PagePhase = "loading" | "ready" | "error";
 
 function Frame({
   description,
+  action,
   children,
 }: {
   description: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div>
-      <p className={styles.intro}>{description}</p>
+      <div className={styles.headerRow}>
+        <p className={styles.intro}>{description}</p>
+        {action}
+      </div>
       {children}
     </div>
   );
@@ -112,13 +117,14 @@ export function DevicePanel() {
   }
 
   return (
-    <Frame description={page.description}>
-      <div className={styles.headerRow}>
+    <Frame
+      description={page.description}
+      action={
         <Button onClick={load} disabled={refreshing} size="sm">
           {refreshing ? page.refreshing : page.refreshButton}
         </Button>
-      </div>
-
+      }
+    >
       {hardware && (
         <>
           <section className={styles.section}>
@@ -392,7 +398,7 @@ function ModelGroup({
     variant === "comfortable" ? styles.modelComfortable : styles.modelPossible;
 
   return (
-    <div className={styles.modelGroup}>
+    <div>
       <h3 className={styles.modelGroupTitle}>
         {title}
         <span className={styles.modelGroupHint}> — {hint}</span>

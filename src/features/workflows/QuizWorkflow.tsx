@@ -34,8 +34,12 @@ export function QuizWorkflow({
   const {
     state,
     session,
+    activeRunner,
     useFallback,
-    saveError,
+    pendingFallback,
+    saveStatus,
+    confirmFallback,
+    declineFallback,
     handleSubmit,
     handleAccept,
     handleRetrySave,
@@ -58,11 +62,12 @@ export function QuizWorkflow({
   }
 
   if (state.status === "running") {
-    const current = useFallback && fallbackRunner ? fallbackRunner : runner;
     return (
-      <div className={styles.runningState}>
-        <p>{format(page.generatingWith, { name: current.summary.label })}</p>
-        {current.type === "agent" && (
+      <div className={styles.runningState} role="status" aria-live="polite">
+        <p>
+          {format(page.generatingWith, { name: activeRunner.summary.label })}
+        </p>
+        {activeRunner.type === "agent" && (
           <p className={styles.hint}>{page.agentSlowHint}</p>
         )}
         <Button onClick={() => session.cancel()}>{page.cancel}</Button>
@@ -72,8 +77,8 @@ export function QuizWorkflow({
 
   const fallbackBanner =
     useFallback && fallbackRunner ? (
-      <p className={styles.fallbackBanner}>
-        {page.fallbackBanner.replace("{{name}}", fallbackRunner.summary.label)}
+      <p className={styles.fallbackBanner} role="status">
+        {format(page.fallbackBanner, { name: fallbackRunner.summary.label })}
       </p>
     ) : null;
 
@@ -81,10 +86,21 @@ export function QuizWorkflow({
     return (
       <>
         {fallbackBanner}
+        {saveStatus === "error" && (
+          <div className={styles.saveErrorBanner} role="alert">
+            <span>{page.saveError}</span>
+            <Button size="sm" onClick={handleRetrySave}>
+              {page.retrySave}
+            </Button>
+          </div>
+        )}
         <QuizReview
           quiz={state.output}
           labels={labels}
           page={page}
+          runnerSummary={activeRunner.summary}
+          saving={saveStatus === "saving"}
+          onEdit={() => session.edit()}
           onRegenerate={() => session.regenerate()}
           onAccept={handleAccept}
         />
@@ -94,16 +110,10 @@ export function QuizWorkflow({
 
   if (state.status === "accepted") {
     return (
-      <div className={styles.successBanner}>
+      <div className={styles.successBanner} role="status">
         {fallbackBanner}
         <h2>{page.acceptedTitle}</h2>
         <p>{page.acceptedBody}</p>
-        {saveError && (
-          <>
-            <p className={styles.errorMessage}>{page.saveError}</p>
-            <Button onClick={handleRetrySave}>{page.retrySave}</Button>
-          </>
-        )}
         <div className={styles.successActions}>
           <Button variant="primary" onClick={() => navigate("resources")}>
             {page.goToResources}
@@ -121,6 +131,58 @@ export function QuizWorkflow({
         : state.error.code === "unsupported_protocol"
           ? page.unsupportedProtocol
           : page.providerError;
+
+    if (pendingFallback) {
+      const fbSummary = pendingFallback.summary;
+      const fbKind = labels.providerKinds[fbSummary.kind];
+      const costHint =
+        fbSummary.kind === "cloud"
+          ? format(page.fallbackCostCloud, { fallback: fbSummary.label })
+          : format(page.fallbackCostLocal, { fallback: fbSummary.label });
+      return (
+        <>
+          <div
+            className={styles.fallbackConfirm}
+            role="alertdialog"
+            aria-labelledby="fallback-confirm-title"
+          >
+            <h2
+              id="fallback-confirm-title"
+              className={styles.fallbackConfirmTitle}
+            >
+              {page.fallbackConfirmTitle}
+            </h2>
+            <p className={styles.fallbackConfirmBody}>
+              {format(page.fallbackConfirmBody, {
+                primary: runner.summary.label,
+                fallback: fbSummary.label,
+                model: fbSummary.model,
+                kind: fbKind,
+              })}
+            </p>
+            <p className={styles.fallbackConfirmMeta}>{costHint}</p>
+            <div className={styles.fallbackConfirmActions}>
+              <Button variant="primary" onClick={confirmFallback}>
+                {format(page.fallbackConfirmAction, {
+                  fallback: fbSummary.label,
+                })}
+              </Button>
+              <Button onClick={declineFallback}>
+                {format(page.fallbackDeclineAction, {
+                  primary: runner.summary.label,
+                })}
+              </Button>
+            </div>
+          </div>
+          <ErrorState
+            title={errorMsg}
+            details={state.error.message}
+            detailsLabel={m.states.errorDetails}
+          />
+        </>
+      );
+    }
+
     return (
       <>
         <ErrorState
@@ -130,10 +192,10 @@ export function QuizWorkflow({
         />
         <p className={styles.hint}>{page.retryHint}</p>
         <div className={styles.actions}>
-          <Button onClick={() => session.regenerate()}>
+          <Button variant="primary" onClick={() => session.regenerate()}>
             {page.regenerate}
           </Button>
-          <Button onClick={() => session.edit()}>{page.editQuestion}</Button>
+          <Button onClick={() => session.edit()}>{page.editDetails}</Button>
         </div>
       </>
     );
@@ -141,9 +203,15 @@ export function QuizWorkflow({
 
   if (state.status === "cancelled") {
     return (
-      <div className={styles.actions}>
-        <Button onClick={() => session.regenerate()}>{page.regenerate}</Button>
-        <Button onClick={() => session.edit()}>{page.editQuestion}</Button>
+      <div className={styles.cancelledState} role="status">
+        <h2>{page.cancelledTitle}</h2>
+        <p>{page.cancelledBody}</p>
+        <div className={styles.successActions}>
+          <Button variant="primary" onClick={() => session.regenerate()}>
+            {page.regenerate}
+          </Button>
+          <Button onClick={() => session.edit()}>{page.editDetails}</Button>
+        </div>
       </div>
     );
   }

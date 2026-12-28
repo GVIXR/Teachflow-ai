@@ -1,0 +1,253 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
+import { format, useMessages } from "../../i18n";
+import { formatQuizText, quizTextFilename } from "../../domain/quiz/formatText";
+import type { Quiz, QuizQuestion } from "../../domain/quiz/output";
+import styles from "./QuizQuestionView.module.css";
+
+/**
+ * Shared full-width, compact 2-column quiz sheet used by both QuizReview and
+ * ResourceDetail. Supports toggling the answer key and copying/downloading
+ * plain text (student copy or teacher answer key).
+ */
+export function QuizQuestionView({
+  quiz,
+  defaultShowAnswers = true,
+  heading,
+}: {
+  quiz: Quiz;
+  defaultShowAnswers?: boolean;
+  heading?: string;
+}) {
+  const m = useMessages();
+  const qg = m.pages.quizGenerator;
+  const labels = m.labels;
+
+  const [showAnswers, setShowAnswers] = useState(defaultShowAnswers);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== undefined) {
+        window.clearTimeout(timerRef.current);
+      }
+    },
+    [],
+  );
+
+  const buildText = () =>
+    formatQuizText(quiz, {
+      includeAnswers: showAnswers,
+      labels: {
+        question: qg.question,
+        of: qg.of,
+        answerKeyHeading: qg.answerKeyHeading,
+        answerLabel: qg.answerLabel,
+        answerTrue: qg.answerTrue,
+        answerFalse: qg.answerFalse,
+        sampleAnswerLabel: qg.sampleAnswerLabel,
+        guidanceLabel: qg.guidanceLabel,
+        explanationLabel: qg.explanationLabel,
+        questionTypes: labels.questionTypes,
+      },
+    });
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(buildText());
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => setCopyState("idle"), 2500);
+  };
+
+  const handleDownloadTxt = () => {
+    const text = buildText();
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = quizTextFilename(quiz.title, showAnswers);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const total = quiz.questions.length;
+
+  return (
+    <div>
+      <div className={styles.toolbar}>
+        <div className={styles.toolbarGroup}>
+          {heading && <strong>{heading}</strong>}
+          <Button
+            size="sm"
+            variant={showAnswers ? "soft" : "secondary"}
+            aria-pressed={showAnswers}
+            onClick={() => setShowAnswers((prev) => !prev)}
+          >
+            <Icon name={showAnswers ? "eye" : "eyeOff"} size={16} />
+            {showAnswers ? qg.hideAnswerKey : qg.showAnswerKey}
+          </Button>
+        </div>
+        <div className={styles.toolbarGroup}>
+          <Button size="sm" onClick={handleCopy}>
+            <Icon name={copyState === "copied" ? "check" : "copy"} size={16} />
+            {copyState === "copied" ? qg.copiedTxt : qg.copyTxt}
+          </Button>
+          <Button size="sm" onClick={handleDownloadTxt}>
+            <Icon name="download" size={16} />
+            {showAnswers ? qg.downloadAnswerKeyTxt : qg.downloadStudentTxt}
+          </Button>
+          {copyState === "failed" && (
+            <span className={styles.copyError} role="alert">
+              {qg.copyFailed}
+            </span>
+          )}
+          {copyState === "copied" && (
+            <span className={styles.copyStatus} role="status">
+              {qg.copiedTxt}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <ol className={styles.grid}>
+        {quiz.questions.map((q, i) => (
+          <li key={i}>
+            <QuestionCard
+              question={q}
+              showAnswers={showAnswers}
+              correctLabel={qg.correctLabel}
+              questionHeader={format(qg.questionOf, {
+                index: i + 1,
+                total,
+              })}
+              typeLabel={labels.questionTypes[q.type]}
+              answerTrue={qg.answerTrue}
+              answerFalse={qg.answerFalse}
+              sampleAnswerLabel={qg.sampleAnswerLabel}
+              guidanceLabel={qg.guidanceLabel}
+              explanationLabel={qg.explanationLabel}
+            />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function QuestionCard({
+  question,
+  showAnswers,
+  correctLabel,
+  questionHeader,
+  typeLabel,
+  answerTrue,
+  answerFalse,
+  sampleAnswerLabel,
+  guidanceLabel,
+  explanationLabel,
+}: {
+  question: QuizQuestion;
+  showAnswers: boolean;
+  correctLabel: string;
+  questionHeader: string;
+  typeLabel: string;
+  answerTrue: string;
+  answerFalse: string;
+  sampleAnswerLabel: string;
+  guidanceLabel: string;
+  explanationLabel: string;
+}) {
+  const hasFooter =
+    showAnswers &&
+    ((question.type === "multiple-choice" && Boolean(question.explanation)) ||
+      question.type === "true-false" ||
+      question.type === "short-answer" ||
+      (question.type === "essay" && Boolean(question.guidance)));
+
+  return (
+    <article className={styles.card}>
+      <div className={styles.cardHeader}>
+        <span className={styles.questionNum}>{questionHeader}</span>
+        <span className={styles.typeBadge}>{typeLabel}</span>
+      </div>
+
+      <p className={styles.prompt}>{question.prompt}</p>
+
+      {question.type === "multiple-choice" && (
+        <ul className={styles.optionList}>
+          {question.options.map((opt, oi) => {
+            const isCorrect = showAnswers && oi === question.correctOption;
+            return (
+              <li
+                key={oi}
+                className={isCorrect ? styles.optionCorrect : styles.optionItem}
+              >
+                <span className={styles.optionText}>
+                  {String.fromCharCode(65 + oi)}. {opt}
+                </span>
+                {isCorrect && (
+                  <span className={styles.correctCue}>
+                    <Icon name="check" size={14} />
+                    {correctLabel}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {hasFooter && (
+        <div className={styles.answerBlock}>
+          {question.type === "multiple-choice" && question.explanation && (
+            <p className={styles.answerRow}>
+              <span className={styles.answerLabel}>{explanationLabel} </span>
+              {question.explanation}
+            </p>
+          )}
+          {question.type === "true-false" && (
+            <>
+              <p className={styles.answerRow}>
+                <span className={styles.answerLabel}>
+                  {question.answer ? answerTrue : answerFalse}
+                </span>
+              </p>
+              {question.explanation && (
+                <p className={styles.answerRow}>
+                  <span className={styles.answerLabel}>
+                    {explanationLabel}{" "}
+                  </span>
+                  {question.explanation}
+                </p>
+              )}
+            </>
+          )}
+          {question.type === "short-answer" && (
+            <p className={styles.answerRow}>
+              <span className={styles.answerLabel}>{sampleAnswerLabel} </span>
+              {question.sampleAnswer}
+            </p>
+          )}
+          {question.type === "essay" && question.guidance && (
+            <p className={styles.answerRow}>
+              <span className={styles.answerLabel}>{guidanceLabel} </span>
+              {question.guidance}
+            </p>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

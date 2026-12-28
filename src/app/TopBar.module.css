@@ -37,7 +37,10 @@
 }
 
 .crumbLink {
-  padding: var(--space-1) 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) var(--space-1);
   background: none;
   border: 0;
   border-radius: var(--radius-sm);

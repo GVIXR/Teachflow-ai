@@ -7,6 +7,22 @@ export const en = {
   app: {
     name: "TeachFlow AI",
   },
+  validation: {
+    required: "This field is required.",
+    tooLong: "Must be {max} characters or fewer.",
+    tooLongGeneric: "This value is too long.",
+    notInteger: "Enter a whole number.",
+    outOfRange: "Enter a value between {min} and {max}.",
+    outOfRangeMax: "Enter {max} or fewer items.",
+    outOfRangeGeneric: "This value is out of range.",
+    invalidOption: "Choose one of the available options.",
+    duplicate: "Remove duplicate entries.",
+    invalidFormat: "Enter a valid format.",
+    notAllowed: "This value is not allowed.",
+    httpsRequired: "Cloud providers must use an HTTPS address.",
+    loopbackRequired:
+      "Local providers must point to this computer (localhost or 127.0.0.1).",
+  },
   nav: {
     label: "Main navigation",
     breadcrumb: "Breadcrumb",
@@ -209,6 +225,9 @@ export const en = {
       title: "AI providers",
       description:
         "Cloud services and models on this computer that plugins can use. API keys stay in your system's secure storage.",
+      advancedTitle: "Advanced: API key & local URL providers",
+      advancedSummary:
+        "Optional manual setup for OpenAI, Anthropic, OpenAI-compatible endpoints, or local Ollama servers.",
       back: "Back to AI services",
       cloudTitle: "Cloud",
       cloudHint: "Requests go over the internet to the service.",
@@ -268,7 +287,11 @@ export const en = {
         modelSource: "Model Source",
         suggestedModel: "Suggested Model",
         customModel: "Custom Model ID",
+        modelFromOllama: "From Ollama",
+        modelCustom: "Custom",
       },
+      refreshModels: "Refresh",
+      refreshModelsLabel: "Refresh Ollama model list",
       hints: {
         baseUrlCloud: "Must use HTTPS, e.g. https://api.openai.com/v1",
         baseUrlLocal:
@@ -366,6 +389,33 @@ export const en = {
         "Check the generated quiz before saving it as a resource.",
       question: "Question",
       of: "of",
+      questionOf: "Question {index} of {total}",
+      saving: "Saving…",
+      showAnswerKey: "Show answer key",
+      hideAnswerKey: "Hide answer key",
+      correctLabel: "Correct",
+      answerKeyHeading: "Teacher copy — Answer key included",
+      answerLabel: "Answer:",
+      explanationLabel: "Explanation:",
+      copyTxt: "Copy text",
+      copiedTxt: "Copied",
+      copyFailed: "Could not copy. Try downloading the .txt file.",
+      downloadStudentTxt: "Download .txt (Student)",
+      downloadAnswerKeyTxt: "Download .txt (Answer key)",
+      editDetails: "Edit details",
+      generatedWith: "Generated with {name} · {model} ({kind})",
+      cancelledTitle: "Generation cancelled",
+      cancelledBody:
+        "No quiz was saved. Your topic and settings are still intact.",
+      fallbackConfirmTitle: "Primary AI service failed",
+      fallbackConfirmBody:
+        "{primary} could not finish this request. Would you like to try again using {fallback} ({model}, {kind}) instead?",
+      fallbackCostCloud:
+        "Requests will be sent over the internet to {fallback} and may incur API billing.",
+      fallbackCostLocal:
+        "Requests will stay on this computer using {fallback}.",
+      fallbackConfirmAction: "Try with {fallback}",
+      fallbackDeclineAction: "Stay on {primary}",
       acceptedTitle: "Quiz Saved",
       acceptedBody: "Your quiz was saved to My Resources.",
       goToResources: "Open My Resources",
@@ -386,8 +436,7 @@ export const en = {
       retrySave: "Retry Save",
       staleConfig:
         "A provider in your workflow routing no longer exists. Update it in Settings, AI services, or set an active provider.",
-      fallbackBanner: "Using fallback: {{name}}",
-      fallbackSuccess: "Generated with fallback provider",
+      fallbackBanner: "Using fallback: {name}",
       retryHint: "Try again or choose a different provider.",
       answerTrue: "True",
       answerFalse: "False",

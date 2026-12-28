@@ -1,14 +1,16 @@
-.intro {
-  max-width: var(--measure);
-  margin-bottom: var(--space-4);
-  color: var(--color-ink-muted);
-}
-
 .headerRow {
   display: flex;
-  justify-content: flex-end;
-  margin: calc(-1 * (var(--control-height-sm) + var(--space-4))) 0
-    var(--space-4);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.intro {
+  max-width: var(--measure);
+  margin: 0;
+  color: var(--color-ink-muted);
 }
 
 .section {
@@ -144,9 +146,6 @@
   max-width: var(--measure);
 }
 
-.modelGroup {
-}
-
 .modelGroupTitle {
   margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
@@ -177,11 +176,19 @@
 }
 
 .modelComfortable {
-  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-rule));
+  border-color: color-mix(
+    in srgb,
+    var(--color-success) 65%,
+    var(--color-rule-strong)
+  );
 }
 
 .modelPossible {
-  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-rule));
+  border-color: color-mix(
+    in srgb,
+    var(--color-warning) 65%,
+    var(--color-rule-strong)
+  );
 }
 
 .modelName {
@@ -210,7 +217,7 @@
   border-radius: var(--radius-sm);
   padding: 0.1em var(--space-2);
   color: var(--color-ink);
-  font-family: var(--font-ui);
+  font-family: var(--font-mono);
 }
 
 .disclaimerNote {

@@ -170,69 +170,88 @@ export function AiServicesPanel() {
 
   return (
     <>
-      <section className={styles.section} aria-labelledby="providers-title">
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 id="providers-title" className={styles.sectionTitle}>
-              {page.title}
-            </h2>
-            <p className={styles.sectionBody}>{page.description}</p>
-          </div>
-          {providers.length > 0 && (
-            <Button variant="primary" onClick={() => setView("add")}>
-              <Icon name="plus" size={18} />
-              {page.addProvider}
-            </Button>
-          )}
-        </div>
-
-        {providers.length === 0 ? (
-          <EmptyState
-            title={page.emptyTitle}
-            body={page.emptyBody}
-            action={
-              <Button variant="primary" onClick={() => setView("add")}>
-                <Icon name="plus" size={18} />
-                {page.addProvider}
-              </Button>
-            }
-          />
-        ) : (
-          groups.map((group) => (
-            <div key={group.kind} className={styles.group}>
-              <h3 className={styles.groupTitle}>
-                <Icon
-                  name={group.kind === "cloud" ? "cloud" : "laptop"}
-                  size={16}
-                />
-                {group.title}
-                <span className={styles.groupHint}>{group.hint}</span>
-              </h3>
-              <ul className={styles.list}>
-                {group.items.map((p) => (
-                  <li key={p.id}>
-                    <ProviderCard
-                      provider={p}
-                      isActive={p.id === activeProviderId}
-                      onEdit={() => setView({ edit: p.id })}
-                      onSetActive={() => handleSetActive(p.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        )}
-      </section>
-
-      {providers.length > 0 && (
-        <WorkflowRouting
-          providers={providers}
-          activeProviderId={activeProviderId}
-        />
-      )}
       <AgentsSection />
       <McpSection />
+
+      <details
+        className={styles.advanced}
+        open={providers.length > 0 ? true : undefined}
+      >
+        <summary className={styles.advancedSummary}>
+          <span>
+            <span className={styles.advancedTitle}>{page.advancedTitle}</span>
+            <span className={styles.advancedHint}>{page.advancedSummary}</span>
+          </span>
+          <Icon
+            name="chevronRight"
+            size={18}
+            className={styles.advancedChevron}
+          />
+        </summary>
+        <div className={styles.advancedBody}>
+          <section className={styles.section} aria-labelledby="providers-title">
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2 id="providers-title" className={styles.sectionTitle}>
+                  {page.title}
+                </h2>
+                <p className={styles.sectionBody}>{page.description}</p>
+              </div>
+              {providers.length > 0 && (
+                <Button variant="primary" onClick={() => setView("add")}>
+                  <Icon name="plus" size={18} />
+                  {page.addProvider}
+                </Button>
+              )}
+            </div>
+
+            {providers.length === 0 ? (
+              <EmptyState
+                title={page.emptyTitle}
+                body={page.emptyBody}
+                action={
+                  <Button variant="primary" onClick={() => setView("add")}>
+                    <Icon name="plus" size={18} />
+                    {page.addProvider}
+                  </Button>
+                }
+              />
+            ) : (
+              groups.map((group) => (
+                <div key={group.kind} className={styles.group}>
+                  <h3 className={styles.groupTitle}>
+                    <Icon
+                      name={group.kind === "cloud" ? "cloud" : "laptop"}
+                      size={16}
+                    />
+                    {group.title}
+                    <span className={styles.groupHint}>{group.hint}</span>
+                  </h3>
+                  <ul className={styles.list}>
+                    {group.items.map((p) => (
+                      <li key={p.id}>
+                        <ProviderCard
+                          provider={p}
+                          isActive={p.id === activeProviderId}
+                          onEdit={() => setView({ edit: p.id })}
+                          onSetActive={() => handleSetActive(p.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+          </section>
+
+          {providers.length > 0 && (
+            <WorkflowRouting
+              providers={providers}
+              activeProviderId={activeProviderId}
+            />
+          )}
+        </div>
+      </details>
     </>
   );
 }

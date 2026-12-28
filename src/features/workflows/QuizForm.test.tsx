@@ -39,11 +39,11 @@ describe("QuizForm", () => {
     expect(screen.getByRole("button", { name: "Generate Quiz" })).toBeTruthy();
   });
 
-  it("displays field validation errors", () => {
+  it("displays localized field validation errors", () => {
     const errors: FieldError[] = [{ field: "subject", code: "required" }];
     wrap(<FormWithMessages {...baseProps} fieldErrors={errors} />);
 
-    expect(screen.getByText("required")).toBeTruthy();
+    expect(screen.getByText("This field is required.")).toBeTruthy();
   });
 
   it("calls onSubmit with form data when submitted", () => {

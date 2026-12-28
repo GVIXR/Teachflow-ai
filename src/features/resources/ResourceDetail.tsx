@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
 import { deleteResource, getResource } from "../../lib/storage";
+import { QuizQuestionView } from "../workflows/QuizQuestionView";
 import styles from "./ResourceDetail.module.css";
 
 function formatDate(iso: string): string {
@@ -89,7 +91,8 @@ export function ResourceDetail({
   return (
     <Page title={title}>
       <button type="button" className={styles.backButton} onClick={onBack}>
-        ← {detail.back}
+        <Icon name="arrowLeft" size={16} />
+        {detail.back}
       </button>
 
       {loading ? (
@@ -154,25 +157,18 @@ export function ResourceDetail({
                   count: String(resource.content.questions.length),
                 })}
               </h2>
-              <ol className={styles.questions}>
-                {resource.content.questions.map((q, i) => (
-                  <li key={i} className={styles.question}>
-                    <span className={styles.questionType}>
-                      {labels.questionTypes[q.type]}
-                    </span>
-                    <p className={styles.questionPrompt}>{q.prompt}</p>
-                  </li>
-                ))}
-              </ol>
+              <QuizQuestionView
+                quiz={{
+                  title: resource.title,
+                  questions: resource.content.questions,
+                }}
+                defaultShowAnswers
+              />
             </section>
           )}
 
           <div className={styles.dangerZone}>
-            <Button
-              variant="secondary"
-              disabled={deleting}
-              onClick={handleDelete}
-            >
+            <Button variant="danger" disabled={deleting} onClick={handleDelete}>
               {detail.deleteButton}
             </Button>
             {deleteError && (

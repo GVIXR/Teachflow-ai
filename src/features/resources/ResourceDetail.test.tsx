@@ -1,0 +1,182 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { Resource } from "../../domain/resources";
+import { I18nProvider } from "../../i18n";
+import { deleteResource, getResource } from "../../lib/storage";
+import { ResourceDetail } from "./ResourceDetail";
+
+vi.mock("../../lib/storage", () => ({
+  getResource: vi.fn(),
+  deleteResource: vi.fn(),
+}));
+
+const mockGet = vi.mocked(getResource);
+const mockDelete = vi.mocked(deleteResource);
+
+const resource: Resource<"quiz"> = {
+  id: "r1",
+  kind: "quiz",
+  title: "Earth science review",
+  content: {
+    title: "Earth science review",
+    questions: [
+      {
+        type: "multiple-choice",
+        prompt: "Which planet is closest to the Sun?",
+        options: ["Venus", "Mercury", "Mars"],
+        correctOption: 1,
+        explanation: "Mercury has the closest orbit.",
+      },
+      {
+        type: "true-false",
+        prompt: "The Moon is a planet.",
+        answer: false,
+        explanation: "The Moon orbits Earth.",
+      },
+      {
+        type: "short-answer",
+        prompt: "Name Earth's natural satellite.",
+        sampleAnswer: "The Moon.",
+      },
+      {
+        type: "essay",
+        prompt: "Explain Earth's seasons.",
+        guidance: "Discuss axial tilt and orbit.",
+      },
+    ],
+  },
+  metadata: {
+    createdAt: "2025-01-01T00:00:00.000Z",
+    updatedAt: "2025-01-02T00:00:00.000Z",
+    language: "en",
+    subject: "Science",
+    topic: "Space",
+    educationLevel: "lower-secondary",
+    grade: 7,
+    tags: ["astronomy"],
+    origin: {
+      workflowId: "quiz-generator",
+      workflowVersion: 1,
+      executionId: "run-1",
+      provider: {
+        providerId: "provider-1",
+        label: "TutorCloud",
+        kind: "cloud",
+        model: "model-1",
+      },
+    },
+  },
+};
+
+function renderDetail(onBack = vi.fn(), onDeleted = vi.fn()) {
+  render(
+    <I18nProvider>
+      <ResourceDetail id="r1" onBack={onBack} onDeleted={onDeleted} />
+    </I18nProvider>,
+  );
+  return { onBack, onDeleted };
+}
+
+describe("ResourceDetail", () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockDelete.mockReset();
+    mockGet.mockResolvedValue({ ok: true, value: resource });
+    mockDelete.mockResolvedValue({ ok: true, value: true });
+  });
+
+  afterEach(() => cleanup());
+
+  it("renders every question type with its saved key and supporting content", async () => {
+    renderDetail();
+
+    expect(
+      await screen.findByText("Which planet is closest to the Sun?"),
+    ).toBeTruthy();
+    expect(screen.getByText("Venus")).toBeTruthy();
+    expect(screen.getByText("Mercury")).toBeTruthy();
+    expect(screen.getByText(/Correct/)).toBeTruthy();
+    expect(screen.getByText("Mercury has the closest orbit.")).toBeTruthy();
+    expect(screen.getAllByText(/False/)).toHaveLength(2);
+    expect(screen.getByText(/orbits Earth/)).toBeTruthy();
+    expect(screen.getByText("The Moon.")).toBeTruthy();
+    expect(screen.getByText("Discuss axial tilt and orbit.")).toBeTruthy();
+  });
+
+  it("hides answer material when the answer-key toggle is off and restores it", async () => {
+    renderDetail();
+    await screen.findByText(/Correct/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide answer key" }));
+
+    expect(screen.queryByText(/Correct/)).toBeNull();
+    expect(screen.queryByText("Mercury has the closest orbit.")).toBeNull();
+    expect(screen.queryByText("The Moon orbits Earth.")).toBeNull();
+    expect(screen.getByText("Mercury")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show answer key" }));
+    expect(await screen.findByText(/Correct/)).toBeTruthy();
+  });
+
+  it("keeps metadata, provenance, and back behavior", async () => {
+    const { onBack } = renderDetail();
+    expect(await screen.findByText("Science")).toBeTruthy();
+    expect(screen.getByText("Space")).toBeTruthy();
+    expect(screen.getByText("TutorCloud (Cloud)")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Back to list/ }));
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("renders safely when optional explanation and essay guidance are absent", async () => {
+    mockGet.mockResolvedValue({
+      ok: true,
+      value: {
+        ...resource,
+        content: {
+          title: resource.title,
+          questions: [
+            {
+              type: "multiple-choice",
+              prompt: "Pick a star.",
+              options: ["Sun", "Stone"],
+              correctOption: 0,
+            },
+            { type: "essay", prompt: "Describe the sky." },
+          ],
+        },
+      },
+    });
+    renderDetail();
+
+    expect(await screen.findByText("Pick a star.")).toBeTruthy();
+    expect(screen.getByText("Sun")).toBeTruthy();
+    expect(screen.getByText("Describe the sky.")).toBeTruthy();
+    expect(screen.queryByText("Explanation:")).toBeNull();
+    expect(screen.queryByText("Guidance:")).toBeNull();
+  });
+
+  it("confirms deletion before calling storage", async () => {
+    const { onDeleted } = renderDetail();
+    await screen.findByText("Earth science review");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Resource" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toContain('Delete "Earth science review"?');
+    expect(mockDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete Resource" }),
+    );
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+    expect(mockDelete).toHaveBeenCalledWith("r1");
+  });
+});

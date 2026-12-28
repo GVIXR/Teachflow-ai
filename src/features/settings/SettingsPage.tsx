@@ -28,7 +28,12 @@ type Phase =
 
 export function SettingsPage() {
   const m = useMessages();
-  const { locale, setLocale, error: localeError } = useLocale();
+  const {
+    locale,
+    setLocale,
+    rememberPreferences,
+    saveError: localeSaveError,
+  } = useLocale();
   const page = m.pages.settings;
   const labels = m.labels;
 
@@ -87,6 +92,7 @@ export function SettingsPage() {
     setError(null);
     const result = await savePreferences(prefs);
     if (result.ok) {
+      rememberPreferences(p);
       setPhase("saved");
       clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => {
@@ -152,11 +158,13 @@ export function SettingsPage() {
 
   const changeLocale = async (next: UiLocale) => {
     if (!prefs) return;
-    const previous = prefs.uiLocale;
-    setPrefs((prev) => (prev ? { ...prev, uiLocale: next } : prev));
-    const saved = await setLocale(next, { ...prefs, uiLocale: next });
+    const previous = locale;
+    setPrefs((current) => (current ? { ...current, uiLocale: next } : current));
+    const saved = await setLocale(next);
     if (!saved) {
-      setPrefs((prev) => (prev ? { ...prev, uiLocale: previous } : prev));
+      setPrefs((current) =>
+        current ? { ...current, uiLocale: previous } : current,
+      );
     }
   };
 
@@ -255,7 +263,7 @@ export function SettingsPage() {
               ))}
             </select>
             <p className={styles.hint}>{page.fields.uiLocale.description}</p>
-            {localeError && (
+            {localeSaveError && (
               <p className={styles.saveError} role="alert">
                 {page.saveError}
               </p>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
 import { formatFieldError, useMessages } from "../../i18n";
 import type { FieldError } from "../../domain/core/validation";
@@ -22,6 +22,7 @@ export function QuizForm({
   page,
   fieldErrors,
   draft,
+  onDraftChange,
   onSubmit,
 }: {
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
@@ -29,6 +30,7 @@ export function QuizForm({
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   fieldErrors: FieldError[];
   draft: unknown;
+  onDraftChange?: (draft: Record<string, unknown>) => void;
   onSubmit: (raw: Record<string, unknown>) => void;
 }) {
   const draftRecord =
@@ -97,6 +99,35 @@ export function QuizForm({
 
   const range = gradeRanges[educationLevel];
   const clampedGrade = Math.max(range.min, Math.min(range.max, grade));
+
+  useEffect(() => {
+    if (!onDraftChange) return;
+    onDraftChange({
+      subject,
+      topic,
+      educationLevel,
+      grade: clampedGrade,
+      questionCount,
+      questionTypes: selectedTypes,
+      difficulty,
+      outputLanguage,
+      learningObjectives: objectives
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    });
+  }, [
+    onDraftChange,
+    subject,
+    topic,
+    educationLevel,
+    clampedGrade,
+    questionCount,
+    selectedTypes,
+    difficulty,
+    outputLanguage,
+    objectives,
+  ]);
 
   const handleLevelChange = (level: EducationLevel) => {
     setEducationLevel(level);

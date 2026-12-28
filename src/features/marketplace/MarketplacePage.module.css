@@ -33,6 +33,17 @@
   list-style: none;
 }
 
+@media (max-width: 1024px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .arrow {
+    display: none;
+  }
+}
+
 .step {
   position: relative;
   display: flex;

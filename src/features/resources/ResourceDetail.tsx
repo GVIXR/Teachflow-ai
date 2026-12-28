@@ -39,6 +39,7 @@ export function ResourceDetail({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
@@ -72,10 +73,6 @@ export function ResourceDetail({
   const handleDelete = async () => {
     if (!resource) return;
     setDeleteError(false);
-    const confirmed = window.confirm(
-      format(detail.deleteConfirm, { title: resource.title }),
-    );
-    if (!confirmed) return;
     setDeleting(true);
     const result = await deleteResource(id);
     if (result.ok) {
@@ -83,6 +80,7 @@ export function ResourceDetail({
     } else {
       setDeleteError(true);
       setDeleting(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -168,9 +166,48 @@ export function ResourceDetail({
           )}
 
           <div className={styles.dangerZone}>
-            <Button variant="danger" disabled={deleting} onClick={handleDelete}>
-              {detail.deleteButton}
-            </Button>
+            {confirmingDelete ? (
+              <div
+                className={styles.confirmBox}
+                role="alertdialog"
+                aria-labelledby="resource-delete-confirm"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && !deleting) {
+                    setConfirmingDelete(false);
+                  }
+                }}
+              >
+                <p id="resource-delete-confirm" className={styles.confirmText}>
+                  {format(detail.deleteConfirm, { title: resource.title })}
+                </p>
+                <div className={styles.confirmActions}>
+                  <Button
+                    variant="danger"
+                    disabled={deleting}
+                    onClick={handleDelete}
+                  >
+                    {detail.deleteConfirmAction}
+                  </Button>
+                  <Button
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    {detail.deleteCancel}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleteError(false);
+                  setConfirmingDelete(true);
+                }}
+              >
+                {detail.deleteButton}
+              </Button>
+            )}
             {deleteError && (
               <p className={styles.deleteError} role="alert">
                 {detail.deleteError}

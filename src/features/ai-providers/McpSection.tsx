@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { useMessages } from "../../i18n";
@@ -94,6 +95,16 @@ function Snippet({
 }) {
   const t = useMessages().pages.aiProviders.mcp;
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== undefined) {
+        window.clearTimeout(timerRef.current);
+      }
+    },
+    [],
+  );
 
   const handleCopy = async () => {
     try {
@@ -102,6 +113,10 @@ function Snippet({
     } catch {
       setCopy("failed");
     }
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => setCopy("idle"), 2500);
   };
 
   return (
@@ -112,9 +127,11 @@ function Snippet({
         <code>{text}</code>
       </pre>
       <div className={styles.actions}>
-        <Button onClick={handleCopy}>{t.copy}</Button>
+        <Button onClick={handleCopy}>
+          <Icon name={copy === "copied" ? "check" : "copy"} size={16} />
+          {copy === "copied" ? t.copied : t.copy}
+        </Button>
         <div aria-live="polite">
-          {copy === "copied" && <p className={styles.ok}>{t.copied}</p>}
           {copy === "failed" && <p className={styles.error}>{t.copyFailed}</p>}
         </div>
       </div>

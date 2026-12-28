@@ -19,7 +19,8 @@ import styles from "./DashboardPage.module.css";
 type RunnerState =
   | { status: "loading" }
   | { status: "ready"; runner: QuizRunner }
-  | { status: "none" };
+  | { status: "none" }
+  | { status: "error" };
 
 type RecentState =
   | { status: "loading" }
@@ -35,6 +36,7 @@ export function DashboardPage() {
 
   const [runner, setRunner] = useState<RunnerState>({ status: "loading" });
   const [recent, setRecent] = useState<RecentState>({ status: "loading" });
+  const [runnerRetry, setRunnerRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +45,7 @@ export function DashboardPage() {
       ([prefs, providers, agents]) => {
         if (!active) return;
         if (!prefs.ok || !providers.ok) {
-          setRunner({ status: "none" });
+          setRunner({ status: "error" });
           return;
         }
         const setup = resolveQuizRunners(
@@ -58,6 +60,14 @@ export function DashboardPage() {
         );
       },
     );
+
+    return () => {
+      active = false;
+    };
+  }, [runnerRetry]);
+
+  useEffect(() => {
+    let active = true;
 
     listResources({ limit: RECENT_COUNT, offset: 0 }).then((result) => {
       if (!active) return;
@@ -91,7 +101,13 @@ export function DashboardPage() {
             </Button>
           </div>
         </div>
-        <RunnerPanel state={runner} />
+        <RunnerPanel
+          state={runner}
+          onRetry={() => {
+            setRunner({ status: "loading" });
+            setRunnerRetry((n) => n + 1);
+          }}
+        />
       </section>
 
       <div className={styles.panels}>
@@ -181,7 +197,13 @@ export function DashboardPage() {
   );
 }
 
-function RunnerPanel({ state }: { state: RunnerState }) {
+function RunnerPanel({
+  state,
+  onRetry,
+}: {
+  state: RunnerState;
+  onRetry: () => void;
+}) {
   const m = useMessages();
   const t = m.pages.dashboard.runner;
   const { navigate } = useNavigation();
@@ -195,6 +217,19 @@ function RunnerPanel({ state }: { state: RunnerState }) {
         <p className={styles.runnerHint} role="status">
           {t.loading}
         </p>
+      )}
+
+      {state.status === "error" && (
+        <>
+          <p className={styles.panelError} role="alert">
+            {t.loadError}
+          </p>
+          <div className={styles.runnerActions}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {t.retry}
+            </Button>
+          </div>
+        </>
       )}
 
       {state.status === "none" && (

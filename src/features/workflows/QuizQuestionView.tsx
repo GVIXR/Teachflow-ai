@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { format, useMessages } from "../../i18n";
 import { formatQuizText, quizTextFilename } from "../../domain/quiz/formatText";
 import type { Quiz, QuizQuestion } from "../../domain/quiz/output";
+import { exportQuizDocx, exportQuizPdf } from "./exportQuiz";
 import styles from "./QuizQuestionView.module.css";
 
 /**
@@ -28,6 +29,9 @@ export function QuizQuestionView({
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
+  const [exportState, setExportState] = useState<
+    "idle" | "pdf" | "docx" | "error"
+  >("idle");
   const timerRef = useRef<number | undefined>(undefined);
 
   useEffect(
@@ -39,21 +43,23 @@ export function QuizQuestionView({
     [],
   );
 
+  const textLabels = () => ({
+    question: qg.question,
+    of: qg.of,
+    answerKeyHeading: qg.answerKeyHeading,
+    answerLabel: qg.answerLabel,
+    answerTrue: qg.answerTrue,
+    answerFalse: qg.answerFalse,
+    sampleAnswerLabel: qg.sampleAnswerLabel,
+    guidanceLabel: qg.guidanceLabel,
+    explanationLabel: qg.explanationLabel,
+    questionTypes: labels.questionTypes,
+  });
+
   const buildText = () =>
     formatQuizText(quiz, {
       includeAnswers: showAnswers,
-      labels: {
-        question: qg.question,
-        of: qg.of,
-        answerKeyHeading: qg.answerKeyHeading,
-        answerLabel: qg.answerLabel,
-        answerTrue: qg.answerTrue,
-        answerFalse: qg.answerFalse,
-        sampleAnswerLabel: qg.sampleAnswerLabel,
-        guidanceLabel: qg.guidanceLabel,
-        explanationLabel: qg.explanationLabel,
-        questionTypes: labels.questionTypes,
-      },
+      labels: textLabels(),
     });
 
   const handleCopy = async () => {
@@ -82,6 +88,32 @@ export function QuizQuestionView({
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPdf = async () => {
+    setExportState("pdf");
+    try {
+      await exportQuizPdf(quiz, {
+        includeAnswers: showAnswers,
+        labels: textLabels(),
+      });
+      setExportState("idle");
+    } catch {
+      setExportState("error");
+    }
+  };
+
+  const handleExportDocx = async () => {
+    setExportState("docx");
+    try {
+      await exportQuizDocx(quiz, {
+        includeAnswers: showAnswers,
+        labels: textLabels(),
+      });
+      setExportState("idle");
+    } catch {
+      setExportState("error");
+    }
+  };
+
   const total = quiz.questions.length;
 
   return (
@@ -104,10 +136,32 @@ export function QuizQuestionView({
             <Icon name={copyState === "copied" ? "check" : "copy"} size={16} />
             {copyState === "copied" ? qg.copiedTxt : qg.copyTxt}
           </Button>
+          <Button
+            size="sm"
+            variant="soft"
+            disabled={exportState === "pdf" || exportState === "docx"}
+            onClick={handleExportPdf}
+          >
+            <Icon name="download" size={16} />
+            {exportState === "pdf" ? qg.exporting : qg.downloadPdf}
+          </Button>
+          <Button
+            size="sm"
+            disabled={exportState === "pdf" || exportState === "docx"}
+            onClick={handleExportDocx}
+          >
+            <Icon name="download" size={16} />
+            {exportState === "docx" ? qg.exporting : qg.downloadDocx}
+          </Button>
           <Button size="sm" onClick={handleDownloadTxt}>
             <Icon name="download" size={16} />
             {showAnswers ? qg.downloadAnswerKeyTxt : qg.downloadStudentTxt}
           </Button>
+          {exportState === "error" && (
+            <span className={styles.copyError} role="alert">
+              {qg.exportError}
+            </span>
+          )}
           {copyState === "failed" && (
             <span className={styles.copyError} role="alert">
               {qg.copyFailed}

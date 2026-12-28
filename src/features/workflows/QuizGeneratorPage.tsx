@@ -42,6 +42,7 @@ export function QuizGeneratorPage() {
   const [runners, setRunners] = useState<QuizRunner[]>([]);
   const [fallbackRunner, setFallbackRunner] = useState<QuizRunner | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
   const pickerId = useId();
   const [defaults, setDefaults] = useState<{
     educationLevel: EducationLevel | null;
@@ -51,6 +52,7 @@ export function QuizGeneratorPage() {
   const [loadTrigger, setLoadTrigger] = useState(0);
 
   const reload = useCallback(() => {
+    setDraft({});
     setPhase("loading");
     setLoadTrigger((n) => n + 1);
   }, []);
@@ -206,6 +208,8 @@ export function QuizGeneratorPage() {
         fallbackRunner={runner.type === "provider" ? fallbackRunner : null}
         picker={picker}
         defaults={defaults}
+        initialDraft={draft}
+        onDraftChange={setDraft}
         labels={labels}
         page={page}
         onReset={reload}

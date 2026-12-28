@@ -205,27 +205,43 @@ export function GeneralSettings() {
 
             <div className={styles.fieldGrid}>
               <div className={styles.field}>
-                <label htmlFor="uiLocale" className={styles.label}>
-                  {page.fields.uiLocale.label}
-                </label>
-                <select
-                  id="uiLocale"
-                  className={styles.select}
-                  value={fields.uiLocale}
-                  disabled={uiLocales.length <= 1}
-                  onChange={(e) =>
-                    update("uiLocale", e.target.value as typeof fields.uiLocale)
-                  }
-                >
-                  {uiLocales.map((locale) => (
-                    <option key={locale} value={locale}>
-                      {labels.outputLanguages[locale]}
-                    </option>
-                  ))}
-                </select>
-                <p className={styles.hint}>
-                  {page.fields.uiLocale.description}
-                </p>
+                {uiLocales.length <= 1 ? (
+                  <>
+                    <span className={styles.label}>
+                      {page.fields.uiLocale.label}
+                    </span>
+                    <p className={styles.hint}>
+                      {labels.outputLanguages[fields.uiLocale]} —{" "}
+                      {page.fields.uiLocale.description}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <label htmlFor="uiLocale" className={styles.label}>
+                      {page.fields.uiLocale.label}
+                    </label>
+                    <select
+                      id="uiLocale"
+                      className={styles.select}
+                      value={fields.uiLocale}
+                      onChange={(e) =>
+                        update(
+                          "uiLocale",
+                          e.target.value as typeof fields.uiLocale,
+                        )
+                      }
+                    >
+                      {uiLocales.map((locale) => (
+                        <option key={locale} value={locale}>
+                          {labels.outputLanguages[locale]}
+                        </option>
+                      ))}
+                    </select>
+                    <p className={styles.hint}>
+                      {page.fields.uiLocale.description}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </fieldset>

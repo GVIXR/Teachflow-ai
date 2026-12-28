@@ -91,7 +91,7 @@
 }
 
 .idDisplay {
-  font-family: ui-monospace, "Cascadia Mono", "Fira Code", monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
   margin: 0;
@@ -129,7 +129,7 @@
 .activeNote {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
-  color: var(--color-pen);
+  color: var(--color-pen-ink);
 }
 
 .saveError {
@@ -152,11 +152,32 @@
 }
 
 .geminiWarning {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
   color: var(--color-warning);
   background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
-  border: 1px solid color-mix(in srgb, var(--color-warning) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
   border-radius: var(--radius-sm);
+}
+
+.confirmBox {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
+  border: 1px solid
+    color-mix(in srgb, var(--color-danger) 40%, var(--color-rule-strong));
+  border-radius: var(--radius-md);
+}
+
+.confirmText {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

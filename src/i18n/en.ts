@@ -123,16 +123,22 @@ export const en = {
         newQuiz: "New quiz",
         browse: "Browse marketplace",
       },
+      costCloud: "Billed to your API account.",
+      costLocal: "Free on this computer.",
+      costAgent: "Uses your {vendor} account quota.",
       runner: {
         title: "Quizzes run with",
         loading: "Checking AI services…",
-        cloud: "Your quiz request is sent to {name} over the internet.",
-        local: "Your quiz request stays on this computer.",
+        cloud:
+          "Your quiz request is sent to {name} over the internet. Billed to your API account.",
+        local: "Your quiz request stays on this computer. Free to run locally.",
         agent:
-          "Runs on this computer with your own {vendor} sign-in. Requests go to {vendor}'s cloud.",
+          "Runs on this computer with your own {vendor} sign-in. Requests go to {vendor}'s cloud and use your {vendor} account quota.",
         none: "No AI service set up yet",
         noneHint:
           "Add a cloud service or a model on this computer before your first quiz.",
+        loadError: "Could not check AI services.",
+        retry: "Retry",
         setUp: "Set up AI services",
         change: "Change",
       },
@@ -212,6 +218,8 @@ export const en = {
         model: "Model",
         deleteButton: "Delete Resource",
         deleteConfirm: 'Delete "{title}"? This cannot be undone.',
+        deleteConfirmAction: "Yes, delete",
+        deleteCancel: "Cancel",
         deleteError: "Could not delete this resource.",
         loadError: "Could not load this resource.",
       },
@@ -253,6 +261,7 @@ export const en = {
       cancel: "Cancel",
       deleteProvider: "Delete Provider",
       deleteConfirm: "Delete this provider? This cannot be undone.",
+      deleteConfirmAction: "Yes, delete",
       deleteError: "Could not delete this provider.",
       active: "Active",
       setActive: "Use as active provider",
@@ -265,6 +274,9 @@ export const en = {
       addApiKeyHint: "Save the provider first, then add your API key.",
       replaceApiKey: "Replace API Key",
       removeApiKey: "Remove API Key",
+      removeApiKeyConfirm:
+        "Remove the stored API key for this provider? Cloud requests will stop working until you add a new key.",
+      removeApiKeyConfirmAction: "Yes, remove key",
       apiKeyLabel: "API Key",
       apiKeyPlaceholder: "Paste your API key here",
       saveApiKey: "Save Key",
@@ -402,6 +414,10 @@ export const en = {
       copyFailed: "Could not copy. Try downloading the .txt file.",
       downloadStudentTxt: "Download .txt (Student)",
       downloadAnswerKeyTxt: "Download .txt (Answer key)",
+      downloadPdf: "Download .pdf",
+      downloadDocx: "Download .docx",
+      exporting: "Exporting…",
+      exportError: "Could not export this quiz.",
       editDetails: "Edit details",
       generatedWith: "Generated with {name} · {model} ({kind})",
       cancelledTitle: "Generation cancelled",
@@ -428,11 +444,18 @@ export const en = {
       noCredentialHint:
         "Add an API key for the active provider in Settings, AI services.",
       providerError: "Could not reach the provider.",
+      providerUnavailable:
+        "The AI service is currently unavailable. Check your internet connection or local server, then try again.",
+      credentialUnavailableError:
+        "Secure storage is not available on this computer, so API keys cannot be read.",
+      credentialFailedError:
+        "The API key could not be accessed or rejected. Check your key in Settings, AI services.",
       invalidOutput:
         "The AI returned an unexpected response format. Try regenerating.",
       saveError: "Could not save the quiz.",
       unsupportedProtocol:
         "This provider uses a protocol that is not yet supported. Switch to OpenAI Compatible in provider settings.",
+      openAiServices: "Open AI services",
       retrySave: "Retry Save",
       staleConfig:
         "A provider in your workflow routing no longer exists. Update it in Settings, AI services, or set an active provider.",
@@ -573,6 +596,8 @@ export const en = {
           "This provider no longer exists. Clear the selection to fix.",
         samePrimaryFallbackWarning:
           "Fallback cannot be the same as primary. It will be ignored.",
+        localToCloudWarning:
+          "Privacy note: your primary provider runs locally, while this fallback sends requests to a cloud service and may incur API billing.",
       },
       fields: {
         defaultOutputLanguage: {

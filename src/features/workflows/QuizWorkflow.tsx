@@ -16,6 +16,8 @@ export function QuizWorkflow({
   fallbackRunner,
   picker,
   defaults,
+  initialDraft,
+  onDraftChange,
   labels,
   page,
   onReset,
@@ -25,6 +27,8 @@ export function QuizWorkflow({
   /** Shown above the form, only while the teacher is filling it in. */
   picker?: ReactNode;
   defaults: { educationLevel: EducationLevel | null; outputLanguage: string };
+  initialDraft?: Record<string, unknown>;
+  onDraftChange?: (draft: Record<string, unknown>) => void;
   labels: ReturnType<typeof useMessages>["labels"];
   page: ReturnType<typeof useMessages>["pages"]["quizGenerator"];
   onReset: () => void;
@@ -46,6 +50,10 @@ export function QuizWorkflow({
   } = useQuizWorkflow({ runner, fallbackRunner });
 
   if (state.status === "draft") {
+    const mergedDraft =
+      typeof state.draft === "object" && state.draft !== null
+        ? state.draft
+        : initialDraft;
     return (
       <>
         {picker}
@@ -54,7 +62,8 @@ export function QuizWorkflow({
           labels={labels}
           page={page}
           fieldErrors={state.fieldErrors}
-          draft={state.draft}
+          draft={mergedDraft}
+          onDraftChange={onDraftChange}
           onSubmit={handleSubmit}
         />
       </>
@@ -125,12 +134,27 @@ export function QuizWorkflow({
   }
 
   if (state.status === "failed") {
-    const errorMsg =
-      state.error.code === "invalid_output"
-        ? page.invalidOutput
-        : state.error.code === "unsupported_protocol"
-          ? page.unsupportedProtocol
-          : page.providerError;
+    const errorMsg = (() => {
+      switch (state.error.code) {
+        case "invalid_output":
+          return page.invalidOutput;
+        case "unsupported_protocol":
+          return page.unsupportedProtocol;
+        case "provider_unavailable":
+          return page.providerUnavailable;
+        case "credential_unavailable":
+          return page.credentialUnavailableError;
+        case "credential_failed":
+          return page.credentialFailedError;
+        default:
+          return page.providerError;
+      }
+    })();
+    const needsAiSettings =
+      state.error.code === "credential_unavailable" ||
+      state.error.code === "credential_failed" ||
+      state.error.code === "unsupported_protocol" ||
+      state.error.code === "provider_unavailable";
 
     if (pendingFallback) {
       const fbSummary = pendingFallback.summary;
@@ -196,6 +220,11 @@ export function QuizWorkflow({
             {page.regenerate}
           </Button>
           <Button onClick={() => session.edit()}>{page.editDetails}</Button>
+          {needsAiSettings && (
+            <Button variant="ghost" onClick={() => navigate("settings", "ai")}>
+              {page.openAiServices}
+            </Button>
+          )}
         </div>
       </>
     );

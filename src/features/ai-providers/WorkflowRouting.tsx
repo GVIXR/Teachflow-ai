@@ -94,10 +94,18 @@ export function WorkflowRouting({
     providers,
   );
   const primaryId = route.providerId ?? activeProviderId;
+  const primaryProvider = primaryId
+    ? providers.find((p) => p.id === primaryId)
+    : undefined;
+  const fallbackProvider = route.fallbackProviderId
+    ? providers.find((p) => p.id === route.fallbackProviderId)
+    : undefined;
   const activeLabel = activeProviderId
     ? (providers.find((p) => p.id === activeProviderId)?.label ??
       activeProviderId)
     : null;
+  const localToCloud =
+    primaryProvider?.kind === "local" && fallbackProvider?.kind === "cloud";
 
   return (
     <section className={styles.section} aria-labelledby="routing-title">
@@ -141,7 +149,7 @@ export function WorkflowRouting({
               </option>
               {providers.map((pv) => (
                 <option key={pv.id} value={pv.id}>
-                  {pv.label}
+                  {pv.label} ({m.labels.providerKinds[pv.kind]})
                 </option>
               ))}
             </select>
@@ -159,6 +167,11 @@ export function WorkflowRouting({
               route.fallbackProviderId === primaryId && (
                 <p className={styles.warning}>{t.samePrimaryFallbackWarning}</p>
               )}
+            {localToCloud && (
+              <p className={styles.warning} role="note">
+                {t.localToCloudWarning}
+              </p>
+            )}
             <select
               id="routing-quiz-fallback"
               className={styles.input}
@@ -172,7 +185,7 @@ export function WorkflowRouting({
                 .filter((pv) => pv.id !== primaryId)
                 .map((pv) => (
                   <option key={pv.id} value={pv.id}>
-                    {pv.label}
+                    {pv.label} ({m.labels.providerKinds[pv.kind]})
                   </option>
                 ))}
             </select>

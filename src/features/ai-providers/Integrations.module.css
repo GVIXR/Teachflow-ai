@@ -34,12 +34,6 @@
   list-style: none;
 }
 
-@media (max-width: 520px) {
-  .list {
-    grid-template-columns: 1fr;
-  }
-}
-
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-rule);

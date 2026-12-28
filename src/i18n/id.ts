@@ -471,7 +471,7 @@ export const id: Messages = {
         },
         uiLocale: {
           label: "Interface language",
-          description: "Only English is available for now.",
+          description: "Pilih bahasa antarmuka TeachFlow AI.",
         },
       },
     },

@@ -293,6 +293,18 @@ export function ProviderForm({
       setApiKeyInput("");
     }
 
+    if (mode === "edit" && needsCredential && form.credential === "stored") {
+      // Rust drops the key when the destination changes: say so here instead
+      // of closing and letting the next request fail.
+      const saved = await getProvider(validated.value.id);
+      if (saved.ok && saved.value?.credential === "none") {
+        setForm((prev) => ({ ...prev, credential: "none" }));
+        setPhase("ready");
+        setCredError(page.apiKeyCleared);
+        return;
+      }
+    }
+
     if (mode === "add" && setActiveOnSave) {
       await onSetActive(validated.value.id);
     }

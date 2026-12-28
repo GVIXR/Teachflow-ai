@@ -19,7 +19,10 @@ import type { WorkflowSession } from "../../domain/workflow/session";
 import type { ExecutionState } from "../../domain/workflow/execution";
 import { saveResource } from "../../lib/storage";
 import { saveAndAccept } from "./quizSave";
-import { shouldTriggerFallback } from "../../domain/routing";
+import {
+  fallbackNeedsConsent,
+  shouldTriggerFallback,
+} from "../../domain/routing";
 
 export function useQuizWorkflow({
   provider,
@@ -31,11 +34,14 @@ export function useQuizWorkflow({
   state: ExecutionState<QuizInput, Quiz>;
   session: WorkflowSession<QuizInput, Quiz>;
   useFallback: boolean;
+  /** The primary failed and only the teacher may send this to the fallback. */
+  awaitingFallbackConsent: boolean;
   saving: boolean;
   saveError: boolean;
   handleSubmit: (raw: Record<string, unknown>) => void;
   handleAccept: (quizToSave: Quiz) => Promise<void>;
   handleRegenerate: () => void;
+  handleApproveFallback: () => void;
   handleEditParameters: () => void;
 } {
   const [saving, setSaving] = useState(false);
@@ -101,20 +107,32 @@ export function useQuizWorkflow({
     }
     if (state.status === "draft" && hasEverStartedRef.current && useFallback) {
       setUseFallback(false);
+      // Show the form again rather than the primary's old failure.
+      primarySession.edit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status]);
 
+  const fallbackAvailable =
+    primaryState.status === "failed" &&
+    !useFallback &&
+    fallbackSession !== null &&
+    shouldTriggerFallback(primaryState.error.code);
+  const needsConsent =
+    fallbackProvider !== null &&
+    fallbackNeedsConsent(provider, fallbackProvider);
+  const awaitingFallbackConsent = fallbackAvailable && needsConsent;
+
+  const startFallback = () => {
+    if (!fallbackSession || primaryState.status !== "failed") return;
+    setUseFallback(true);
+    fallbackSession.submit(primaryState.input as unknown).catch(() => {});
+  };
+
   useEffect(() => {
-    if (
-      primaryState.status === "failed" &&
-      !useFallback &&
-      fallbackSession !== null &&
-      shouldTriggerFallback(primaryState.error.code)
-    ) {
+    if (fallbackAvailable && !needsConsent) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time fallback trigger
-      setUseFallback(true);
-      fallbackSession.submit(primaryState.input as unknown).catch(() => {});
+      startFallback();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primaryState.status]);
@@ -193,11 +211,13 @@ export function useQuizWorkflow({
     state,
     session,
     useFallback,
+    awaitingFallbackConsent,
     saving,
     saveError,
     handleSubmit,
     handleAccept,
     handleRegenerate,
+    handleApproveFallback: startFallback,
     handleEditParameters,
   };
 }

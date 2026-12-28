@@ -76,6 +76,54 @@ describe("executeAiRequest", () => {
   });
 });
 
+describe("executeAiRequest cancellation", () => {
+  beforeEach(() => invoke.mockReset());
+
+  const hangingRun = (cancelResults: boolean[]) => {
+    let rejectRun: (error: unknown) => void = () => {};
+    invoke.mockImplementation((cmd: string) => {
+      if (cmd === "execute_ai_request") {
+        return new Promise((_, reject) => (rejectRun = reject));
+      }
+      const stopped = cancelResults.shift() ?? false;
+      if (stopped) rejectRun({ code: "cancelled", message: "Stopped." });
+      return Promise.resolve(stopped);
+    });
+  };
+  const cancelCalls = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "cancel_run");
+
+  it("stops the same run in Rust when the signal aborts", async () => {
+    hangingRun([true]);
+    const controller = new AbortController();
+    const pending = executeAiRequest("p1", [], controller.signal);
+    controller.abort();
+    const result = await pending;
+
+    expect(result.ok).toBe(false);
+    const { runId } = invoke.mock.calls[0][1];
+    expect(runId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    expect(cancelCalls()).toEqual([["cancel_run", { runId }]]);
+  });
+
+  it("retries when the run was not registered yet", async () => {
+    hangingRun([false, true]);
+    const controller = new AbortController();
+    const pending = executeAiRequest("p1", [], controller.signal);
+    controller.abort();
+    await pending;
+    expect(cancelCalls()).toHaveLength(2);
+  });
+
+  it("does not cancel a run that already finished", async () => {
+    invoke.mockResolvedValue(mockResponse);
+    const controller = new AbortController();
+    await executeAiRequest("p1", [], controller.signal);
+    controller.abort();
+    expect(cancelCalls()).toHaveLength(0);
+  });
+});
+
 describe("testProviderConnection", () => {
   beforeEach(() => invoke.mockReset());
 

@@ -16,6 +16,17 @@ export function shouldTriggerFallback(code: ErrorCode): boolean {
   return FALLBACK_TRIGGER_CODES.has(code);
 }
 
+/**
+ * A teacher who chose a local provider has not agreed to send content to a
+ * cloud service, so that switch must be confirmed each time.
+ */
+export function fallbackNeedsConsent(
+  primary: Pick<ProviderConfig, "kind">,
+  fallback: Pick<ProviderConfig, "kind">,
+): boolean {
+  return primary.kind === "local" && fallback.kind === "cloud";
+}
+
 export interface ResolvedRoute {
   primary: ProviderConfig | null;
   fallback: ProviderConfig | null;

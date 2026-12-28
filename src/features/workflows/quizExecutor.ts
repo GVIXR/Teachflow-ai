@@ -13,7 +13,7 @@ export function createQuizExecutor(
     }
 
     const messages = buildQuizMessages(request.input);
-    const result = await executeAiRequest(providerId, messages);
+    const result = await executeAiRequest(providerId, messages, signal);
 
     if (signal.aborted) {
       throw appError("cancelled", "Quiz generation was cancelled.");

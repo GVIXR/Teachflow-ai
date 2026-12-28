@@ -37,6 +37,7 @@
   },
   "output": {
     "maxTextLength": 4000,
+    "maxTitleLength": 300,
     "minOptions": 2,
     "maxOptions": 6
   }

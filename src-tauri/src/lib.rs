@@ -35,6 +35,7 @@ pub fn run() {
             commands::save_resource,
             commands::get_resource,
             commands::list_resources,
+            commands::query_resources,
             commands::delete_resource,
             commands::save_provider,
             commands::get_provider,

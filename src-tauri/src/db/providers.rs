@@ -318,17 +318,35 @@ pub fn validate(input: &ProviderInput) -> Result<(), CommandError> {
     Ok(())
 }
 
-/// Inserts a new provider or updates an existing one. On update, the existing
-/// `credential` and `created_at` are preserved.
+fn normalized_url(base_url: &str) -> &str {
+    base_url.trim().trim_end_matches('/')
+}
+
+/// Whether saving `input` would send requests somewhere other than where the
+/// existing provider's API key was meant for.
+pub fn destination_changed(existing: &ProviderRecord, input: &ProviderInput) -> bool {
+    existing.kind != input.kind
+        || existing.protocol != input.protocol
+        || existing.base_url != normalized_url(&input.base_url)
+}
+
+/// Inserts a new provider or updates an existing one. On update `created_at` is
+/// preserved, and so is `credential` unless the destination changed: then it is
+/// reset to `none` and the caller must remove the key from the keyring.
 pub fn save(db: &Database, input: &ProviderInput, now: &str) -> Result<(), CommandError> {
     validate(input)?;
-    let base_url = input.base_url.trim().trim_end_matches('/');
+    let base_url = normalized_url(&input.base_url);
     db.with(|conn| {
         conn.execute(
             "INSERT INTO providers
                  (id, label, kind, protocol, base_url, model, credential, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'none', ?7, ?7)
              ON CONFLICT (id) DO UPDATE SET
+                 credential = CASE
+                     WHEN kind = excluded.kind
+                         AND protocol = excluded.protocol
+                         AND base_url = excluded.base_url
+                     THEN credential ELSE 'none' END,
                  label = excluded.label,
                  kind = excluded.kind,
                  protocol = excluded.protocol,
@@ -484,6 +502,46 @@ mod tests {
             "created_at must be preserved"
         );
         assert_eq!(loaded.updated_at, "2026-06-01T00:00:00.000Z");
+    }
+
+    #[test]
+    fn changing_the_destination_drops_the_credential() {
+        let changes: [fn(&mut ProviderInput); 3] = [
+            |p| p.base_url = "https://other.example.com/v1".into(),
+            |p| p.protocol = "openai-compatible".into(),
+            |p| {
+                p.kind = "local".into();
+                p.protocol = "openai-compatible".into();
+                p.base_url = "http://localhost:1234/v1".into();
+            },
+        ];
+        for change in changes {
+            let db = db();
+            save(&db, &cloud_provider("p1"), now()).unwrap();
+            set_credential(&db, "p1", "stored").unwrap();
+
+            let mut updated = cloud_provider("p1");
+            change(&mut updated);
+            let existing = get(&db, "p1").unwrap().unwrap();
+            assert!(destination_changed(&existing, &updated));
+            save(&db, &updated, now()).unwrap();
+            assert_eq!(get(&db, "p1").unwrap().unwrap().credential, "none");
+        }
+    }
+
+    #[test]
+    fn a_trailing_slash_is_not_a_new_destination() {
+        let db = db();
+        save(&db, &cloud_provider("p1"), now()).unwrap();
+        set_credential(&db, "p1", "stored").unwrap();
+
+        let mut updated = cloud_provider("p1");
+        updated.base_url.push('/');
+        updated.model = "gpt-4o-mini".into();
+        let existing = get(&db, "p1").unwrap().unwrap();
+        assert!(!destination_changed(&existing, &updated));
+        save(&db, &updated, now()).unwrap();
+        assert_eq!(get(&db, "p1").unwrap().unwrap().credential, "stored");
     }
 
     #[test]

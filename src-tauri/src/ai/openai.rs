@@ -120,11 +120,11 @@ pub async fn execute_completion(
 
     let status = response.status();
     if !status.is_success() {
-        let _ = response.bytes().await;
         return Err(map_http_status(status));
     }
 
-    let parsed: ChatResponse = response.json().await.map_err(|_| {
+    let body = http::read_body(response, map_transport_error).await?;
+    let parsed: ChatResponse = serde_json::from_slice(&body).map_err(|_| {
         CommandError::new(
             ErrorCode::InvalidOutput,
             "Provider returned a malformed response.",

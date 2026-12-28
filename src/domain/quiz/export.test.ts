@@ -76,6 +76,15 @@ describe("formatQuizMarkdown", () => {
     expect(md).toContain("Guidance: Mention axial tilt");
   });
 
+  it("omits answer markers and keys when includeAnswers is false", () => {
+    const md = formatQuizMarkdown(sampleQuiz, labels, false);
+    expect(md).toContain("B. Mercury");
+    expect(md).not.toContain("[Correct]");
+    expect(md).not.toContain("Answer:");
+    expect(md).not.toContain("Sample answer:");
+    expect(md).not.toContain("Guidance:");
+  });
+
   it("escapes Markdown-sensitive user text and flattens injected line breaks", () => {
     const unsafe: Quiz = {
       title: "*Review*",
@@ -92,7 +101,7 @@ describe("formatQuizMarkdown", () => {
 
     expect(markdown).toContain("\\*Review\\*");
     expect(markdown).toContain(
-      "\\[open\\]\\(https://bad\\.example\\) # injected heading",
+      "\\[open\\]\\(https://bad\\.example\\) \\# injected heading",
     );
     expect(markdown).not.toContain("\n# injected heading");
   });
@@ -158,7 +167,7 @@ describe("formatQuizCsv", () => {
     const csv = formatQuizCsv(unsafe, exportLabels);
 
     expect(csv).toContain('"\'=HYPERLINK(""https://bad.example"")"');
-    expect(csv).toContain("' +CMD");
+    expect(csv).toContain("\"'+CMD");
     expect(csv).toContain("'@SUM(1,2)");
     expect(csv.endsWith("\r\n")).toBe(true);
   });

@@ -164,6 +164,58 @@ describe("ResourceDetail", () => {
     expect(screen.queryByText("Guidance:")).toBeNull();
   });
 
+  it("triggers the HTML download with a safe filename", async () => {
+    const createDescriptor = Object.getOwnPropertyDescriptor(
+      URL,
+      "createObjectURL",
+    );
+    const revokeDescriptor = Object.getOwnPropertyDescriptor(
+      URL,
+      "revokeObjectURL",
+    );
+    const createObjectURL = vi.fn(() => "blob:quiz-export");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    const downloadedNames: string[] = [];
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedNames.push(this.download);
+      });
+
+    try {
+      renderDetail();
+      await screen.findByText("Which planet is closest to the Sun?");
+      fireEvent.click(screen.getByRole("button", { name: "Download HTML" }));
+
+      expect(createObjectURL).toHaveBeenCalledOnce();
+      expect(downloadedNames).toHaveLength(1);
+      expect(downloadedNames[0]).toMatch(
+        /^quiz-earth-science-review-\d{4}-\d{2}-\d{2}\.html$/,
+      );
+      await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledOnce());
+    } finally {
+      clickSpy.mockRestore();
+      if (createDescriptor) {
+        Object.defineProperty(URL, "createObjectURL", createDescriptor);
+      } else {
+        Reflect.deleteProperty(URL, "createObjectURL");
+      }
+      if (revokeDescriptor) {
+        Object.defineProperty(URL, "revokeObjectURL", revokeDescriptor);
+      } else {
+        Reflect.deleteProperty(URL, "revokeObjectURL");
+      }
+    }
+  });
+
   it("confirms deletion before calling storage", async () => {
     const { onDeleted } = renderDetail();
     await screen.findByText("Earth science review");

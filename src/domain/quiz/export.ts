@@ -85,9 +85,14 @@ export interface QuizExportLabels extends QuizMarkdownLabels {
 }
 
 function escapeMarkdown(value: string): string {
+  const special = "\\`*_{}[]()#+.!|>~-";
   return value
     .replace(/\r\n|\r|\n/g, " ")
-    .replace(/([\\`*_{}\[\]()#+.!|>~-])/g, "\\$1");
+    .split("")
+    .map((character) =>
+      special.includes(character) ? `\\${character}` : character,
+    )
+    .join("");
 }
 
 function escapeHtml(value: string): string {
@@ -95,7 +100,7 @@ function escapeHtml(value: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
@@ -179,7 +184,7 @@ export function formatQuizHtml(
 
 function csvCell(value: string): string {
   const safe = /^[\t\r\n ]*[=+\-@]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/\"/g, '""')}"`;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export function formatQuizCsv(

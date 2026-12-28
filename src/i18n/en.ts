@@ -514,7 +514,8 @@ export const en = {
         },
         uiLocale: {
           label: "Interface language",
-          description: "Only English is available for now.",
+          description:
+            "Choose the language used by the TeachFlow AI interface.",
         },
       },
     },

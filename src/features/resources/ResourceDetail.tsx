@@ -6,21 +6,11 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { QuizQuestionCard } from "../../components/quiz/QuizQuestionCard";
 import { formatQuizMarkdown } from "../../domain/quiz/export";
-import { format, useMessages } from "../../i18n";
+import { format, formatDate, useLocale, useMessages } from "../../i18n";
 import type { Resource } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
 import { deleteResource, getResource } from "../../lib/storage";
 import styles from "./ResourceDetail.module.css";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 export function ResourceDetail({
   id,
@@ -32,6 +22,7 @@ export function ResourceDetail({
   onDeleted: () => void;
 }) {
   const m = useMessages();
+  const { locale } = useLocale();
   const page = m.pages.resources;
   const detail = page.detail;
   const labels = m.labels;
@@ -154,11 +145,11 @@ export function ResourceDetail({
             />
             <MetaItem
               label={detail.created}
-              value={formatDate(resource.metadata.createdAt)}
+              value={formatDate(resource.metadata.createdAt, locale)}
             />
             <MetaItem
               label={detail.updated}
-              value={formatDate(resource.metadata.updatedAt)}
+              value={formatDate(resource.metadata.updatedAt, locale)}
             />
           </dl>
 

@@ -4,7 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { format, useMessages } from "../../i18n";
+import { format, formatDate, useLocale, useMessages } from "../../i18n";
 import type { ResourceSummary } from "../../domain/resources";
 import type { AppError } from "../../domain/core/errors";
 import { useNavigate, useNavigationIntent } from "../../lib/navigation";
@@ -14,18 +14,9 @@ import styles from "./ResourcesPage.module.css";
 
 const PAGE_SIZE = 20;
 
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
-
 export function ResourcesPage() {
   const m = useMessages();
+  const { locale } = useLocale();
   const page = m.pages.resources;
   const labels = m.labels;
   const navigate = useNavigate();
@@ -136,7 +127,7 @@ export function ResourcesPage() {
                     <span>{item.subject}</span>
                     <span className={styles.date}>
                       {format(page.updated, {
-                        date: formatDate(item.updatedAt),
+                        date: formatDate(item.updatedAt, locale),
                       })}
                     </span>
                   </span>

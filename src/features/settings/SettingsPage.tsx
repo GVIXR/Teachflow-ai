@@ -3,14 +3,18 @@ import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { useMessages, useLocale } from "../../i18n";
 import {
   educationLevels,
   outputLanguages,
   type EducationLevel,
   type OutputLanguage,
 } from "../../domain/education";
-import { uiLocales, type UserPreferences } from "../../domain/preferences";
+import {
+  uiLocales,
+  type UiLocale,
+  type UserPreferences,
+} from "../../domain/preferences";
 import type { AppError } from "../../domain/core/errors";
 import { loadPreferences, savePreferences } from "../../lib/storage";
 import { listProviders } from "../../lib/providers";
@@ -24,6 +28,7 @@ type Phase =
 
 export function SettingsPage() {
   const m = useMessages();
+  const { locale, setLocale, error: localeError } = useLocale();
   const page = m.pages.settings;
   const labels = m.labels;
 
@@ -145,6 +150,16 @@ export function SettingsPage() {
     setPhase((ph) => (ph === "saved" || ph === "save-error" ? "ready" : ph));
   };
 
+  const changeLocale = async (next: UiLocale) => {
+    if (!prefs) return;
+    const previous = prefs.uiLocale;
+    setPrefs((prev) => (prev ? { ...prev, uiLocale: next } : prev));
+    const saved = await setLocale(next, { ...prefs, uiLocale: next });
+    if (!saved) {
+      setPrefs((prev) => (prev ? { ...prev, uiLocale: previous } : prev));
+    }
+  };
+
   return (
     <Page title={page.title} description={page.description}>
       <form
@@ -227,11 +242,11 @@ export function SettingsPage() {
             <select
               id="uiLocale"
               className={styles.select}
-              value={p.uiLocale}
+              value={locale}
               disabled={uiLocales.length <= 1}
-              onChange={(e) =>
-                update("uiLocale", e.target.value as typeof p.uiLocale)
-              }
+              onChange={(e) => {
+                void changeLocale(e.target.value as UiLocale);
+              }}
             >
               {uiLocales.map((locale) => (
                 <option key={locale} value={locale}>
@@ -240,6 +255,11 @@ export function SettingsPage() {
               ))}
             </select>
             <p className={styles.hint}>{page.fields.uiLocale.description}</p>
+            {localeError && (
+              <p className={styles.saveError} role="alert">
+                {page.saveError}
+              </p>
+            )}
           </div>
         </fieldset>
 

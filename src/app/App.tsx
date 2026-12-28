@@ -8,7 +8,7 @@ import { ResourcesPage } from "../features/resources/ResourcesPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { QuizGeneratorPage } from "../features/workflows/QuizGeneratorPage";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
-import { I18nProvider } from "../i18n";
+import { I18nProvider, LocaleProvider, useLocale } from "../i18n";
 import {
   NavigationProvider,
   type AppRouteId,
@@ -28,7 +28,8 @@ const pages: Record<RouteId, ComponentType> = {
   quizGenerator: QuizGeneratorPage,
 };
 
-export function App() {
+function AppContent() {
+  const { locale } = useLocale();
   const [route, setRoute] = useState<RouteId>(defaultRoute);
   const [intent, setIntent] = useState<NavigationIntent | null>(null);
   const CurrentPage = pages[route];
@@ -51,16 +52,24 @@ export function App() {
   );
 
   return (
+    <I18nProvider locale={locale}>
+      <NavigationProvider value={navigationValue}>
+        <AppShell sidebar={<Sidebar current={route} onNavigate={navigate} />}>
+          <ErrorBoundary key={route}>
+            <CurrentPage />
+          </ErrorBoundary>
+        </AppShell>
+      </NavigationProvider>
+    </I18nProvider>
+  );
+}
+
+export function App() {
+  return (
     <ThemeProvider>
-      <I18nProvider>
-        <NavigationProvider value={navigationValue}>
-          <AppShell sidebar={<Sidebar current={route} onNavigate={navigate} />}>
-            <ErrorBoundary key={route}>
-              <CurrentPage />
-            </ErrorBoundary>
-          </AppShell>
-        </NavigationProvider>
-      </I18nProvider>
+      <LocaleProvider>
+        <AppContent />
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

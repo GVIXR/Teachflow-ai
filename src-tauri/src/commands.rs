@@ -527,9 +527,14 @@ pub async fn run_agent(
 
     let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
     let path_override = settings.as_ref().and_then(|s| s.binary_path.clone());
-    let model = requested_model.or_else(|| settings.and_then(|s| s.model));
+    // Stored values become program arguments: check them again on the way out.
+    let model = match requested_model {
+        Some(model) => Some(model),
+        None => db::agent_settings::check_model(settings.and_then(|s| s.model).as_deref())?,
+    };
 
     let found = tokio::task::spawn_blocking(move || {
+        let path_override = db::agent_settings::usable_path(agent, path_override.as_deref());
         agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
     })
     .await

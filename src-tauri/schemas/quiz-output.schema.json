@@ -7,7 +7,7 @@
   "properties": {
     "title": {
       "type": "string",
-      "description": "A short, descriptive quiz title."
+      "description": "A short, descriptive quiz title, at most 300 characters."
     },
     "questions": {
       "type": "array",

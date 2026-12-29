@@ -16,6 +16,7 @@ export interface ResourceContent {
   quiz: Quiz;
 }
 export type ResourceKind = keyof ResourceContent;
+export const resourceKinds: readonly ResourceKind[] = ["quiz"];
 
 /** Where a resource came from, kept for provenance and privacy disclosure. */
 export interface ResourceOrigin {

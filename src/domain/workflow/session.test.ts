@@ -197,6 +197,32 @@ describe("workflow session", () => {
     });
   });
 
+  it("accepts the revised output and keeps the original while reviewing", async () => {
+    let next = 1;
+    const session = createWorkflowSession(echo, async () => next++, deps);
+    expect(session.revise(9).ok).toBe(false);
+
+    await session.submit("x");
+    expect(session.revise(10).ok).toBe(true);
+    expect(session.getState()).toMatchObject({
+      status: "review",
+      output: 1,
+      draftOutput: 10,
+    });
+
+    // A new attempt starts from its own output, not from old edits.
+    await session.regenerate();
+    expect(session.getState()).toMatchObject({ output: 2, draftOutput: 2 });
+
+    session.revise(20);
+    session.accept();
+    expect(session.getState()).toMatchObject({
+      status: "accepted",
+      output: 20,
+    });
+    expect(session.revise(30).ok).toBe(false);
+  });
+
   it("ignores submit outside draft", async () => {
     let calls = 0;
     const session = createWorkflowSession(

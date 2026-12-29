@@ -2,8 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { I18nContext, catalogs, type Locale } from "./catalogs";
 
 /**
- * Provides the active locale's messages. Only English exists today; adding a
- * language means adding a catalog in `catalogs.ts` and a way to choose it.
+ * Provides the active locale's messages. `LocaleProvider` chooses the locale.
  */
 export function I18nProvider({
   locale = "en",

@@ -4,23 +4,23 @@
 
 The goal is to bring tools such as quiz generation, lesson planning, worksheets, rubrics, and assessment support into one focused application—while letting teachers choose the AI provider that fits their needs, including cloud and local options.
 
-> **Development status: early development (MVP foundation).** The application shell, settings and resource-management foundations are implemented. AI provider configuration has a Rust persistence layer, but provider setup is not yet connected to the UI. AI generation workflows are not available yet.
+> **Development status: early development.** The Quiz Generator works from topic to saved, exported quiz. The other teaching tools are planned.
 
 ## What is implemented
 
-- **Desktop application shell** — navigation and page structure for the main workspace.
-- **Settings** — persisted preferences, including output language and education level.
-- **My Resources** — resource listing, pagination, detail view, and deletion.
-- **Local persistence** — SQLite database and Rust-backed repositories for preferences, resources, and provider configuration.
-- **Provider configuration foundation** — Rust CRUD commands and frontend IPC wrappers for provider metadata. The provider UI and live API connections are still in progress.
+- **Quiz Generator** — generates a quiz with the AI service you choose; you review it, edit, add or remove questions, then save it.
+- **AI services** — cloud providers (OpenAI, Anthropic and OpenAI-compatible) with your own API key, Ollama on this computer, or the Codex and Antigravity apps with your own sign-in.
+- **My Resources** — search, filter, sort, open and delete saved materials.
+- **Export** — quizzes as PDF, Word or plain text, as a student copy or with the answer key. The PDF export refuses quizzes with symbols it can't show, such as √; Word can.
+- **Interface in English or Bahasa Indonesia**, with light and dark themes.
+- **This device** — shows your hardware and an estimate of which local AI models it can run.
+- **Use from Claude** — an MCP server lets Claude Desktop and Claude Code save quizzes to My Resources.
+- **Local storage** — materials and preferences stay in a SQLite database on your computer; API keys go to the operating system's credential store.
 
 ## Planned
 
-- Secure API-key storage using the operating system's credential store.
-- Cloud provider connections and local AI integrations.
-- Workflow engine for guided, repeatable teaching tasks.
-- AI-assisted tools such as quiz generation, lesson planning, worksheets, rubrics, and feedback.
-- Export of generated materials to common document formats.
+- Lesson planner, worksheet maker, rubric generator and essay feedback.
+- Editing a quiz after it is saved.
 
 Features listed as planned are not available yet. See [the project roadmap and development notes](CLAUDE.md) for more context.
 

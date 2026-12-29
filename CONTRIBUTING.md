@@ -330,7 +330,7 @@ Do not include API keys, credentials, or personal data in issue reports.
 | Phase 5T5 | Device Intelligence                                   | ✅ Complete |
 | Phase 6   | Dashboard + live stats                                | Planned     |
 | Phase 7   | Workflow expansion (Lesson Planner, Rubric Generator) | Planned     |
-| Phase 8   | Polish, Bahasa Indonesia locale, accessibility        | Planned     |
+| Phase 8   | Polish, Bahasa Indonesia locale, accessibility        | In progress |
 
 Feature requests tracked via [GitHub Issues](https://github.com/ranggangga09/Teachflow-ai/issues).
 

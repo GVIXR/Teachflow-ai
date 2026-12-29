@@ -46,7 +46,6 @@ export function QuizWorkflow({
     declineFallback,
     handleSubmit,
     handleAccept,
-    handleRetrySave,
   } = useQuizWorkflow({ runner, fallbackRunner });
 
   if (state.status === "draft") {
@@ -95,21 +94,16 @@ export function QuizWorkflow({
     return (
       <>
         {fallbackBanner}
-        {saveStatus === "error" && (
-          <div className={styles.saveErrorBanner} role="alert">
-            <span>{page.saveError}</span>
-            <Button size="sm" onClick={handleRetrySave}>
-              {page.retrySave}
-            </Button>
-          </div>
-        )}
         <QuizReview
-          quiz={state.output}
+          quiz={state.draftOutput}
+          edited={state.draftOutput !== state.output}
           labels={labels}
           page={page}
           runnerSummary={activeRunner.summary}
           saving={saveStatus === "saving"}
-          onEdit={() => session.edit()}
+          saveError={saveStatus === "error"}
+          onChange={(quiz) => session.revise(quiz)}
+          onEditDetails={() => session.edit()}
           onRegenerate={() => session.regenerate()}
           onAccept={handleAccept}
         />

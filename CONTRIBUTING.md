@@ -10,8 +10,7 @@ TeachFlow AI is an AI workspace for educators — built with Tauri 2, React, Typ
 - [Shared Development Workflow](#shared-development-workflow)
 - [Branch Strategy](#branch-strategy)
 - [Before Starting Work](#before-starting-work)
-- [Checkpoint Push Policy](#checkpoint-push-policy)
-- [Working with Multiple Developers](#working-with-multiple-developers)
+- [Staying Up to Date](#staying-up-to-date)
 - [Commit Convention](#commit-convention)
 - [Pull Request Process](#pull-request-process)
 - [Architecture Decisions](#architecture-decisions)
@@ -69,133 +68,49 @@ npm run build
 
 ## Shared Development Workflow
 
-`feature/ai-providers` is the **shared development branch**. All active development happens here and must be kept up to date on GitHub so every team member can see the latest state.
+Several people and AI agents work on this repository at the same time. These rules keep them out of each other's way.
 
-### Key principle
-
-> Every meaningful checkpoint must be committed and pushed to `origin/feature/ai-providers` — not just when a full milestone is complete.
-
-This ensures:
-
-- Team members can always pull and continue the work
-- Work is not lost if a machine fails or disconnects
-- Code review can happen on partial work
-- Progress is visible
+1. **Start from `main`.** Every branch starts from the latest `main`, and every PR targets `main`. Don't stack PRs on top of other open PRs.
+2. **Claim the issue first.** Assign it to yourself before you start. An AI agent that uses someone's account says so in a comment on the issue. If an issue is taken, pick another one.
+3. **Show your work early.** Push on the first day and open a draft PR, even if it is unfinished. Large redesigns get an issue before any code.
+4. **Keep PRs small, at most two open per person or agent.** Get one merged before starting the next.
+5. **Look before you edit.** If an open PR touches the same files, talk to its author first. In `src/i18n/en.ts`, add keys only in the section you are working on, and don't reorder the others.
 
 ---
 
 ## Branch Strategy
 
-| Branch                 | Purpose                       | Push directly?       |
-| ---------------------- | ----------------------------- | -------------------- |
-| `main`                 | Production-ready releases     | ❌ PRs only          |
-| `feature/ai-providers` | **Shared development branch** | ✅ Yes (checkpoints) |
-| `develop`              | Integration staging (future)  | Via PR               |
-| `feature/<name>`       | Isolated feature work         | ✅ Yes               |
-| `fix/<name>`           | Bug fixes                     | ✅ Yes               |
-| `chore/<name>`         | Tooling, deps, docs           | ✅ Yes               |
+| Branch                                    | Purpose                             | Push directly? |
+| ----------------------------------------- | ----------------------------------- | -------------- |
+| `main`                                    | The one branch everyone starts from | ❌ PRs only    |
+| `feature/*`, `fix/*`, `chore/*`, `docs/*` | One task, then deleted after merge  | ✅ Yes         |
 
-**Rules:**
-
-- Never commit directly to `main`.
-- Branch off from `feature/ai-providers` for new work.
-- Never force-push to `feature/ai-providers`.
+- Never commit to `main` directly, and never force-push a branch someone else uses.
+- Never delete another person's branch without asking.
 
 ---
 
 ## Before Starting Work
 
-**Always do this before touching any file:**
-
 ```bash
-# 1. Fetch latest from remote
 git fetch origin
-
-# 2. Check your status and what's new on remote
-git status
-git log --oneline HEAD..origin/feature/ai-providers
-
-# 3. Pull if remote has new commits
-git pull origin feature/ai-providers --rebase
-
-# 4. Only then start working
+git switch -c feature/issue-<number>-<short-name> origin/main
 ```
 
-If the remote has commits you don't have — **pull first**. Never work on a stale branch.
+Then look at the open PRs, to see who is working on the same files.
 
 ---
 
-## Checkpoint Push Policy
+## Staying Up to Date
 
-Push early and often. Do not accumulate all changes into one giant push at the end of a session.
-
-**Push when:**
-
-- A logical unit of work is complete (one component, one Rust module, one fix)
-- Tests pass for the completed unit
-- You're taking a break or ending a session
-- Before switching to a different task
-
-**WIP push (work in progress):**
-
-```bash
-git commit -m "wip: device intelligence UI — hardware section done, recommendations pending"
-git push origin feature/ai-providers
-```
-
-Always note the WIP status so team members know what's complete and what isn't.
-
-**After pushing — verify:**
-
-```bash
-git log --oneline origin/feature/ai-providers -3
-# Confirm your commit hash appears on remote
-```
-
-Never report a push as successful without verifying the commit hash is on `origin`.
-
----
-
-## Working with Multiple Developers
-
-### Starting a session
+Bring `main` into your branch at least once a day, and before merging:
 
 ```bash
 git fetch origin
-git log --oneline HEAD..origin/feature/ai-providers
-# If there are remote commits: pull
-git pull origin feature/ai-providers --rebase
+git merge origin/main
 ```
 
-### If working on the same files as another developer
-
-Create a task branch off `feature/ai-providers`:
-
-```bash
-git checkout feature/ai-providers
-git pull origin feature/ai-providers
-git checkout -b feature/your-task-name
-# ... work, commit, push to your branch ...
-git push origin feature/your-task-name
-# Open PR against feature/ai-providers
-```
-
-### Handling conflicts
-
-```bash
-git fetch origin
-git rebase origin/feature/ai-providers
-# Resolve conflicts carefully — do not discard other developer's changes
-# When in doubt, ask the other developer
-git push origin feature/your-task-name
-```
-
-**Rules:**
-
-- Never force-push to `feature/ai-providers`
-- Never overwrite another developer's commits
-- Never delete remote branches without agreement from all collaborators
-- Resolve conflicts by reading both sides
+Resolve conflicts by reading both sides. When in doubt, ask the other developer. Commit unfinished work as `wip: ...` and push it before you stop for the day.
 
 ---
 
@@ -229,23 +144,10 @@ Keep the subject line under 72 characters. Use the body for context if needed.
 
 ## Pull Request Process
 
-**For isolated feature branches → `feature/ai-providers`:**
-
-1. Branch from latest `feature/ai-providers`:
-   ```bash
-   git checkout feature/ai-providers && git pull
-   git checkout -b feature/my-task
-   ```
-2. Implement and push checkpoints regularly
-3. Run all checks locally (see [Development Setup](#development-setup))
-4. Open PR against `feature/ai-providers`
-5. Wait for maintainer review — do not merge your own PR
-
-**For `feature/ai-providers` → `main`:**
-
-- Requires explicit maintainer approval
-- Full QA and independent code review required
-- No self-merge
+1. Run all checks locally (see [Development Setup](#development-setup)).
+2. Open the PR against `main`. Say what changed, which checks you ran, and what you did **not** test.
+3. Merge once CI is green. A review by someone else is welcome, but not required.
+4. After the merge, everyone brings `main` into their open branches.
 
 ---
 

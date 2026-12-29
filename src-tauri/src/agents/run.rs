@@ -15,9 +15,8 @@
 //!   CLI to find its own sign-in, without any API keys set on this computer;
 //! - the program and everything it started are killed when the run ends.
 //!
-//! Known limit: agy takes its prompt as a command-line argument, which other
-//! users of the same computer can read while it runs. Never send it imported
-//! documents or student data; Codex reads its prompt from stdin.
+//! Both CLIs read the prompt from stdin, never from their arguments, which
+//! other users of the same computer can read while a program runs.
 //!
 //! Output is bounded (2 MiB stdout, 64 KiB stderr) and stderr text never goes
 //! into an error message: it can echo the prompt.
@@ -36,10 +35,6 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 pub const AGENT_TIMEOUT: Duration = Duration::from_secs(300);
 /// The longest prompt TeachFlow sends, in bytes.
 pub const MAX_PROMPT_BYTES: usize = 1024 * 1024;
-/// agy takes its prompt as a command-line argument, which the OS limits
-/// (128 KiB per argument on Linux, 32 767 characters per command line on
-/// Windows).
-const MAX_ARGUMENT_PROMPT_BYTES: usize = if cfg!(windows) { 24 * 1024 } else { 100 * 1024 };
 const MAX_STDOUT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_STDERR_BYTES: usize = 64 * 1024;
 
@@ -98,7 +93,7 @@ pub struct AgentRun {
 }
 
 /// Checks a prompt before anything starts.
-pub fn check_prompt(agent: AgentId, prompt: &str) -> Result<(), CommandError> {
+pub fn check_prompt(prompt: &str) -> Result<(), CommandError> {
     let invalid = |message: String| CommandError::new(ErrorCode::ValidationFailed, message);
     if prompt.trim().is_empty() {
         return Err(invalid("Prompt must not be empty.".into()));
@@ -108,12 +103,6 @@ pub fn check_prompt(agent: AgentId, prompt: &str) -> Result<(), CommandError> {
     }
     if prompt.len() > MAX_PROMPT_BYTES {
         return Err(invalid(format!("Prompt exceeds {MAX_PROMPT_BYTES} bytes.")));
-    }
-    if agent == AgentId::Agy && PREAMBLE.len() + prompt.len() > MAX_ARGUMENT_PROMPT_BYTES {
-        return Err(invalid(format!(
-            "Prompt is too long for Antigravity (at most {} KiB).",
-            MAX_ARGUMENT_PROMPT_BYTES / 1024
-        )));
     }
     Ok(())
 }
@@ -283,7 +272,7 @@ fn parse_json_answer(text: &str) -> Option<Value> {
 
 /// Runs one agent and returns its checked answer as compact JSON text.
 pub async fn run_agent(run: AgentRun) -> Result<AiResponse, CommandError> {
-    check_prompt(run.agent, &run.prompt)?;
+    check_prompt(&run.prompt)?;
     let full_prompt = format!("{PREAMBLE}{}", run.prompt);
     run_with_prompt(run, full_prompt).await
 }
@@ -376,13 +365,14 @@ async fn run_codex(run: &AgentRun, dir: &Path, prompt: String) -> Result<Value, 
 /// a sandboxed `cat` read a file outside the run folder (canary, agy 1.6.2).
 const AGY_SETTINGS: &str = r#"{"allowNonWorkspaceAccess":false,"toolPermission":"strict"}"#;
 
-fn agy_args(prompt: &str, schema: &str, model: Option<&str>) -> Vec<String> {
-    // Gemini-style flag parsing takes the next word as -p's value, so the
-    // prompt is attached with `=`: one starting with "-" can't become a flag.
+/// No `--print`: with `--input-format stream-json`, agy reads the prompt from
+/// stdin and refuses one in its arguments (checked with agy 1.6.5).
+fn agy_args(schema: &str, model: Option<&str>) -> Vec<String> {
     let mut args = vec![
-        format!("--print={prompt}"),
+        "--input-format".into(),
+        "stream-json".into(),
         "--output-format".into(),
-        "json".into(),
+        "stream-json".into(),
         "--json-schema".into(),
         schema.into(),
         "--sandbox".into(),
@@ -397,12 +387,24 @@ fn agy_args(prompt: &str, schema: &str, model: Option<&str>) -> Vec<String> {
     args
 }
 
-/// Reads agy's `--output-format json` envelope. With `--json-schema`, the
-/// checked answer is the `structured_output` object; `response` is the raw
-/// text, which can hold more than one draft.
+/// The one line agy reads from stdin; the end of the input ends the run.
+fn agy_input(prompt: &str) -> Vec<u8> {
+    let message = serde_json::json!({ "event": "user", "message": { "content": prompt } });
+    format!("{message}\n").into_bytes()
+}
+
+/// Reads agy's `stream-json` output: one event per line, of which only the
+/// last `result` counts. With `--json-schema`, its checked answer is the
+/// `structured_output` object; `response` is the raw text, which can hold
+/// more than one draft.
 fn agy_answer(stdout: &[u8]) -> Result<Value, CommandError> {
-    let envelope: Value = serde_json::from_slice(stdout)
-        .map_err(|_| invalid_output("Antigravity's output is not valid JSON."))?;
+    let envelope = stdout
+        .split(|&byte| byte == b'\n')
+        .rev()
+        .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
+        .find(|event| event["event"] == "result")
+        .map(|mut event| event["result"].take())
+        .ok_or_else(|| invalid_output("Antigravity's output has no result."))?;
     let status = envelope.get("status").and_then(Value::as_str);
     if status != Some("SUCCESS") {
         return Err(failed("Antigravity reported that the run failed."));
@@ -435,8 +437,8 @@ async fn run_agy(run: &AgentRun, dir: &Path, prompt: String) -> Result<Value, Co
     let schema: Value = serde_json::from_str(run.schema.json())
         .map_err(|_| CommandError::new(ErrorCode::Unexpected, "Built-in schema is invalid."))?;
     let mut command = agent_command(&run.program, dir);
-    command.args(agy_args(&prompt, &schema.to_string(), run.model.as_deref()));
-    let finished = execute(command, run.agent, None, run.timeout).await?;
+    command.args(agy_args(&schema.to_string(), run.model.as_deref()));
+    let finished = execute(command, run.agent, Some(agy_input(&prompt)), run.timeout).await?;
 
     if !finished.success {
         let stderr = String::from_utf8_lossy(&finished.stderr).to_lowercase();
@@ -503,18 +505,11 @@ mod tests {
 
     #[test]
     fn checks_prompts() {
-        assert!(check_prompt(AgentId::Codex, "Make a quiz").is_ok());
-        assert!(check_prompt(AgentId::Codex, "  ").is_err());
-        assert!(check_prompt(AgentId::Codex, "a\0b").is_err());
+        assert!(check_prompt("Make a quiz").is_ok());
+        assert!(check_prompt("  ").is_err());
+        assert!(check_prompt("a\0b").is_err());
         let big = "x".repeat(MAX_PROMPT_BYTES + 1);
-        assert!(check_prompt(AgentId::Codex, &big).is_err());
-        // agy gets its prompt as an argument, so less fits.
-        let medium = "x".repeat(MAX_ARGUMENT_PROMPT_BYTES);
-        assert!(check_prompt(AgentId::Codex, &medium).is_ok());
-        assert_eq!(
-            check_prompt(AgentId::Agy, &medium).unwrap_err().code,
-            ErrorCode::ValidationFailed
-        );
+        assert!(check_prompt(&big).is_err());
     }
 
     #[test]
@@ -547,14 +542,15 @@ mod tests {
     }
 
     #[test]
-    fn builds_agy_arguments_with_the_prompt_attached() {
-        let args = agy_args("-p --dangerously-skip-permissions", "{}", None);
-        assert_eq!(args[0], "--print=-p --dangerously-skip-permissions");
+    fn agy_reads_the_prompt_from_stdin_only() {
+        let args = agy_args("{}", None);
         assert_eq!(
-            &args[1..],
+            args,
             [
+                "--input-format",
+                "stream-json",
                 "--output-format",
-                "json",
+                "stream-json",
                 "--json-schema",
                 "{}",
                 "--sandbox",
@@ -563,11 +559,19 @@ mod tests {
                 r#"{"allowNonWorkspaceAccess":false,"toolPermission":"strict"}"#,
             ]
         );
-        let with_model = agy_args("p", "{}", Some("gemini-3-pro"));
+        let with_model = agy_args("{}", Some("gemini-3-pro"));
         assert_eq!(
             with_model[with_model.len() - 2..],
             ["--model", "gemini-3-pro"]
         );
+
+        // A prompt can't add a second message, whatever it holds.
+        let prompt = "Line one\n{\"event\":\"user\"}\r\n\"quoted\" é";
+        let input = String::from_utf8(agy_input(prompt)).unwrap();
+        assert_eq!(input.matches('\n').count(), 1);
+        let message: Value = serde_json::from_str(&input).unwrap();
+        assert_eq!(message["event"], "user");
+        assert_eq!(message["message"]["content"], prompt);
     }
 
     fn fixture(name: &str) -> Vec<u8> {
@@ -579,17 +583,24 @@ mod tests {
         .unwrap()
     }
 
-    /// Pins agy's output format with output captured from a real run.
+    /// A result as `stream-json` prints it, after another event.
+    fn result_event(result: &[u8]) -> Vec<u8> {
+        let mut result: Value = serde_json::from_slice(result).unwrap();
+        let event = serde_json::json!({ "event": "result", "result": result.take() });
+        format!("{{\"event\":\"init\"}}\n{event}\n").into_bytes()
+    }
+
+    /// The result object was captured from a real run (with `json` output).
     #[test]
     fn reads_structured_output_from_a_real_agy_run() {
-        let answer = agy_answer(&fixture("agy-ok.json")).unwrap();
+        let answer = agy_answer(&result_event(&fixture("agy-ok.json"))).unwrap();
         assert_eq!(answer["title"], "Grade 7 Photosynthesis Quiz");
         assert_eq!(answer["questions"].as_array().unwrap().len(), 2);
     }
 
     #[test]
     fn explains_a_real_agy_run_stopped_by_a_denied_tool() {
-        let error = agy_answer(&fixture("agy-denied.json")).unwrap_err();
+        let error = agy_answer(&result_event(&fixture("agy-denied.json"))).unwrap_err();
         assert_eq!(error.code, ErrorCode::ProviderFailed);
         assert!(error.message.contains("MCP"));
     }
@@ -597,20 +608,26 @@ mod tests {
     #[test]
     fn falls_back_to_the_response_text() {
         let raw = br#"{"status":"SUCCESS","response":"```json\n{\"title\":\"T\",\"questions\":[]}\n```"}"#;
-        assert_eq!(agy_answer(raw).unwrap()["title"], "T");
+        assert_eq!(agy_answer(&result_event(raw)).unwrap()["title"], "T");
         let two_drafts = br#"{"status":"SUCCESS","response":"{\"a\":1}\n{\"a\":2}\n"}"#;
         assert_eq!(
-            agy_answer(two_drafts).unwrap_err().code,
+            agy_answer(&result_event(two_drafts)).unwrap_err().code,
             ErrorCode::InvalidOutput
         );
         let failed_run = br#"{"status":"ERROR","response":"x"}"#;
         assert_eq!(
-            agy_answer(failed_run).unwrap_err().code,
+            agy_answer(&result_event(failed_run)).unwrap_err().code,
             ErrorCode::ProviderFailed
         );
         assert_eq!(
             agy_answer(b"not json").unwrap_err().code,
             ErrorCode::InvalidOutput
+        );
+        // The last line of a real signed-out run (agy 1.6.5).
+        let signed_out = br#"{"event":"result","result":{"conversation_id":"","status":"ERROR","response":"","error":"authentication failed or timed out","num_turns":0,"finished_reason":"error"}}"#;
+        assert_eq!(
+            agy_answer(signed_out).unwrap_err().code,
+            ErrorCode::ProviderFailed
         );
     }
 

@@ -566,7 +566,7 @@ pub async fn run_agent(
         .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Unknown agent."))?;
     runs::check_run_id(&run_id)?;
     let schema = agents::run::OutputSchema::parse(&schema_id)?;
-    agents::run::check_prompt(agent, &prompt)?;
+    agents::run::check_prompt(&prompt)?;
     let requested_model = db::agent_settings::check_model(model.as_deref())?;
 
     let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;

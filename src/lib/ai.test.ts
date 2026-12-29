@@ -93,7 +93,7 @@ describe("testProviderConnection", () => {
   it("calls test_provider_connection with providerId", async () => {
     invoke.mockResolvedValue({
       ok: true,
-      message: "Connected.",
+      outcome: { code: "connected" },
       latencyMs: 123,
     });
     const result = await testProviderConnection("openai-prod-ab12");
@@ -106,14 +106,14 @@ describe("testProviderConnection", () => {
   it("returns ok:false for a failed probe without erroring", async () => {
     invoke.mockResolvedValue({
       ok: false,
-      message: "Authentication failed.",
+      outcome: { code: "badKey" },
       latencyMs: 45,
     });
     const result = await testProviderConnection("p1");
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.value.ok).toBe(false);
-      expect(result.value.message).toBe("Authentication failed.");
+      expect(result.value.outcome.code).toBe("badKey");
     }
   });
 });

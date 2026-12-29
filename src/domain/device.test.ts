@@ -108,9 +108,7 @@ describe("classifyCapability — memory pressure", () => {
       noGpu,
     );
     expect(r.level).toBe(1);
-    expect(r.factors.some((f) => f.includes("High memory pressure"))).toBe(
-      true,
-    );
+    expect(r.factors.some((f) => f.code === "highMemoryPressure")).toBe(true);
   });
   it("available 30–40% → warning only, no tier change", () => {
     const r = classifyCapability(
@@ -120,9 +118,7 @@ describe("classifyCapability — memory pressure", () => {
       noGpu,
     );
     expect(r.level).toBe(2);
-    expect(r.factors.some((f) => f.includes("Moderate memory pressure"))).toBe(
-      true,
-    );
+    expect(r.factors.some((f) => f.code === "someMemoryPressure")).toBe(true);
   });
 });
 
@@ -190,7 +186,11 @@ describe("classifyCapability — GPU acceleration", () => {
     };
     const r = classifyCapability(hw(), [gpu]);
     expect(r.level).toBe(2);
-    expect(r.factors.some((f) => f.includes("SM 2.1"))).toBe(true);
+    expect(
+      r.factors.some(
+        (f) => f.code === "gpuTooOld" && f.values?.version === "2.1",
+      ),
+    ).toBe(true);
   });
 });
 

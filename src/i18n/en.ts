@@ -318,6 +318,23 @@ export const en = {
         "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
       testConnection: "Test Connection",
       testingConnection: "Testing…",
+      testOutcomes: {
+        connected: "Connected.",
+        rateLimited:
+          "The provider answers, but its usage limit is reached. Try again later.",
+        missingKey: "No API key yet.",
+        badKey: "The API key was rejected. Check it.",
+        badRequest: "The provider rejected the request. Check the model name.",
+        httpError: "The provider returned an error (HTTP {status}).",
+        modelMissing:
+          'The model "{model}" is not installed. Run ollama pull {model} or choose another model.',
+        badModelList: "Could not read Ollama's model list.",
+        timedOut: "The connection took too long.",
+        unreachable:
+          "Could not connect. Check the address, and that the service is running.",
+        networkError: "Network error.",
+        unsupported: "This protocol is not supported yet.",
+      },
       fields: {
         label: "Name",
         protocol: "Protocol",
@@ -585,11 +602,53 @@ export const en = {
         detectedVia: "Detected via",
       },
       capability: {
-        tier0: "Not Supported for Local AI",
-        tier1: "Limited",
-        tier2: "Capable",
-        tier3: "Strong",
-        tier4: "Powerhouse",
+        tiers: [
+          {
+            label: "Not supported",
+            description:
+              "This device cannot run local AI models. Use cloud providers instead.",
+          },
+          {
+            label: "Limited",
+            description:
+              "Very small models only (1–3B parameters). Expect slow answers.",
+          },
+          {
+            label: "Capable",
+            description:
+              "Small to medium models (3–7B parameters). Reasonable speed with 4 or more threads.",
+          },
+          {
+            label: "Strong",
+            description:
+              "Medium to large models (7–13B parameters). Good performance.",
+          },
+          {
+            label: "Powerhouse",
+            description:
+              "Large models (30B parameters or more). Excellent local AI experience.",
+          },
+        ],
+        factorTexts: {
+          highMemoryPressure:
+            "Less than 30% of the memory is free. Close other apps.",
+          someMemoryPressure:
+            "Only 30–40% of the memory is free. Consider closing apps in the background.",
+          oneThread:
+            "The CPU has one thread, so answers will be extremely slow. Local AI is not recommended.",
+          twoThreads:
+            "The CPU has two threads, so models above 3B parameters will be slow.",
+          manyThreads: "8 or more CPU threads: good for local AI.",
+          cpu32Bit: "32-bit CPU: most current models need 64-bit.",
+          arm64:
+            "ARM64 CPU. On Apple Silicon, Ollama can use the graphics chip (Metal).",
+          slowCpu: "Slow CPU ({mhz} MHz): answers will be very slow.",
+          gpu: "GPU acceleration available: {name}.",
+          gpuTooOld:
+            "{name} is too old to speed up AI models (SM {version}, 5.0 needed).",
+          gpuUnclear:
+            "{name} found, but it is unclear whether it can speed up AI models.",
+        },
         estimateNote:
           "This is an estimate based on hardware specs. Actual performance depends on model quantization, Ollama version, and system conditions at runtime.",
         factors: "Factors considered:",
@@ -615,6 +674,26 @@ export const en = {
         notRecommendedHint:
           "Does not fit in currently available RAM or requires more CPU threads.",
         pullCommand: "ollama pull",
+        needs:
+          "{params} parameters · at least {memory} GiB of memory · {threads} threads or more",
+        notes: {
+          "tinyllama:1.1b": "Fastest option; suitable for simple text tasks.",
+          "gemma2:2b":
+            "Google's efficient 2B model; good quality-to-size ratio.",
+          "llama3.2:3b": "Meta's current small model; multilingual support.",
+          "phi3:mini":
+            "Microsoft's compact model; strong reasoning per parameter.",
+          "qwen2.5:3b":
+            "Multilingual including Indonesian; good for education tasks.",
+          "mistral:7b":
+            "Strong general-purpose 7B model; best for quality-focused use.",
+          "llama3.1:8b":
+            "Meta's current 8B flagship; best balance of quality and size.",
+          "qwen2.5:7b":
+            "Strong multilingual 7B; recommended for Indonesian content.",
+          "mistral-nemo:12b": "12B with 128k context; for high-RAM devices.",
+          "llama3.1:70b": "Requires GPU or ≥ 48 GiB RAM. Best quality.",
+        },
         estimateDisclaimer:
           "Sizes estimated for Q4_K_M quantization at 4096-token context. Actual usage varies.",
       },

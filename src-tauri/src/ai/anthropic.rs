@@ -12,7 +12,9 @@
 
 use crate::{
     ai::http::{self, HttpClient},
-    ai::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output},
+    ai::types::{
+        AiResponse, ConnectionOutcome, ConnectionTestResult, Message, TokenUsage, truncated_output,
+    },
     db::providers::ProviderRecord,
     error::{CommandError, ErrorCode},
 };
@@ -230,7 +232,7 @@ pub async fn test_connection(
         None => {
             return ConnectionTestResult {
                 ok: false,
-                message: "No API key configured.".to_string(),
+                outcome: ConnectionOutcome::MissingKey,
                 latency_ms: 0,
             };
         }
@@ -264,7 +266,7 @@ pub async fn test_connection(
         Err(e) => {
             return ConnectionTestResult {
                 ok: false,
-                message: map_transport_error(e).message,
+                outcome: ConnectionOutcome::from_transport(&e),
                 latency_ms: 0,
             };
         }
@@ -276,23 +278,23 @@ pub async fn test_connection(
     match status {
         200..=299 => ConnectionTestResult {
             ok: true,
-            message: "Connected to Anthropic.".to_string(),
+            outcome: ConnectionOutcome::Connected,
             latency_ms,
         },
         401 | 403 => ConnectionTestResult {
             ok: false,
-            message: "Invalid API key.".to_string(),
+            outcome: ConnectionOutcome::BadKey,
             latency_ms,
         },
         429 => ConnectionTestResult {
             // Credentials are valid — rate limit is a quota issue, not an auth failure.
             ok: true,
-            message: "Rate limit reached — but credentials are valid.".to_string(),
+            outcome: ConnectionOutcome::RateLimited,
             latency_ms,
         },
         s => ConnectionTestResult {
             ok: false,
-            message: format!("Anthropic returned HTTP {s}."),
+            outcome: ConnectionOutcome::HttpError { status: s },
             latency_ms,
         },
     }

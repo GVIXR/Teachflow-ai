@@ -42,10 +42,10 @@ export interface GpuInfo {
 }
 
 export type ProbeStatus =
-  | { status: "Running" }
-  | { status: "NotFound" }
-  | { status: "Timeout" }
-  | { status: "Error"; message: string };
+  | { status: "running" }
+  | { status: "notFound" }
+  | { status: "timeout" }
+  | { status: "error"; message: string };
 
 export interface LocalSoftware {
   ollama: ProbeStatus;
@@ -56,49 +56,34 @@ export interface LocalSoftware {
 
 export type CapabilityLevel = 0 | 1 | 2 | 3 | 4;
 
-export interface CapabilityTier {
-  level: CapabilityLevel;
-  label: string;
-  description: string;
-  factors: string[];
+/** What influenced the level. The text for each `code` is in the catalog. */
+export interface CapabilityFactor {
+  code:
+    | "highMemoryPressure"
+    | "someMemoryPressure"
+    | "oneThread"
+    | "twoThreads"
+    | "manyThreads"
+    | "cpu32Bit"
+    | "arm64"
+    | "slowCpu"
+    | "gpu"
+    | "gpuTooOld"
+    | "gpuUnclear";
+  values?: Record<string, string | number>;
 }
 
-const TIER_DEFINITIONS: Record<
-  CapabilityLevel,
-  { label: string; description: string }
-> = {
-  0: {
-    label: "Not supported",
-    description:
-      "This device cannot run local AI models. Use cloud providers instead.",
-  },
-  1: {
-    label: "Limited",
-    description:
-      "Very small models only (1–3B parameters). Expect slow inference.",
-  },
-  2: {
-    label: "Capable",
-    description:
-      "Small to medium models (3–7B parameters). Reasonable speed with 4+ threads.",
-  },
-  3: {
-    label: "Strong",
-    description: "Medium to large models (7–13B parameters). Good performance.",
-  },
-  4: {
-    label: "Powerhouse",
-    description:
-      "Large models (30B+ parameters). Excellent local AI experience.",
-  },
-};
+export interface CapabilityTier {
+  level: CapabilityLevel;
+  factors: CapabilityFactor[];
+}
 
 export function classifyCapability(
   hw: HardwareInfo,
   gpus: GpuInfo[],
 ): CapabilityTier {
   const { memory, cpu } = hw;
-  const factors: string[] = [];
+  const factors: CapabilityFactor[] = [];
 
   let tier: CapabilityLevel;
   if (memory.totalMib < 4096) tier = 0;
@@ -111,80 +96,51 @@ export function classifyCapability(
     const availRatio = memory.availableMib / memory.totalMib;
     if (availRatio < 0.3) {
       tier = clamp(tier - 1);
-      factors.push(
-        "High memory pressure — available RAM is under 30% of total. Close other applications.",
-      );
+      factors.push({ code: "highMemoryPressure" });
     } else if (availRatio < 0.4) {
-      factors.push(
-        "Moderate memory pressure — available RAM is 30–40% of total. Consider closing background applications.",
-      );
+      factors.push({ code: "someMemoryPressure" });
     }
   }
 
   if (cpu.logicalCores < 2) {
     tier = clamp(tier - 2);
-    factors.push(
-      "Single-threaded CPU — inference will be extremely slow. Local AI is not recommended.",
-    );
+    factors.push({ code: "oneThread" });
   } else if (cpu.logicalCores === 2) {
     if (tier >= 2) tier = clamp(tier - 1);
-    factors.push(
-      "Dual-threaded CPU — inference will be slow on models above 3B parameters.",
-    );
+    factors.push({ code: "twoThreads" });
   } else if (cpu.logicalCores >= 8) {
-    factors.push("8+ CPU threads — good parallelism for local inference.");
+    factors.push({ code: "manyThreads" });
   }
 
   if (cpu.arch === "x86") {
     tier = clamp(tier - 1);
-    factors.push(
-      "32-bit CPU architecture — most modern GGUF models require 64-bit.",
-    );
+    factors.push({ code: "cpu32Bit" });
   } else if (cpu.arch === "aarch64") {
-    factors.push(
-      "ARM64 architecture detected. If this is Apple Silicon, Metal acceleration may be available through Ollama.",
-    );
+    factors.push({ code: "arm64" });
   }
 
   if (cpu.frequencyMhz !== null && cpu.frequencyMhz < 1800) {
     if (tier >= 2) tier = clamp(tier - 1);
-    factors.push(
-      `Low CPU frequency (${cpu.frequencyMhz} MHz) — token generation will be very slow.`,
-    );
+    factors.push({ code: "slowCpu", values: { mhz: cpu.frequencyMhz } });
   }
 
   const capableGpu = gpus.find((g) => g.accelerationEstimate);
   if (capableGpu) {
-    const vramGib =
-      capableGpu.vramTotalMib !== null
-        ? Math.floor(capableGpu.vramTotalMib / 1024)
-        : null;
     tier = clamp(tier + 1);
-    factors.push(
-      `GPU acceleration available: ${capableGpu.model ?? "GPU"}${
-        vramGib !== null ? ` (${vramGib} GiB VRAM)` : ""
-      }. Compute capability ${capableGpu.computeCapability ?? "unknown"} ≥ SM 5.0.`,
-    );
+    factors.push({ code: "gpu", values: { name: capableGpu.model ?? "GPU" } });
   } else if (gpus.length > 0) {
     const g = gpus[0];
     if (g.computeCapability !== null) {
-      factors.push(
-        `GPU present (${g.model ?? "unknown"}, SM ${g.computeCapability}) but compute capability < 5.0 — CUDA offload not supported for LLMs.`,
-      );
+      factors.push({
+        code: "gpuTooOld",
+        values: { name: g.model ?? "GPU", version: g.computeCapability },
+      });
     } else if (g.model !== null) {
-      factors.push(
-        `GPU present (${g.model}) — VRAM or compute capability unknown. Acceleration cannot be confirmed.`,
-      );
+      factors.push({ code: "gpuUnclear", values: { name: g.model } });
     }
   }
 
-  const def = TIER_DEFINITIONS[tier];
-  return {
-    level: tier,
-    label: def.label,
-    description: def.description,
-    factors,
-  };
+  return { level: tier, factors };
 }
 
 function clamp(tier: number): CapabilityLevel {
@@ -195,21 +151,22 @@ function clamp(tier: number): CapabilityLevel {
 
 export type ModelStatus = "comfortable" | "possible" | "not_recommended";
 
+export type ModelId = (typeof MODEL_CATALOG)[number]["ollamaId"];
+
 export interface ModelRecommendation {
-  ollamaId: string;
+  ollamaId: ModelId;
   name: string;
   params: string;
   weightsMib: number;
   kvCacheMib: number;
   runtimeMib: number;
   minThreads: number;
-  note: string;
   status: ModelStatus;
 }
 
 const RUNTIME_OVERHEAD_MIB = 600;
 
-const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
+const MODEL_CATALOG = [
   {
     ollamaId: "tinyllama:1.1b",
     name: "TinyLlama 1.1B",
@@ -218,7 +175,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 256,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 2,
-    note: "Fastest option; suitable for simple text tasks.",
   },
   {
     ollamaId: "gemma2:2b",
@@ -228,7 +184,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 256,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 2,
-    note: "Google's efficient 2B model; good quality-to-size ratio.",
   },
   {
     ollamaId: "llama3.2:3b",
@@ -238,7 +193,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 512,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Meta's current small model; multilingual support.",
   },
   {
     ollamaId: "phi3:mini",
@@ -248,7 +202,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 512,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Microsoft's compact model; strong reasoning per parameter.",
   },
   {
     ollamaId: "qwen2.5:3b",
@@ -258,7 +211,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 512,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Multilingual including Indonesian; good for education tasks.",
   },
   {
     ollamaId: "mistral:7b",
@@ -268,7 +220,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 1024,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Strong general-purpose 7B model; best for quality-focused use.",
   },
   {
     ollamaId: "llama3.1:8b",
@@ -278,7 +229,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 1024,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Meta's current 8B flagship; best balance of quality and size.",
   },
   {
     ollamaId: "qwen2.5:7b",
@@ -288,7 +238,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 1024,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 4,
-    note: "Strong multilingual 7B; recommended for Indonesian content.",
   },
   {
     ollamaId: "mistral-nemo:12b",
@@ -298,7 +247,6 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 2048,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 8,
-    note: "12B with 128k context; for high-RAM devices.",
   },
   {
     ollamaId: "llama3.1:70b",
@@ -308,9 +256,10 @@ const MODEL_CATALOG: Omit<ModelRecommendation, "status">[] = [
     kvCacheMib: 8192,
     runtimeMib: RUNTIME_OVERHEAD_MIB,
     minThreads: 16,
-    note: "Requires GPU or ≥ 48 GiB RAM. Best quality.",
   },
-];
+] as const satisfies ReadonlyArray<
+  Omit<ModelRecommendation, "status" | "ollamaId"> & { ollamaId: string }
+>;
 
 export function classifyModels(
   availableMib: number,

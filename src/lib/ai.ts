@@ -16,9 +16,27 @@ export interface AiResponse {
   usage: TokenUsage | null;
 }
 
+/** What a connection test found; mirrors `ConnectionOutcome` in Rust. */
+export type ConnectionOutcome =
+  | { code: "httpError"; status: number }
+  | {
+      code:
+        | "connected"
+        | "rateLimited"
+        | "missingKey"
+        | "badKey"
+        | "badRequest"
+        | "modelMissing"
+        | "badModelList"
+        | "timedOut"
+        | "unreachable"
+        | "networkError"
+        | "unsupported";
+    };
+
 export interface ConnectionTestResult {
   ok: boolean;
-  message: string;
+  outcome: ConnectionOutcome;
   latencyMs: number;
 }
 

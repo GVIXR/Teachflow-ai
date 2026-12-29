@@ -318,6 +318,23 @@ export const id: Messages = {
         "Penyimpanan aman tidak tersedia di sistem ini. Penyedia cloud yang memerlukan kunci API tidak dapat dipakai.",
       testConnection: "Tes Koneksi",
       testingConnection: "Mengetes…",
+      testOutcomes: {
+        connected: "Terhubung.",
+        rateLimited:
+          "Penyedia menjawab, tetapi batas pemakaiannya tercapai. Coba lagi nanti.",
+        missingKey: "Belum ada kunci API.",
+        badKey: "Kunci API ditolak. Periksa kuncinya.",
+        badRequest: "Penyedia menolak permintaan. Periksa nama modelnya.",
+        httpError: "Penyedia mengembalikan galat (HTTP {status}).",
+        modelMissing:
+          'Model "{model}" belum terpasang. Jalankan ollama pull {model} atau pilih model lain.',
+        badModelList: "Daftar model Ollama tidak dapat dibaca.",
+        timedOut: "Koneksi terlalu lama.",
+        unreachable:
+          "Tidak dapat terhubung. Periksa alamatnya dan pastikan layanannya berjalan.",
+        networkError: "Gangguan jaringan.",
+        unsupported: "Protokol ini belum didukung.",
+      },
       fields: {
         label: "Nama",
         protocol: "Protokol",
@@ -584,11 +601,53 @@ export const id: Messages = {
         detectedVia: "Terdeteksi lewat",
       },
       capability: {
-        tier0: "Tidak Mendukung AI Lokal",
-        tier1: "Terbatas",
-        tier2: "Mampu",
-        tier3: "Kuat",
-        tier4: "Sangat Kuat",
+        tiers: [
+          {
+            label: "Tidak didukung",
+            description:
+              "Perangkat ini tidak dapat menjalankan model AI lokal. Pakai penyedia cloud.",
+          },
+          {
+            label: "Terbatas",
+            description:
+              "Hanya model sangat kecil (1–3B parameter). Jawaban akan lambat.",
+          },
+          {
+            label: "Mampu",
+            description:
+              "Model kecil sampai sedang (3–7B parameter). Kecepatan wajar dengan 4 thread atau lebih.",
+          },
+          {
+            label: "Kuat",
+            description:
+              "Model sedang sampai besar (7–13B parameter). Kinerja baik.",
+          },
+          {
+            label: "Sangat kuat",
+            description:
+              "Model besar (30B parameter atau lebih). Sangat cocok untuk AI lokal.",
+          },
+        ],
+        factorTexts: {
+          highMemoryPressure:
+            "Memori yang kosong kurang dari 30%. Tutup aplikasi lain.",
+          someMemoryPressure:
+            "Memori yang kosong hanya 30–40%. Sebaiknya tutup aplikasi di latar belakang.",
+          oneThread:
+            "CPU hanya punya satu thread, jadi jawaban akan sangat lambat. AI lokal tidak disarankan.",
+          twoThreads:
+            "CPU hanya punya dua thread, jadi model di atas 3B parameter akan lambat.",
+          manyThreads: "8 thread CPU atau lebih: bagus untuk AI lokal.",
+          cpu32Bit: "CPU 32-bit: sebagian besar model saat ini butuh 64-bit.",
+          arm64:
+            "CPU ARM64. Di Apple Silicon, Ollama dapat memakai chip grafisnya (Metal).",
+          slowCpu: "CPU lambat ({mhz} MHz): jawaban akan sangat lambat.",
+          gpu: "Akselerasi GPU tersedia: {name}.",
+          gpuTooOld:
+            "{name} terlalu lama untuk mempercepat model AI (SM {version}, perlu 5.0).",
+          gpuUnclear:
+            "{name} ditemukan, tetapi belum jelas apakah dapat mempercepat model AI.",
+        },
         estimateNote:
           "Ini perkiraan berdasarkan spesifikasi perangkat keras. Kinerja sebenarnya bergantung pada kuantisasi model, versi Ollama, dan kondisi sistem saat dijalankan.",
         factors: "Faktor yang dipertimbangkan:",
@@ -614,6 +673,28 @@ export const id: Messages = {
         notRecommendedHint:
           "Tidak muat di RAM yang tersedia saat ini, atau membutuhkan lebih banyak thread CPU.",
         pullCommand: "ollama pull",
+        needs:
+          "{params} parameter · memori minimal {memory} GiB · {threads} thread atau lebih",
+        notes: {
+          "tinyllama:1.1b":
+            "Pilihan tercepat; cocok untuk tugas teks sederhana.",
+          "gemma2:2b":
+            "Model 2B hemat dari Google; kualitas baik untuk ukurannya.",
+          "llama3.2:3b": "Model kecil dari Meta; mendukung banyak bahasa.",
+          "phi3:mini":
+            "Model ringkas dari Microsoft; penalaran kuat untuk ukurannya.",
+          "qwen2.5:3b":
+            "Mendukung banyak bahasa termasuk Indonesia; bagus untuk tugas pendidikan.",
+          "mistral:7b":
+            "Model 7B serbaguna yang kuat; cocok jika mengutamakan kualitas.",
+          "llama3.1:8b": "Model 8B dari Meta; kualitas dan ukuran seimbang.",
+          "qwen2.5:7b":
+            "Model 7B multibahasa yang kuat; disarankan untuk konten Indonesia.",
+          "mistral-nemo:12b":
+            "Model 12B yang dapat membaca teks panjang; untuk perangkat dengan RAM besar.",
+          "llama3.1:70b":
+            "Butuh GPU atau RAM minimal 48 GiB. Kualitas terbaik.",
+        },
         estimateDisclaimer:
           "Ukuran diperkirakan untuk kuantisasi Q4_K_M dengan konteks 4096 token. Pemakaian sebenarnya bervariasi.",
       },

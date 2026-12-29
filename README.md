@@ -102,3 +102,7 @@ reports/      Development phase review reports
 ## Contributing
 
 The project is under active development. Before making substantial changes, review [CLAUDE.md](CLAUDE.md) for repository conventions, architecture notes, and the current development workflow.
+
+## License
+
+[MIT](LICENSE). By contributing, you agree that your contribution is released under the same license.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Page } from "../../components/layout/Page";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
@@ -10,6 +10,9 @@ import type { AppError } from "../../domain/core/errors";
 import { deleteResource, getResource } from "../../lib/storage";
 import { QuizQuestionView } from "../workflows/QuizQuestionView";
 import styles from "./ResourceDetail.module.css";
+
+const DELETE_BUTTON_ID = "resource-delete";
+const KEEP_BUTTON_ID = "resource-keep";
 
 export function ResourceDetail({
   id,
@@ -32,6 +35,24 @@ export function ResourceDetail({
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
+
+  // The two sets of buttons replace each other: move the keyboard focus along.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNext.current) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+
+  const askDelete = () => {
+    setDeleteError(false);
+    setConfirmingDelete(true);
+    focusNext.current = KEEP_BUTTON_ID;
+  };
+  const keepResource = () => {
+    setConfirmingDelete(false);
+    focusNext.current = DELETE_BUTTON_ID;
+  };
 
   useEffect(() => {
     let active = true;
@@ -71,7 +92,7 @@ export function ResourceDetail({
     } else {
       setDeleteError(true);
       setDeleting(false);
-      setConfirmingDelete(false);
+      keepResource();
     }
   };
 
@@ -163,9 +184,7 @@ export function ResourceDetail({
                 role="alertdialog"
                 aria-labelledby="resource-delete-confirm"
                 onKeyDown={(e) => {
-                  if (e.key === "Escape" && !deleting) {
-                    setConfirmingDelete(false);
-                  }
+                  if (e.key === "Escape" && !deleting) keepResource();
                 }}
               >
                 <p id="resource-delete-confirm" className={styles.confirmText}>
@@ -180,8 +199,9 @@ export function ResourceDetail({
                     {detail.deleteConfirmAction}
                   </Button>
                   <Button
+                    id={KEEP_BUTTON_ID}
                     disabled={deleting}
-                    onClick={() => setConfirmingDelete(false)}
+                    onClick={keepResource}
                   >
                     {detail.deleteCancel}
                   </Button>
@@ -189,12 +209,10 @@ export function ResourceDetail({
               </div>
             ) : (
               <Button
+                id={DELETE_BUTTON_ID}
                 variant="danger"
                 disabled={deleting}
-                onClick={() => {
-                  setDeleteError(false);
-                  setConfirmingDelete(true);
-                }}
+                onClick={askDelete}
               >
                 {detail.deleteButton}
               </Button>

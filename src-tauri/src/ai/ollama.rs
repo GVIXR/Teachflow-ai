@@ -12,7 +12,9 @@
 
 use crate::{
     ai::http::{self, HttpClient},
-    ai::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output},
+    ai::types::{
+        AiResponse, ConnectionOutcome, ConnectionTestResult, Message, TokenUsage, truncated_output,
+    },
     db::providers::ProviderRecord,
     error::{CommandError, ErrorCode},
 };
@@ -181,9 +183,9 @@ fn into_response(parsed: OllamaResponse) -> Result<AiResponse, CommandError> {
 /// Checks that Ollama answers and that the configured model is installed.
 pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> ConnectionTestResult {
     let start = std::time::Instant::now();
-    let failed = |message: String| ConnectionTestResult {
+    let failed = |outcome: ConnectionOutcome| ConnectionTestResult {
         ok: false,
-        message,
+        outcome,
         latency_ms: start.elapsed().as_millis() as u64,
     };
 
@@ -195,12 +197,12 @@ pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> Co
         .await
     {
         Ok(r) => r,
-        Err(e) => return failed(map_transport_error(e).message),
+        Err(e) => return failed(ConnectionOutcome::from_transport(&e)),
     };
     let latency_ms = start.elapsed().as_millis() as u64;
     let status = resp.status().as_u16();
     if !(200..=299).contains(&status) {
-        return failed(format!("Ollama health check returned HTTP {status}."));
+        return failed(ConnectionOutcome::HttpError { status });
     }
 
     let tags = match http
@@ -215,27 +217,22 @@ pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> Co
             .ok()
             .and_then(|body| serde_json::from_slice::<TagsResponse>(&body).ok()),
         Ok(r) => {
-            return failed(format!(
-                "Ollama model list returned HTTP {}.",
-                r.status().as_u16()
-            ));
+            return failed(ConnectionOutcome::HttpError {
+                status: r.status().as_u16(),
+            });
         }
-        Err(e) => return failed(map_transport_error(e).message),
+        Err(e) => return failed(ConnectionOutcome::from_transport(&e)),
     };
     let Some(tags) = tags else {
-        return failed("Could not read Ollama's model list.".to_string());
+        return failed(ConnectionOutcome::BadModelList);
     };
     if !model_installed(&tags.models, &provider.model) {
-        return failed(format!(
-            "Model \"{}\" is not installed in Ollama. Run `ollama pull {}` or pick an installed model.",
-            provider.model.trim(),
-            provider.model.trim()
-        ));
+        return failed(ConnectionOutcome::ModelMissing);
     }
 
     ConnectionTestResult {
         ok: true,
-        message: "Ollama is running and the model is installed.".to_string(),
+        outcome: ConnectionOutcome::Connected,
         latency_ms,
     }
 }

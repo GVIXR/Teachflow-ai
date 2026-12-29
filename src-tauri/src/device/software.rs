@@ -66,6 +66,22 @@ async fn probe(url: &str) -> ProbeStatus {
 mod tests {
     use super::*;
 
+    /// The frontend compares these names.
+    #[test]
+    fn statuses_have_the_names_the_frontend_reads() {
+        let software = LocalSoftware {
+            ollama: ProbeStatus::Running,
+            lm_studio: ProbeStatus::NotFound,
+        };
+        assert_eq!(
+            serde_json::to_value(software).unwrap(),
+            serde_json::json!({
+                "ollama": { "status": "running" },
+                "lmStudio": { "status": "notFound" },
+            })
+        );
+    }
+
     #[tokio::test]
     async fn closed_port_returns_not_found() {
         let status = probe("http://127.0.0.1:59999/").await;

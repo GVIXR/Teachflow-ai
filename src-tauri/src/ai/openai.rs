@@ -8,7 +8,9 @@ use crate::db::providers::ProviderRecord;
 use crate::error::{CommandError, ErrorCode};
 
 use super::http::{self, HttpClient};
-use super::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output};
+use super::types::{
+    AiResponse, ConnectionOutcome, ConnectionTestResult, Message, TokenUsage, truncated_output,
+};
 
 // ── Request shapes ───────────────────────────────────────────────────────────
 
@@ -208,46 +210,36 @@ pub async fn test_connection(
             match resp.status().as_u16() {
                 200..=299 => ConnectionTestResult {
                     ok: true,
-                    message: "Connected successfully.".into(),
+                    outcome: ConnectionOutcome::Connected,
                     latency_ms: ms,
                 },
                 400 => ConnectionTestResult {
                     ok: false,
-                    message: "Provider rejected the request (HTTP 400). Check the model name."
-                        .into(),
+                    outcome: ConnectionOutcome::BadRequest,
                     latency_ms: ms,
                 },
                 401 | 403 => ConnectionTestResult {
                     ok: false,
-                    message: "Authentication failed. Check your API key.".into(),
+                    outcome: ConnectionOutcome::BadKey,
                     latency_ms: ms,
                 },
                 429 => ConnectionTestResult {
                     ok: false,
-                    message: "Rate limit reached. Try again.".into(),
+                    outcome: ConnectionOutcome::RateLimited,
                     latency_ms: ms,
                 },
                 s => ConnectionTestResult {
                     ok: false,
-                    message: format!("Provider returned HTTP {s}."),
+                    outcome: ConnectionOutcome::HttpError { status: s },
                     latency_ms: ms,
                 },
             }
         }
-        Err(e) => {
-            let msg = if e.is_timeout() {
-                "Connection timed out."
-            } else if e.is_connect() {
-                "Could not connect to provider."
-            } else {
-                "Network error."
-            };
-            ConnectionTestResult {
-                ok: false,
-                message: msg.into(),
-                latency_ms: latency_ms(),
-            }
-        }
+        Err(e) => ConnectionTestResult {
+            ok: false,
+            outcome: ConnectionOutcome::from_transport(&e),
+            latency_ms: latency_ms(),
+        },
     }
 }
 

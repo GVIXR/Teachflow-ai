@@ -429,7 +429,7 @@ pub async fn test_provider_connection(
         "ollama" => ai::ollama::test_connection(http, &provider).await,
         _ => ConnectionTestResult {
             ok: false,
-            message: "Protocol not supported.".to_string(),
+            outcome: ai::types::ConnectionOutcome::Unsupported,
             latency_ms: 0,
         },
     };

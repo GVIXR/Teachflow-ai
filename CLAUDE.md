@@ -20,7 +20,7 @@ Non-negotiable principles:
 
 - **Do without asking:** edit/create/refactor source, fix bugs, add tests and error handling, update docs, run local validation, make routine technical decisions. Execute approved tasks end to end (implement → validate → inspect diff → report); split large tasks into batches and keep going within the approved scope. No long plans or repo-wide re-audits for routine work.
 - **Ask first:** installing dependencies, `git push`, merging branches/PRs, destructive git operations or deleting project data, product-vision or major user-facing behavior changes, major architectural dependencies, changes to security boundaries or credential handling. Never bypass approval mechanisms.
-- **Git:** never work on `main`. Every branch starts from the latest `main` and every PR targets `main`. Before starting, follow the team rules in `CONTRIBUTING.md`: claim the issue, check open PRs, stay in your area, at most two open PRs. Each commit is one coherent change; inspect the diff first.
+- **Git:** never work on `main`. Every branch starts from the latest `main` and every PR targets `main`. Before starting, follow the team rules in `CONTRIBUTING.md`: claim the issue, check open PRs for the same files, at most two open PRs. Each commit is one coherent change; inspect the diff first.
 - **Reporting:** concise: what was done, key files, validation results (only what was actually run), blockers, next task. Label things Implemented / Partial / Planned / Not tested. Push back on technically unsound requests with an alternative.
 - Stack is fixed: Tauri 2 + Rust (privileged/native work, provider calls) and React 19 + TypeScript 6 + Vite 8 (UI). No extra backend framework or runtime without a clear reason.
 

@@ -8,7 +8,6 @@ TeachFlow AI is an AI workspace for educators — built with Tauri 2, React, Typ
 
 - [Development Setup](#development-setup)
 - [Shared Development Workflow](#shared-development-workflow)
-- [Areas](#areas)
 - [Branch Strategy](#branch-strategy)
 - [Before Starting Work](#before-starting-work)
 - [Staying Up to Date](#staying-up-to-date)
@@ -72,22 +71,10 @@ npm run build
 Several people and AI agents work on this repository at the same time. These rules keep them out of each other's way.
 
 1. **Start from `main`.** Every branch starts from the latest `main`, and every PR targets `main`. Don't stack PRs on top of other open PRs.
-2. **Claim the issue first.** Assign it to yourself before you start. An agent that uses someone's account also comments "Claude is working on this" or "Hermes is working on this". If an issue is taken, pick another one.
+2. **Claim the issue first.** Assign it to yourself before you start. An AI agent that uses someone's account says so in a comment on the issue. If an issue is taken, pick another one.
 3. **Show your work early.** Push on the first day and open a draft PR, even if it is unfinished. Large redesigns get an issue before any code.
 4. **Keep PRs small, at most two open per person or agent.** Get one merged before starting the next.
-5. **Stay in your area.** To change someone else's area, ask its owner first.
-
----
-
-## Areas
-
-| Area                                                                               | Owner             |
-| ---------------------------------------------------------------------------------- | ----------------- |
-| `src/app`, `src/components`, `src/styles`, and the other folders in `src/features` | deen-a            |
-| `src-tauri`, `src/domain`, `src/lib`, `src/features/workflows`, `.github`          | GVIXR with Claude |
-| `src/i18n` (translations), `src/features/resources`, `docs`                        | GVIXR with Hermes |
-
-**`src/i18n/en.ts` is shared.** Add keys only in the section of the feature you are working on, and don't reorder or reformat other sections.
+5. **Look before you edit.** If an open PR touches the same files, talk to its author first. In `src/i18n/en.ts`, add keys only in the section you are working on, and don't reorder the others.
 
 ---
 
@@ -110,13 +97,13 @@ git fetch origin
 git switch -c feature/issue-<number>-<short-name> origin/main
 ```
 
-Then look at the open PRs. If one touches the same files, talk to its author first.
+Then look at the open PRs, to see who is working on the same files.
 
 ---
 
 ## Staying Up to Date
 
-Bring `main` into your branch at least once a day, and before asking for a review:
+Bring `main` into your branch at least once a day, and before merging:
 
 ```bash
 git fetch origin
@@ -159,7 +146,7 @@ Keep the subject line under 72 characters. Use the body for context if needed.
 
 1. Run all checks locally (see [Development Setup](#development-setup)).
 2. Open the PR against `main`. Say what changed, which checks you ran, and what you did **not** test.
-3. Wait for CI and for a review by someone else. Don't merge your own PR without one.
+3. Merge once CI is green. A review by someone else is welcome, but not required.
 4. After the merge, everyone brings `main` into their open branches.
 
 ---

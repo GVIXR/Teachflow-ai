@@ -5,13 +5,15 @@
 //! its own flow (`codex login`, `agy` in a terminal); TeachFlow never reads,
 //! stores or forwards their credentials or token files.
 
+pub mod login;
+pub(crate) mod process;
 pub mod run;
 
-use crate::db::agent_settings::AgentSettings;
+use crate::db::agent_settings::{self, AgentSettings};
+use process::{ProcessTree, agent_command};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::Duration;
 
 /// Time allowed for `--version` and sign-in status probes.
@@ -53,18 +55,14 @@ pub fn is_executable_file(path: &Path) -> bool {
     let Ok(metadata) = std::fs::metadata(path) else {
         return false;
     };
-    if !metadata.is_file() {
-        return false;
-    }
     #[cfg(unix)]
-    {
+    let executable = {
         use std::os::unix::fs::PermissionsExt;
         metadata.permissions().mode() & 0o111 != 0
-    }
+    };
     #[cfg(not(unix))]
-    {
-        true
-    }
+    let executable = true;
+    metadata.is_file() && executable
 }
 
 /// Where an agent's program was found.
@@ -195,34 +193,35 @@ pub struct AgentStatus {
     pub unsupported_path: Option<String>,
 }
 
-/// A `tokio` command for an agent program: no stdin, output captured, killed
-/// if dropped, started in the temp folder so it never picks up a project's
-/// config from wherever TeachFlow was launched. The environment passes
-/// through unchanged (the CLI needs `HOME` etc. to find its own sign-in).
-pub(crate) fn agent_command(program: &Path, working_dir: &Path) -> tokio::process::Command {
-    let mut command = tokio::process::Command::new(program);
-    command
-        .current_dir(working_dir)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    {
-        // CREATE_NO_WINDOW: no console window flashes up.
-        command.creation_flags(0x0800_0000);
-    }
-    command
+/// Most output a probe keeps.
+const MAX_PROBE_BYTES: usize = 64 * 1024;
+
+/// What a short probe printed, and whether it succeeded.
+pub(crate) struct Probe {
+    pub success: bool,
+    pub stdout: Vec<u8>,
 }
 
 /// Runs a short probe. `None` if it can't start or exceeds the timeout.
-pub(crate) async fn probe(program: &Path, args: &[&str]) -> Option<std::process::Output> {
+pub(crate) async fn probe(program: &Path, args: &[&str]) -> Option<Probe> {
     let mut command = agent_command(program, &std::env::temp_dir());
     command.args(args);
-    tokio::time::timeout(PROBE_TIMEOUT, command.output())
-        .await
-        .ok()?
-        .ok()
+    let mut tree = ProcessTree::spawn(&mut command).ok()?;
+    let stdout = tree.child.stdout.take();
+    let stderr = tree.child.stderr.take();
+    let (status, (stdout, _), _) = tokio::time::timeout(PROBE_TIMEOUT, async {
+        tokio::join!(
+            tree.wait(),
+            run::read_limited(stdout, MAX_PROBE_BYTES),
+            run::read_limited(stderr, 0),
+        )
+    })
+    .await
+    .ok()?;
+    Some(Probe {
+        success: status.ok()?.success(),
+        stdout,
+    })
 }
 
 /// First non-empty line, without terminal colour codes or other control
@@ -257,7 +256,7 @@ pub(crate) async fn signed_in(id: AgentId, program: &Path) -> Option<bool> {
     match id {
         AgentId::Codex => probe(program, &["login", "status"])
             .await
-            .map(|output| output.status.success()),
+            .map(|output| output.success),
         AgentId::Agy => None,
     }
 }
@@ -268,9 +267,12 @@ pub async fn status(id: AgentId, settings: Option<AgentSettings>) -> AgentStatus
     let model = settings.and_then(|s| s.model);
     let found = {
         let path_override = path_override.clone();
-        tokio::task::spawn_blocking(move || discover(id, path_override.as_deref().map(Path::new)))
-            .await
-            .unwrap_or_default()
+        tokio::task::spawn_blocking(move || {
+            let path_override = agent_settings::usable_path(id, path_override.as_deref());
+            discover(id, path_override.as_deref().map(Path::new))
+        })
+        .await
+        .unwrap_or_default()
     };
 
     let (version, signed_in) = match &found.path {

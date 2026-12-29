@@ -43,13 +43,12 @@ export function useQuizWorkflow({
   confirmFallback: () => void;
   declineFallback: () => void;
   handleSubmit: (raw: Record<string, unknown>) => void;
-  handleAccept: () => Promise<void>;
-  handleRetrySave: () => Promise<void>;
+  handleAccept: (quiz: Quiz) => Promise<void>;
 } {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
-  const pendingResourceRef = useRef<ReturnType<
-    typeof createQuizResource
-  > | null>(null);
+  // Kept until a save succeeds, so a retry never creates a second resource.
+  const resourceIdRef = useRef<string | null>(null);
+  const savingRef = useRef(false);
 
   const [useFallback, setUseFallback] = useState(false);
   const [pendingFallback, setPendingFallback] = useState<QuizRunner | null>(
@@ -117,7 +116,7 @@ export function useQuizWorkflow({
       hasEverStartedRef.current = true;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reset save status for a new run
       setSaveStatus("idle");
-      pendingResourceRef.current = null;
+      resourceIdRef.current = null;
     }
     if (primaryState.status === "draft" || primaryState.status === "running") {
       declinedFallbackRef.current = false;
@@ -172,45 +171,38 @@ export function useQuizWorkflow({
     [session],
   );
 
-  const handleAccept = useCallback(async () => {
-    if (state.status !== "review" || saveStatus === "saving") return;
-    setSaveStatus("saving");
-    const resource = createQuizResource({
-      id: crypto.randomUUID(),
-      now: new Date().toISOString(),
-      input: state.input,
-      quiz: state.output,
-      origin: {
-        workflowId: quizWorkflow.id,
-        workflowVersion: quizWorkflow.version,
-        executionId: session.executionId,
-        provider: activeRunner.summary,
-      },
-    });
-    pendingResourceRef.current = resource;
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveStatus("error");
-      return;
-    }
-    pendingResourceRef.current = null;
-    session.accept();
-    setSaveStatus("saved");
-  }, [state, saveStatus, session, activeRunner]);
-
-  const handleRetrySave = useCallback(async () => {
-    const resource = pendingResourceRef.current;
-    if (!resource || saveStatus === "saving") return;
-    setSaveStatus("saving");
-    const saved = await saveResource(resource);
-    if (!saved.ok) {
-      setSaveStatus("error");
-      return;
-    }
-    pendingResourceRef.current = null;
-    session.accept();
-    setSaveStatus("saved");
-  }, [saveStatus, session]);
+  const handleAccept = useCallback(
+    async (quiz: Quiz) => {
+      if (state.status !== "review" || savingRef.current) return;
+      savingRef.current = true;
+      setSaveStatus("saving");
+      session.revise(quiz);
+      resourceIdRef.current ??= crypto.randomUUID();
+      const saved = await saveResource(
+        createQuizResource({
+          id: resourceIdRef.current,
+          now: new Date().toISOString(),
+          input: state.input,
+          quiz,
+          origin: {
+            workflowId: quizWorkflow.id,
+            workflowVersion: quizWorkflow.version,
+            executionId: session.executionId,
+            provider: activeRunner.summary,
+          },
+        }),
+      );
+      savingRef.current = false;
+      if (!saved.ok) {
+        setSaveStatus("error");
+        return;
+      }
+      resourceIdRef.current = null;
+      session.accept();
+      setSaveStatus("saved");
+    },
+    [state, session, activeRunner],
+  );
 
   return {
     state,
@@ -223,6 +215,5 @@ export function useQuizWorkflow({
     declineFallback,
     handleSubmit,
     handleAccept,
-    handleRetrySave,
   };
 }

@@ -5,8 +5,13 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { format, useMessages, type Messages } from "../../i18n";
+import { AgentSignIn } from "../ai-providers/AgentSignIn";
 import { useNavigation } from "../../components/navigation/navigation";
-import { agentProducts } from "../../domain/agents";
+import {
+  agentProducts,
+  agentSignInCommands,
+  type AgentId,
+} from "../../domain/agents";
 import { appError, type AppError } from "../../domain/core/errors";
 import type { EducationLevel } from "../../domain/education";
 import { listAgents } from "../../lib/agents";
@@ -23,6 +28,7 @@ type PagePhase =
   | "no-provider"
   | "no-credential"
   | "stale-config"
+  | "signed-out"
   | "error";
 
 export function QuizGeneratorPage() {
@@ -41,6 +47,7 @@ export function QuizGeneratorPage() {
   // Runners are kept in state so their identity is stable between renders.
   const [runners, setRunners] = useState<QuizRunner[]>([]);
   const [fallbackRunner, setFallbackRunner] = useState<QuizRunner | null>(null);
+  const [signedOut, setSignedOut] = useState<AgentId | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const pickerId = useId();
@@ -87,6 +94,7 @@ export function QuizGeneratorPage() {
           providersResult.value,
           agentsResult.ok ? agentsResult.value : null,
         );
+        if (setup.status === "signed-out") setSignedOut(setup.agentId);
         if (setup.status !== "ready") {
           setPhase(setup.status);
           return;
@@ -144,6 +152,30 @@ export function QuizGeneratorPage() {
             <>
               {setUpAction}
               <Button onClick={reload}>{m.states.reload}</Button>
+            </>
+          }
+        />
+      </Page>
+    );
+  }
+
+  if (phase === "signed-out" && signedOut) {
+    const product = agentProducts[signedOut];
+    return (
+      <Page title={page.title} description={page.description}>
+        <EmptyState
+          title={format(page.signedOut, { name: product.name })}
+          body={format(page.signedOutHint, {
+            vendor: product.vendor,
+            command: agentSignInCommands[signedOut],
+          })}
+          action={
+            <>
+              {signedOut === "codex" && <AgentSignIn onSignedIn={reload} />}
+              <Button onClick={reload}>{m.states.reload}</Button>
+              <Button onClick={() => navigate("settings", "ai")}>
+                {page.goToProviders}
+              </Button>
             </>
           }
         />

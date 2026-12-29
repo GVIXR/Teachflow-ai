@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { format, useMessages } from "../../i18n";
 import { formatQuizText, quizTextFilename } from "../../domain/quiz/formatText";
 import type { Quiz, QuizQuestion } from "../../domain/quiz/output";
+import { canShowInPdf } from "../../domain/quiz/pdfText";
 import { exportQuizDocx, exportQuizPdf } from "./exportQuiz";
 import styles from "./QuizQuestionView.module.css";
 
@@ -16,10 +17,16 @@ export function QuizQuestionView({
   quiz,
   defaultShowAnswers = true,
   heading,
+  replaceQuestion,
+  questionActions,
 }: {
   quiz: Quiz;
   defaultShowAnswers?: boolean;
   heading?: string;
+  /** Shown full width instead of a question, e.g. its editor. */
+  replaceQuestion?: (index: number) => ReactNode;
+  /** Shown at the bottom of each question card. */
+  questionActions?: (index: number) => ReactNode;
 }) {
   const m = useMessages();
   const qg = m.pages.quizGenerator;
@@ -30,7 +37,7 @@ export function QuizQuestionView({
     "idle",
   );
   const [exportState, setExportState] = useState<
-    "idle" | "pdf" | "docx" | "error"
+    "idle" | "pdf" | "docx" | "error" | "pdf-symbols"
   >("idle");
   const timerRef = useRef<number | undefined>(undefined);
 
@@ -47,6 +54,7 @@ export function QuizQuestionView({
     question: qg.question,
     of: qg.of,
     answerKeyHeading: qg.answerKeyHeading,
+    studentLine: qg.studentLine,
     answerLabel: qg.answerLabel,
     answerTrue: qg.answerTrue,
     answerFalse: qg.answerFalse,
@@ -89,6 +97,10 @@ export function QuizQuestionView({
   };
 
   const handleExportPdf = async () => {
+    if (!canShowInPdf(buildText())) {
+      setExportState("pdf-symbols");
+      return;
+    }
     setExportState("pdf");
     try {
       await exportQuizPdf(quiz, {
@@ -157,9 +169,9 @@ export function QuizQuestionView({
             <Icon name="download" size={16} />
             {showAnswers ? qg.downloadAnswerKeyTxt : qg.downloadStudentTxt}
           </Button>
-          {exportState === "error" && (
+          {(exportState === "error" || exportState === "pdf-symbols") && (
             <span className={styles.copyError} role="alert">
-              {qg.exportError}
+              {exportState === "error" ? qg.exportError : qg.pdfSymbolsError}
             </span>
           )}
           {copyState === "failed" && (
@@ -176,25 +188,33 @@ export function QuizQuestionView({
       </div>
 
       <ol className={styles.grid}>
-        {quiz.questions.map((q, i) => (
-          <li key={i}>
-            <QuestionCard
-              question={q}
-              showAnswers={showAnswers}
-              correctLabel={qg.correctLabel}
-              questionHeader={format(qg.questionOf, {
-                index: i + 1,
-                total,
-              })}
-              typeLabel={labels.questionTypes[q.type]}
-              answerTrue={qg.answerTrue}
-              answerFalse={qg.answerFalse}
-              sampleAnswerLabel={qg.sampleAnswerLabel}
-              guidanceLabel={qg.guidanceLabel}
-              explanationLabel={qg.explanationLabel}
-            />
-          </li>
-        ))}
+        {quiz.questions.map((q, i) => {
+          const replacement = replaceQuestion?.(i);
+          return replacement ? (
+            <li key={i} className={styles.fullWidth}>
+              {replacement}
+            </li>
+          ) : (
+            <li key={i}>
+              <QuestionCard
+                question={q}
+                actions={questionActions?.(i)}
+                showAnswers={showAnswers}
+                correctLabel={qg.correctLabel}
+                questionHeader={format(qg.questionOf, {
+                  index: i + 1,
+                  total,
+                })}
+                typeLabel={labels.questionTypes[q.type]}
+                answerTrue={qg.answerTrue}
+                answerFalse={qg.answerFalse}
+                sampleAnswerLabel={qg.sampleAnswerLabel}
+                guidanceLabel={qg.guidanceLabel}
+                explanationLabel={qg.explanationLabel}
+              />
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
@@ -202,6 +222,7 @@ export function QuizQuestionView({
 
 function QuestionCard({
   question,
+  actions,
   showAnswers,
   correctLabel,
   questionHeader,
@@ -213,6 +234,7 @@ function QuestionCard({
   explanationLabel,
 }: {
   question: QuizQuestion;
+  actions?: ReactNode;
   showAnswers: boolean;
   correctLabel: string;
   questionHeader: string;
@@ -302,6 +324,7 @@ function QuestionCard({
           )}
         </div>
       )}
+      {actions && <div className={styles.cardActions}>{actions}</div>}
     </article>
   );
 }

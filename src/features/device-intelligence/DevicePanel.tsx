@@ -4,7 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useMessages } from "../../i18n";
+import { format, useMessages } from "../../i18n";
 import {
   classifyCapability,
   classifyModels,
@@ -180,10 +180,10 @@ export function DevicePanel() {
                 <div className={styles.tierHeader}>
                   <TierBadge
                     level={capability.level}
-                    label={capability.label}
+                    label={page.capability.tiers[capability.level].label}
                   />
                   <p className={styles.tierDescription}>
-                    {capability.description}
+                    {page.capability.tiers[capability.level].description}
                   </p>
                 </div>
                 {capability.factors.length > 0 && (
@@ -192,9 +192,12 @@ export function DevicePanel() {
                       {page.capability.factors}
                     </p>
                     <ul className={styles.factorList}>
-                      {capability.factors.map((f, i) => (
-                        <li key={i} className={styles.factorItem}>
-                          {f}
+                      {capability.factors.map((f) => (
+                        <li key={f.code} className={styles.factorItem}>
+                          {format(
+                            page.capability.factorTexts[f.code],
+                            f.values,
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -220,7 +223,7 @@ export function DevicePanel() {
                   <ProbeStatusDisplay status={software.lmStudio} page={page} />
                 </HwRow>
               </dl>
-              {software.ollama.status === "NotFound" && (
+              {software.ollama.status === "notFound" && (
                 <p className={styles.softwareHint}>
                   {page.software.installHint}
                 </p>
@@ -322,17 +325,17 @@ function ProbeStatusDisplay({
   status: LocalSoftware["ollama"];
   page: ReturnType<typeof useMessages>["pages"]["device"];
 }) {
-  if (status.status === "Running") {
+  if (status.status === "running") {
     return (
       <span className={styles.statusRunning}>{page.software.running}</span>
     );
   }
-  if (status.status === "NotFound") {
+  if (status.status === "notFound") {
     return (
       <span className={styles.statusNotFound}>{page.software.notFound}</span>
     );
   }
-  if (status.status === "Timeout") {
+  if (status.status === "timeout") {
     return (
       <span className={styles.statusTimeout}>{page.software.timeout}</span>
     );
@@ -411,11 +414,17 @@ function ModelGroup({
           >
             <div className={styles.modelName}>{m.name}</div>
             <div className={styles.modelMeta}>
-              {m.params} · ~
-              {Math.round((m.weightsMib + m.kvCacheMib + m.runtimeMib) / 1024)}{" "}
-              GiB min · {m.minThreads}+ threads
+              {format(page.models.needs, {
+                params: m.params,
+                memory: Math.round(
+                  (m.weightsMib + m.kvCacheMib + m.runtimeMib) / 1024,
+                ),
+                threads: m.minThreads,
+              })}
             </div>
-            <div className={styles.modelNote}>{m.note}</div>
+            <div className={styles.modelNote}>
+              {page.models.notes[m.ollamaId]}
+            </div>
             <code className={styles.modelPull}>
               {page.models.pullCommand} {m.ollamaId}
             </code>

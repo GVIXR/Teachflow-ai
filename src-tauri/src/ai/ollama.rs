@@ -12,7 +12,9 @@
 
 use crate::{
     ai::http::{self, HttpClient},
-    ai::types::{AiResponse, ConnectionTestResult, Message, TokenUsage, truncated_output},
+    ai::types::{
+        AiResponse, ConnectionOutcome, ConnectionTestResult, Message, TokenUsage, truncated_output,
+    },
     db::providers::ProviderRecord,
     error::{CommandError, ErrorCode},
 };
@@ -71,7 +73,7 @@ pub(crate) struct TagEntry {
     pub name: String,
 }
 
-fn map_transport_error(e: reqwest::Error) -> CommandError {
+pub(crate) fn map_transport_error(e: reqwest::Error) -> CommandError {
     if e.is_timeout() {
         CommandError::new(ErrorCode::ProviderFailed, "Ollama request timed out.")
     } else if e.is_connect() {
@@ -146,7 +148,6 @@ pub async fn execute_completion(
         .map_err(map_transport_error)?;
 
     let status = resp.status().as_u16();
-    let text = resp.text().await.unwrap_or_default();
 
     if !(200..=299).contains(&(status as i32)) {
         return Err(CommandError::new(
@@ -155,7 +156,8 @@ pub async fn execute_completion(
         ));
     }
 
-    let parsed: OllamaResponse = serde_json::from_str(&text).map_err(|_| {
+    let body = http::read_body(resp, map_transport_error).await?;
+    let parsed: OllamaResponse = serde_json::from_slice(&body).map_err(|_| {
         CommandError::new(ErrorCode::InvalidOutput, "Could not parse Ollama response.")
     })?;
     into_response(parsed)
@@ -181,9 +183,9 @@ fn into_response(parsed: OllamaResponse) -> Result<AiResponse, CommandError> {
 /// Checks that Ollama answers and that the configured model is installed.
 pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> ConnectionTestResult {
     let start = std::time::Instant::now();
-    let failed = |message: String| ConnectionTestResult {
+    let failed = |outcome: ConnectionOutcome| ConnectionTestResult {
         ok: false,
-        message,
+        outcome,
         latency_ms: start.elapsed().as_millis() as u64,
     };
 
@@ -195,12 +197,12 @@ pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> Co
         .await
     {
         Ok(r) => r,
-        Err(e) => return failed(map_transport_error(e).message),
+        Err(e) => return failed(ConnectionOutcome::from_transport(&e)),
     };
     let latency_ms = start.elapsed().as_millis() as u64;
     let status = resp.status().as_u16();
     if !(200..=299).contains(&status) {
-        return failed(format!("Ollama health check returned HTTP {status}."));
+        return failed(ConnectionOutcome::HttpError { status });
     }
 
     let tags = match http
@@ -210,29 +212,27 @@ pub async fn test_connection(http: &HttpClient, provider: &ProviderRecord) -> Co
         .send()
         .await
     {
-        Ok(r) if r.status().is_success() => r.json::<TagsResponse>().await.ok(),
+        Ok(r) if r.status().is_success() => http::read_body(r, map_transport_error)
+            .await
+            .ok()
+            .and_then(|body| serde_json::from_slice::<TagsResponse>(&body).ok()),
         Ok(r) => {
-            return failed(format!(
-                "Ollama model list returned HTTP {}.",
-                r.status().as_u16()
-            ));
+            return failed(ConnectionOutcome::HttpError {
+                status: r.status().as_u16(),
+            });
         }
-        Err(e) => return failed(map_transport_error(e).message),
+        Err(e) => return failed(ConnectionOutcome::from_transport(&e)),
     };
     let Some(tags) = tags else {
-        return failed("Could not read Ollama's model list.".to_string());
+        return failed(ConnectionOutcome::BadModelList);
     };
     if !model_installed(&tags.models, &provider.model) {
-        return failed(format!(
-            "Model \"{}\" is not installed in Ollama. Run `ollama pull {}` or pick an installed model.",
-            provider.model.trim(),
-            provider.model.trim()
-        ));
+        return failed(ConnectionOutcome::ModelMissing);
     }
 
     ConnectionTestResult {
         ok: true,
-        message: "Ollama is running and the model is installed.".to_string(),
+        outcome: ConnectionOutcome::Connected,
         latency_ms,
     }
 }

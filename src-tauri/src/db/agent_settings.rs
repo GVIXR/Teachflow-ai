@@ -68,6 +68,12 @@ fn check_binary_path(id: AgentId, raw: Option<&str>) -> Result<Option<String>, C
     Ok(Some(value.to_owned()))
 }
 
+/// A stored program path, if it still passes the checks made when it was
+/// saved: the database is untrusted too, and the program may have moved.
+pub fn usable_path(id: AgentId, stored: Option<&str>) -> Option<String> {
+    check_binary_path(id, stored).ok().flatten()
+}
+
 fn names_agent(id: AgentId, path: &Path) -> bool {
     let stem_matches = path
         .file_stem()
@@ -214,6 +220,22 @@ mod tests {
         assert_eq!(cleared.updated_at, "t2");
         assert_eq!(list(&db).unwrap().len(), 1);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_stored_path_is_checked_again_before_use() {
+        let (dir, file) = fake_program("codex");
+        let path = file.to_str().unwrap();
+        assert_eq!(
+            usable_path(AgentId::Codex, Some(path)).as_deref(),
+            Some(path)
+        );
+        // Another agent's program, another program, or one that is gone.
+        assert_eq!(usable_path(AgentId::Agy, Some(path)), None);
+        assert_eq!(usable_path(AgentId::Codex, Some("/bin/sh")), None);
+        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(usable_path(AgentId::Codex, Some(path)), None);
+        assert_eq!(usable_path(AgentId::Codex, None), None);
     }
 
     #[test]

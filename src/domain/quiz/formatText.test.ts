@@ -35,6 +35,7 @@ const labels = {
   question: "Question",
   of: "of",
   answerKeyHeading: "Teacher copy — Answer key included",
+  studentLine: "Name: ____ Date: ____",
   answerLabel: "Answer:",
   answerTrue: "True",
   answerFalse: "False",

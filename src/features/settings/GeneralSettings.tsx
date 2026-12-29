@@ -3,6 +3,7 @@ import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { ThemeSwitch } from "../../components/ui/ThemeToggle";
+import { useLocaleSetting } from "../../components/locale/LocaleProvider";
 import { useMessages } from "../../i18n";
 import {
   educationLevels,
@@ -10,7 +11,11 @@ import {
   type EducationLevel,
   type OutputLanguage,
 } from "../../domain/education";
-import { uiLocales, type UserPreferences } from "../../domain/preferences";
+import {
+  uiLocales,
+  type UiLocale,
+  type UserPreferences,
+} from "../../domain/preferences";
 import type { AppError } from "../../domain/core/errors";
 import { loadPreferences, savePreferences } from "../../lib/storage";
 import styles from "./SettingsPage.module.css";
@@ -21,13 +26,19 @@ type Phase =
 /** The fields this form owns; everything else is saved elsewhere. */
 type GeneralFields = Pick<
   UserPreferences,
-  "defaultOutputLanguage" | "defaultEducationLevel" | "uiLocale"
+  "defaultOutputLanguage" | "defaultEducationLevel"
 >;
 
 export function GeneralSettings() {
   const m = useMessages();
   const page = m.pages.settings;
   const labels = m.labels;
+  const {
+    locale,
+    setLocale,
+    saving: savingLocale,
+    error: localeError,
+  } = useLocaleSetting();
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [fields, setFields] = useState<GeneralFields | null>(null);
@@ -38,9 +49,8 @@ export function GeneralSettings() {
 
   const applyLoaded = (result: Awaited<ReturnType<typeof loadPreferences>>) => {
     if (result.ok) {
-      const { defaultOutputLanguage, defaultEducationLevel, uiLocale } =
-        result.value;
-      setFields({ defaultOutputLanguage, defaultEducationLevel, uiLocale });
+      const { defaultOutputLanguage, defaultEducationLevel } = result.value;
+      setFields({ defaultOutputLanguage, defaultEducationLevel });
       setPhase("ready");
     } else {
       setError(result.error);
@@ -59,7 +69,7 @@ export function GeneralSettings() {
     };
   }, []);
 
-  // Merge into freshly loaded preferences: the theme, the active provider
+  // Merge into freshly loaded preferences: language, theme, active provider
   // and routing may have changed since this form loaded.
   const save = async () => {
     if (!fields) return;
@@ -205,42 +215,30 @@ export function GeneralSettings() {
 
             <div className={styles.fieldGrid}>
               <div className={styles.field}>
-                {uiLocales.length <= 1 ? (
-                  <>
-                    <span className={styles.label}>
-                      {page.fields.uiLocale.label}
-                    </span>
-                    <p className={styles.hint}>
-                      {labels.outputLanguages[fields.uiLocale]} —{" "}
-                      {page.fields.uiLocale.description}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <label htmlFor="uiLocale" className={styles.label}>
-                      {page.fields.uiLocale.label}
-                    </label>
-                    <select
-                      id="uiLocale"
-                      className={styles.select}
-                      value={fields.uiLocale}
-                      onChange={(e) =>
-                        update(
-                          "uiLocale",
-                          e.target.value as typeof fields.uiLocale,
-                        )
-                      }
-                    >
-                      {uiLocales.map((locale) => (
-                        <option key={locale} value={locale}>
-                          {labels.outputLanguages[locale]}
-                        </option>
-                      ))}
-                    </select>
-                    <p className={styles.hint}>
-                      {page.fields.uiLocale.description}
-                    </p>
-                  </>
+                <label htmlFor="uiLocale" className={styles.label}>
+                  {page.fields.uiLocale.label}
+                </label>
+                <select
+                  id="uiLocale"
+                  className={styles.select}
+                  value={locale}
+                  disabled={savingLocale}
+                  aria-describedby="uiLocale-hint"
+                  onChange={(e) => setLocale(e.target.value as UiLocale)}
+                >
+                  {uiLocales.map((option) => (
+                    <option key={option} value={option}>
+                      {labels.uiLocales[option]}
+                    </option>
+                  ))}
+                </select>
+                <p id="uiLocale-hint" className={styles.hint}>
+                  {page.fields.uiLocale.description}
+                </p>
+                {localeError && (
+                  <p className={styles.saveError} role="alert">
+                    {page.fields.uiLocale.saveError}
+                  </p>
                 )}
               </div>
             </div>

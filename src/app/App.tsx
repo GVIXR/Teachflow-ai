@@ -11,7 +11,7 @@ import { ResourcesPage } from "../features/resources/ResourcesPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { QuizGeneratorPage } from "../features/workflows/QuizGeneratorPage";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
-import { I18nProvider } from "../i18n";
+import { LocaleProvider } from "../components/locale/LocaleProvider";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { defaultRoute, type RouteId } from "./routes";
 import { Sidebar } from "./Sidebar";
@@ -45,7 +45,7 @@ export function App() {
 
   return (
     <ThemeProvider>
-      <I18nProvider>
+      <LocaleProvider>
         <NavigationProvider value={navigation}>
           <AppShell
             sidebar={
@@ -66,7 +66,7 @@ export function App() {
             </ErrorBoundary>
           </AppShell>
         </NavigationProvider>
-      </I18nProvider>
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

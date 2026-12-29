@@ -14,8 +14,7 @@ use crate::ai::types::{AiResponse, ConnectionTestResult, Message};
 use crate::db::{
     self, Database,
     providers::{ProviderInput, ProviderRecord},
-    resources::Resource,
-    resources::ResourceSummary,
+    resources::{Resource, ResourcePage, ResourceQuery, ResourceSummary},
 };
 use crate::error::{CommandError, ErrorCode};
 use crate::runs::{self, RunRegistry};
@@ -32,10 +31,26 @@ fn map_keyring_error(e: keyring::Error) -> CommandError {
             ErrorCode::CredentialUnavailable,
             "Secure storage is not accessible. Ensure a keyring service (e.g. GNOME Keyring) is running.",
         ),
+        keyring::Error::NoDefaultStore => CommandError::new(
+            ErrorCode::CredentialUnavailable,
+            "No secure storage found. On Linux, install and start GNOME Keyring or KWallet.",
+        ),
+        keyring::Error::NoEntry => CommandError::new(
+            ErrorCode::CredentialFailed,
+            "The API key is missing from secure storage. Add it again in AI Provider settings.",
+        ),
         _ => CommandError::new(
             ErrorCode::CredentialFailed,
             "Credential operation failed. The keyring may be locked.",
         ),
+    }
+}
+
+/// Removes a provider's key from the OS keyring. Having none is a success.
+fn delete_stored_key(provider_id: &str) -> Result<(), CommandError> {
+    match KeyringEntry::new(KEYRING_SERVICE, provider_id).and_then(|e| e.delete_credential()) {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(map_keyring_error(e)),
     }
 }
 
@@ -170,6 +185,15 @@ pub async fn list_resources(
     blocking(&db, move |db| db::resources::list(db, limit, offset)).await
 }
 
+/// Searches, filters and sorts the whole library, one page at a time.
+#[tauri::command]
+pub async fn query_resources(
+    db: State<'_, Database>,
+    query: ResourceQuery,
+) -> Result<ResourcePage, CommandError> {
+    blocking(&db, move |db| db::resources::query(db, &query)).await
+}
+
 #[tauri::command]
 pub async fn delete_resource(db: State<'_, Database>, id: String) -> Result<bool, CommandError> {
     blocking(&db, move |db| db::resources::delete(db, &id)).await
@@ -183,7 +207,19 @@ pub async fn save_provider(
     provider: ProviderInput,
 ) -> Result<(), CommandError> {
     let now = now_iso();
-    blocking(&db, move |db| db::providers::save(db, &provider, &now)).await
+    blocking(&db, move |db| {
+        // A stored key belongs to the destination it was entered for. Remove it
+        // before the provider points elsewhere, so it can't be sent there.
+        db::providers::validate(&provider)?;
+        if let Some(existing) = db::providers::get(db, &provider.id)?
+            && existing.credential == "stored"
+            && db::providers::destination_changed(&existing, &provider)
+        {
+            delete_stored_key(&provider.id)?;
+        }
+        db::providers::save(db, &provider, &now)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -204,9 +240,17 @@ pub async fn delete_provider_config(
     db: State<'_, Database>,
     id: String,
 ) -> Result<bool, CommandError> {
-    let _ = KeyringEntry::new(KEYRING_SERVICE, &id).and_then(|e| e.delete_credential());
-
-    blocking(&db, move |db| db::providers::delete(db, &id)).await
+    blocking(&db, move |db| {
+        // Only providers with a stored key need the keyring: a local provider
+        // must stay deletable on a system without one.
+        if let Some(existing) = db::providers::get(db, &id)?
+            && existing.credential == "stored"
+        {
+            delete_stored_key(&id)?;
+        }
+        db::providers::delete(db, &id)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -275,10 +319,7 @@ pub async fn delete_provider_credential(
     db: State<'_, Database>,
     id: String,
 ) -> Result<(), CommandError> {
-    match KeyringEntry::new(KEYRING_SERVICE, &id).and_then(|e| e.delete_credential()) {
-        Ok(()) | Err(keyring::Error::NoEntry) => {}
-        Err(e) => return Err(map_keyring_error(e)),
-    }
+    delete_stored_key(&id)?;
 
     blocking(&db, move |db| {
         db::providers::set_credential(db, &id, "none")
@@ -363,33 +404,32 @@ pub async fn test_provider_connection(
     .await?
     .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Provider not found."))?;
 
-    // A missing key is not an error here: the test itself reports the 401.
-    let stored_key = || -> Option<String> {
+    // Having no key yet is not an error here: the test itself reports the 401.
+    // A keyring that can't be read is, or the key would look wrong instead.
+    let stored_key = || -> Result<Option<String>, CommandError> {
         if credential_policy(&provider) == CredentialPolicy::Required
             && provider.credential == "stored"
         {
-            KeyringEntry::new(KEYRING_SERVICE, &provider_id)
-                .and_then(|e| e.get_password())
-                .ok()
+            require_cloud_credential(&provider, &provider_id).map(Some)
         } else {
-            None
+            Ok(None)
         }
     };
 
     let http = http.inner();
     let result = match provider.protocol.as_str() {
         "openai" | "openai-compatible" => {
-            let credential = stored_key();
+            let credential = stored_key()?;
             ai::openai::test_connection(http, &provider, credential.as_deref()).await
         }
         "anthropic" => {
-            let credential = stored_key();
+            let credential = stored_key()?;
             ai::anthropic::test_connection(http, &provider, credential.as_deref()).await
         }
         "ollama" => ai::ollama::test_connection(http, &provider).await,
         _ => ConnectionTestResult {
             ok: false,
-            message: "Protocol not supported.".to_string(),
+            outcome: ai::types::ConnectionOutcome::Unsupported,
             latency_ms: 0,
         },
     };
@@ -426,7 +466,8 @@ pub async fn list_ollama_models(
         ));
     }
 
-    let tags: ai::ollama::TagsResponse = resp.json().await.map_err(|_| {
+    let body = http::read_body(resp, ai::ollama::map_transport_error).await?;
+    let tags: ai::ollama::TagsResponse = serde_json::from_slice(&body).map_err(|_| {
         CommandError::new(
             ErrorCode::InvalidOutput,
             "Could not parse Ollama model list.",
@@ -464,6 +505,50 @@ pub async fn save_agent_settings(
     blocking(&db, move |db| db::agent_settings::save(db, &settings, &now)).await
 }
 
+/// The program to start for an agent, or why there is none.
+async fn find_agent_program(
+    agent: AgentId,
+    path_override: Option<String>,
+) -> Result<std::path::PathBuf, CommandError> {
+    let found = tokio::task::spawn_blocking(move || {
+        let path_override = db::agent_settings::usable_path(agent, path_override.as_deref());
+        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
+    })
+    .await
+    .unwrap_or_default();
+    found.path.ok_or_else(|| {
+        let message = if found.unsupported.is_some() {
+            format!(
+                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
+                agent.name()
+            )
+        } else {
+            format!("{} is not installed.", agent.name())
+        };
+        CommandError::new(ErrorCode::ProviderUnavailable, message)
+    })
+}
+
+/// Signs in to an agent app with its own command, which opens the browser.
+/// `cancel_run(runId)` stops waiting. TeachFlow never sees the credentials.
+#[tauri::command]
+pub async fn sign_in_agent(
+    db: State<'_, Database>,
+    runs: State<'_, RunRegistry>,
+    id: String,
+    run_id: String,
+) -> Result<(), CommandError> {
+    let agent = AgentId::parse(&id)
+        .ok_or_else(|| CommandError::new(ErrorCode::ValidationFailed, "Unknown agent."))?;
+    runs::check_run_id(&run_id)?;
+    let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
+    let program = find_agent_program(agent, settings.and_then(|s| s.binary_path)).await?;
+    runs.run_cancellable(&run_id, async move {
+        agents::login::sign_in(agent, &program).await
+    })
+    .await
+}
+
 /// Runs Codex or agy headless on `prompt` and returns its checked JSON
 /// answer. `cancel_run(runId)` stops it. `model` overrides the saved model
 /// for this run; without either, the agent's own default is used.
@@ -486,24 +571,13 @@ pub async fn run_agent(
 
     let settings = blocking(&db, move |db| db::agent_settings::get(db, agent)).await?;
     let path_override = settings.as_ref().and_then(|s| s.binary_path.clone());
-    let model = requested_model.or_else(|| settings.and_then(|s| s.model));
+    // Stored values become program arguments: check them again on the way out.
+    let model = match requested_model {
+        Some(model) => Some(model),
+        None => db::agent_settings::check_model(settings.and_then(|s| s.model).as_deref())?,
+    };
 
-    let found = tokio::task::spawn_blocking(move || {
-        agents::discover(agent, path_override.as_deref().map(std::path::Path::new))
-    })
-    .await
-    .unwrap_or_default();
-    let program = found.path.ok_or_else(|| {
-        let message = if found.unsupported.is_some() {
-            format!(
-                "{} was found only as an npm .cmd shim, which TeachFlow can't run. Set the path to the program itself.",
-                agent.name()
-            )
-        } else {
-            format!("{} is not installed.", agent.name())
-        };
-        CommandError::new(ErrorCode::ProviderUnavailable, message)
-    })?;
+    let program = find_agent_program(agent, path_override).await?;
 
     let run = agents::run::AgentRun {
         agent,
@@ -568,6 +642,17 @@ pub async fn get_local_software() -> Result<crate::device::software::LocalSoftwa
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keyring_errors_say_what_is_wrong() {
+        let no_store = map_keyring_error(keyring::Error::NoDefaultStore);
+        assert_eq!(no_store.code, ErrorCode::CredentialUnavailable);
+        assert!(no_store.message.contains("GNOME Keyring"));
+
+        let no_entry = map_keyring_error(keyring::Error::NoEntry);
+        assert_eq!(no_entry.code, ErrorCode::CredentialFailed);
+        assert!(no_entry.message.contains("missing"));
+    }
 
     fn record(kind: &str, protocol: &str) -> ProviderRecord {
         ProviderRecord {

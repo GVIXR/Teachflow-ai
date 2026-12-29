@@ -47,6 +47,17 @@ export async function saveAgentSettings(settings: {
 }
 
 /**
+ * Opens an agent's own sign-in in the browser and waits until it is done.
+ * `cancelRun(runId)` stops waiting.
+ */
+export async function signInAgent(
+  id: AgentId,
+  runId: string,
+): Promise<Result<void, AppError>> {
+  return callCommand<void>("sign_in_agent", { id, runId });
+}
+
+/**
  * Runs an agent headless on `prompt`; its answer must match the output
  * schema `schemaId`. `cancelRun(runId)` stops it.
  */

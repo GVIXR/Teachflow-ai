@@ -4,7 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { IconTile } from "../../components/ui/IconTile";
 import { testProviderConnection } from "../../lib/ai";
-import { useMessages } from "../../i18n";
+import { format, useMessages } from "../../i18n";
 import type { ProviderConfig } from "../../domain/providers";
 import styles from "./ProviderCard.module.css";
 
@@ -37,19 +37,24 @@ export function ProviderCard({
     setTestState({ status: "testing" });
     const result = await testProviderConnection(provider.id);
     if (result.ok) {
+      const { outcome } = result.value;
+      const message = format(page.testOutcomes[outcome.code], {
+        model: provider.model,
+        status: "status" in outcome ? outcome.status : "",
+      });
       if (result.value.ok) {
         setTestState({
           status: "ok",
-          message: result.value.message,
+          message,
           latencyMs: result.value.latencyMs,
         });
       } else {
-        setTestState({ status: "fail", message: result.value.message });
+        setTestState({ status: "fail", message });
       }
     } else {
       setTestState({ status: "fail", message: result.error.message });
     }
-  }, [provider.id]);
+  }, [provider.id, provider.model, page]);
 
   const credentialStatus = () => {
     if (provider.kind === "local") {

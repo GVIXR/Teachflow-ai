@@ -47,9 +47,16 @@ jobs:
           sleep 2
           teachflow-ai &
           app=$!
-          sleep 15
+          # The first start is slow here: GTK waits for desktop services that
+          # this machine does not have.
+          for second in $(seq 90); do
+            kill -0 "$app"
+            xdotool search --name '^TeachFlow AI$' && break
+            sleep 1
+          done
+          echo "Window after about $second seconds."
+          sleep 10
           import -window root app-window.png
-          kill -0 "$app"
           xdotool search --name '^TeachFlow AI$'
       - uses: actions/upload-artifact@v4
         if: always()

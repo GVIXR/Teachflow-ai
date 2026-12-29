@@ -28,10 +28,13 @@ export interface Quiz {
 /** Limits on generated quiz text; Rust mirrors them in `quiz/validate.rs`. */
 export const quizOutputLimits = {
   maxTextLength: 4000,
+  /** The title becomes the resource title, which Rust limits to this. */
+  maxTitleLength: 300,
   minOptions: 2,
   maxOptions: 6,
 } as const;
-const { maxTextLength, minOptions, maxOptions } = quizOutputLimits;
+const { maxTextLength, maxTitleLength, minOptions, maxOptions } =
+  quizOutputLimits;
 
 function text(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
@@ -117,6 +120,9 @@ function parseQuiz(
   if (!isRecord(raw)) return err("Quiz output is not an object.");
   const title = text(raw.title);
   if (!title) return err("Quiz output has no title.");
+  if (title.length > maxTitleLength) {
+    return err(`Quiz title is longer than ${maxTitleLength} characters.`);
+  }
   if (!Array.isArray(raw.questions)) {
     return err("Quiz output has no questions list.");
   }

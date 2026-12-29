@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Icon } from "../../components/ui/Icon";
-import { useMessages } from "../../i18n";
+import { format, useMessages } from "../../i18n";
 import { getCatalogModels, hasCatalog } from "../../domain/model-catalog";
 import type { ProviderProtocol } from "../../domain/providers";
 import { listOllamaModels, type OllamaModelInfo } from "../../lib/ai";
@@ -100,7 +100,9 @@ export function ModelSelector({
             .join(" ")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="e.g. gemini-2.0-flash"
+          placeholder={format(page.fields.modelPlaceholder, {
+            example: "gemini-2.0-flash",
+          })}
           disabled={disabled}
           aria-invalid={fieldError ? "true" : undefined}
           aria-describedby={fieldError ? errorId : undefined}
@@ -163,7 +165,9 @@ export function ModelSelector({
               .join(" ")}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="e.g. llama3:latest"
+            placeholder={format(page.fields.modelPlaceholder, {
+              example: "llama3:latest",
+            })}
             disabled={disabled || resolvedOllamaState.status === "loading"}
             aria-invalid={fieldError ? "true" : undefined}
             aria-describedby={fieldError ? errorId : undefined}
@@ -230,7 +234,9 @@ export function ModelSelector({
                   .join(" ")}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder="e.g. llama3:latest"
+                placeholder={format(page.fields.modelPlaceholder, {
+                  example: "llama3:latest",
+                })}
                 disabled={disabled}
                 aria-invalid={fieldError ? "true" : undefined}
                 aria-describedby={fieldError ? errorId : undefined}
@@ -322,7 +328,9 @@ export function ModelSelector({
                 .join(" ")}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="e.g. gpt-4o"
+              placeholder={format(page.fields.modelPlaceholder, {
+                example: "gpt-4o",
+              })}
               disabled={disabled}
               aria-invalid={fieldError ? "true" : undefined}
               aria-describedby={fieldError ? errorId : hintId}
@@ -355,7 +363,9 @@ export function ModelSelector({
           .join(" ")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="e.g. gpt-4o"
+        placeholder={format(page.fields.modelPlaceholder, {
+          example: "gpt-4o",
+        })}
         disabled={disabled}
         aria-invalid={fieldError ? "true" : undefined}
         aria-describedby={fieldError ? errorId : hintId}

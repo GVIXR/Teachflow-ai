@@ -32,6 +32,8 @@ pub const MAX_LEARNING_OBJECTIVES: usize = 5;
 pub const LEARNING_OBJECTIVE_MAX_LENGTH: usize = 200;
 /// From `output.ts`.
 pub const MAX_TEXT_LENGTH: usize = 4000;
+/// A quiz title becomes the resource title, so it must fit there.
+pub const MAX_TITLE_LENGTH: usize = crate::db::resources::MAX_TITLE_LENGTH;
 pub const MIN_OPTIONS: usize = 2;
 pub const MAX_OPTIONS: usize = 6;
 
@@ -482,6 +484,11 @@ pub fn validate_quiz(raw: &Value, input: Option<&QuizInput>) -> Result<Value, St
     let Some(title) = output_text(raw.get("title")) else {
         return Err("Quiz output has no title.".into());
     };
+    if js_length(&title) > MAX_TITLE_LENGTH {
+        return Err(format!(
+            "Quiz title is longer than {MAX_TITLE_LENGTH} characters."
+        ));
+    }
     let Some(items) = raw.get("questions").and_then(Value::as_array) else {
         return Err("Quiz output has no questions list.".into());
     };
@@ -543,6 +550,7 @@ mod tests {
         );
         let o = &limits["output"];
         assert_eq!(o["maxTextLength"], MAX_TEXT_LENGTH);
+        assert_eq!(o["maxTitleLength"], MAX_TITLE_LENGTH);
         assert_eq!(o["minOptions"], MIN_OPTIONS);
         assert_eq!(o["maxOptions"], MAX_OPTIONS);
     }

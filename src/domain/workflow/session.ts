@@ -27,7 +27,10 @@ export interface WorkflowSession<Input, Output> {
   /** Runs again with the current input (from review, failed or cancelled). */
   regenerate(): Promise<void>;
   cancel(): Result<void, AppError>;
+  /** Back to the form, to change the input. */
   edit(): Result<void, AppError>;
+  /** Replaces the draft output under review; `accept` takes the latest one. */
+  revise(output: Output): Result<void, AppError>;
   accept(): Result<void, AppError>;
 }
 
@@ -136,6 +139,7 @@ export function createWorkflowSession<Input, Output>(
       return apply({ type: "cancel" });
     },
     edit: () => apply({ type: "edit" }),
+    revise: (output) => apply({ type: "revise", output }),
     accept: () => apply({ type: "accept", at: now() }),
   };
 }

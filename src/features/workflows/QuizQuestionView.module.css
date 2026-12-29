@@ -150,3 +150,21 @@
     grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
   }
 }
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.answerBlock + .cardActions {
+  margin-top: 0;
+}

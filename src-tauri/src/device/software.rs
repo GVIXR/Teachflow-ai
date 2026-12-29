@@ -32,6 +32,7 @@ async fn probe(url: &str) -> ProbeStatus {
         .timeout(Duration::from_millis(1000))
         .connect_timeout(Duration::from_millis(500))
         .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
         .build()
     {
         Ok(c) => c,

@@ -1,5 +1,6 @@
 import type { QuizTextLabels } from "../../domain/quiz/formatText";
 import type { Quiz } from "../../domain/quiz/output";
+import { toPdfText } from "../../domain/quiz/pdfText";
 
 function safeBaseName(title: string, includeAnswers: boolean): string {
   const slug = title
@@ -63,7 +64,10 @@ export async function exportQuizPdf(
     doc.setFontSize(size);
     const [r, g, b] = opts.color ?? [33, 27, 53];
     doc.setTextColor(r, g, b);
-    const wrapped = doc.splitTextToSize(text, maxWidth - indent) as string[];
+    const wrapped = doc.splitTextToSize(
+      toPdfText(text),
+      maxWidth - indent,
+    ) as string[];
     for (const line of wrapped) {
       ensureSpace(lineHeight);
       doc.text(line, margin + indent, y);
@@ -82,7 +86,7 @@ export async function exportQuizPdf(
       gap: 10,
     });
   } else {
-    writeLines("Name: ___________________________    Date: _______________", {
+    writeLines(labels.studentLine, {
       size: 10,
       color: [94, 87, 111],
       gap: 12,
@@ -148,7 +152,10 @@ export async function exportQuizPdf(
           });
         }
       } else {
-        writeLines("[ ] True      [ ] False", { size: 10.5, indent: 14 });
+        writeLines(`[ ] ${labels.answerTrue}      [ ] ${labels.answerFalse}`, {
+          size: 10.5,
+          indent: 14,
+        });
       }
     } else if (q.type === "short-answer") {
       if (includeAnswers) {
@@ -239,7 +246,7 @@ export async function exportQuizDocx(
       : new Paragraph({
           children: [
             new TextRun({
-              text: "Name: ___________________________    Date: _______________",
+              text: labels.studentLine,
               color: "5E576F",
             }),
           ],
@@ -358,7 +365,7 @@ export async function exportQuizDocx(
         children.push(
           new Paragraph({
             indent: { left: 360 },
-            text: "○ True      ○ False",
+            text: `○ ${labels.answerTrue}      ○ ${labels.answerFalse}`,
             spacing: { after: 60 },
           }),
         );

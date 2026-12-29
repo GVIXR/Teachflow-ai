@@ -210,22 +210,6 @@
   gap: var(--space-3);
 }
 
-.saveErrorBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
-  border: 1px solid
-    color-mix(in srgb, var(--color-danger) 35%, var(--color-rule));
-  border-radius: var(--radius-md);
-  color: var(--color-danger);
-  font-size: var(--text-sm);
-}
-
 .successBanner {
   max-width: 42rem;
   margin-inline: auto;
@@ -339,4 +323,73 @@
 .cancelledState p {
   margin: 0 0 var(--space-4);
   color: var(--color-ink-muted);
+}
+
+.editArea {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.quizTitleRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.quizTitleRow .quizTitle {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.titleEditBox {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: var(--space-3);
+  max-width: 44rem;
+}
+
+.incomplete {
+  margin-right: auto;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.removedNotice,
+.addQuestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.addQuestion .label,
+.addQuestion .hint {
+  margin: 0;
+}
+
+.addQuestion .select {
+  width: auto;
+}
+
+.editArea + .errorMessage {
+  margin-top: var(--space-4);
+}
+
+.discardBox {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-rule);
+}
+
+.discardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }

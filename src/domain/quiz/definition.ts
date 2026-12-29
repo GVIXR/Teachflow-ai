@@ -3,8 +3,8 @@ import { validateQuizInput, type QuizInput } from "./input";
 import { parseQuizOutput, type Quiz } from "./output";
 
 /**
- * Quiz Generator contract. There is no executor yet: generating a quiz needs
- * an AI provider (Phase 3), so nothing in the UI can run this today.
+ * Quiz Generator contract: checks the input and the AI's output. The prompt and
+ * the run itself are in `executor.ts` and `features/workflows/quizExecutor.ts`.
  */
 export const quizWorkflow: WorkflowDefinition<QuizInput, Quiz> = {
   id: "quiz-generator",

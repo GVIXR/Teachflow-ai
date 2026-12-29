@@ -4,7 +4,7 @@ import { useNavigation } from "../../components/navigation/navigation";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { IconTile } from "../../components/ui/IconTile";
-import { format, useMessages } from "../../i18n";
+import { format, useLocale, useMessages } from "../../i18n";
 import { agentProducts } from "../../domain/agents";
 import type { ResourceSummary } from "../../domain/resources";
 import { listAgents } from "../../lib/agents";
@@ -156,9 +156,6 @@ export function DashboardPage() {
                   <button
                     type="button"
                     className={styles.row}
-                    aria-label={format(m.plugins.openNamed, {
-                      name: text.name,
-                    })}
                     onClick={() => route && navigate(route)}
                   >
                     <IconTile icon={plugin.icon} tone={plugin.tone} size="sm" />
@@ -308,6 +305,7 @@ function RecentList({
   onOpen: (id: string) => void;
 }) {
   const m = useMessages();
+  const locale = useLocale();
   const t = m.pages.dashboard.recent;
 
   if (state.status === "loading") {
@@ -347,7 +345,7 @@ function RecentList({
                 </span>
               </span>
               <span className={styles.rowDate}>
-                {formatShortDate(item.updatedAt)}
+                {formatShortDate(item.updatedAt, locale)}
               </span>
               <Icon name="chevronRight" size={16} className={styles.chevron} />
             </button>

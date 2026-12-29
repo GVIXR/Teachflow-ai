@@ -92,6 +92,11 @@ export const en = {
       en: "English",
       id: "Bahasa Indonesia",
     },
+    /** Each language in its own words, so it can be found from any other. */
+    uiLocales: {
+      en: "English",
+      id: "Bahasa Indonesia",
+    },
     resourceKinds: {
       quiz: "Quiz",
     },
@@ -187,7 +192,7 @@ export const en = {
     },
     resources: {
       title: "My Resources",
-      description: "Materials you created and saved, newest first.",
+      description: "Materials you created and saved.",
       emptyTitle: "Nothing saved yet",
       emptyBody:
         "Quizzes you accept in a plugin appear here, grouped by the day you last changed them.",
@@ -196,6 +201,28 @@ export const en = {
       retry: "Retry",
       updated: "Updated {date}",
       openResource: "Open {title}",
+      filters: {
+        label: "Search and filter",
+        search: "Search",
+        searchPlaceholder: "Title or subject",
+        kind: "Type",
+        allKinds: "All types",
+        language: "Language",
+        allLanguages: "All languages",
+        sort: "Sort by",
+        reset: "Clear Filters",
+        resultCount: "Resources: {count}",
+        noResults: "No matching resources",
+        noResultsBody: "Try other words, or clear the filters.",
+        sorts: {
+          "updated-desc": "Last changed",
+          "updated-asc": "Longest unchanged",
+          "created-desc": "Newest",
+          "created-asc": "Oldest",
+          "title-asc": "Title, A to Z",
+          "title-desc": "Title, Z to A",
+        },
+      },
       groups: {
         today: "Today",
         yesterday: "Yesterday",
@@ -212,7 +239,7 @@ export const en = {
         language: "Language",
         created: "Created",
         updated: "Last Updated",
-        questions: "{count} questions",
+        questions: "Questions ({count})",
         origin: "Origin",
         provider: "Provider",
         model: "Model",
@@ -284,6 +311,8 @@ export const en = {
       apiKeySaved: "API key saved.",
       apiKeyRemoved: "API key removed.",
       apiKeySaveError: "Could not save the API key.",
+      apiKeyCleared:
+        "Provider saved. Its API key was removed because the provider type or URL changed. Add the key for the new address.",
       apiKeyRemoveError: "Could not remove the API key.",
       credentialUnavailable:
         "Secure storage is not available on this system. Cloud providers requiring API keys cannot be used.",
@@ -301,6 +330,7 @@ export const en = {
         customModel: "Custom Model ID",
         modelFromOllama: "From Ollama",
         modelCustom: "Custom",
+        modelPlaceholder: "e.g. {example}",
       },
       refreshModels: "Refresh",
       refreshModelsLabel: "Refresh Ollama model list",
@@ -338,6 +368,13 @@ export const en = {
         program: "Program",
         signIn: "Sign-in",
         signedIn: "Signed in",
+        signInWithChatGpt: "Sign in with ChatGPT",
+        signInHint:
+          "Opens OpenAI's page in your browser. TeachFlow never sees your password.",
+        signInWaiting:
+          "Finish signing in in your browser, then come back here.",
+        signInCancel: "Cancel Sign-in",
+        signInError: "Could not sign in.",
         notSignedIn: "Not signed in. Run {command} in a terminal.",
         signInUnknown:
           "Can't be checked here. If a run fails, run {command} in a terminal to sign in.",
@@ -398,7 +435,7 @@ export const en = {
       editQuestion: "Edit",
       reviewTitle: "Review Your Quiz",
       reviewDescription:
-        "Check the generated quiz before saving it as a resource.",
+        "Check and edit the generated quiz before saving it as a resource.",
       question: "Question",
       of: "of",
       questionOf: "Question {index} of {total}",
@@ -409,6 +446,7 @@ export const en = {
       answerKeyHeading: "Teacher copy — Answer key included",
       answerLabel: "Answer:",
       explanationLabel: "Explanation:",
+      studentLine: "Name: ___________________________    Date: _______________",
       copyTxt: "Copy text",
       copiedTxt: "Copied",
       copyFailed: "Could not copy. Try downloading the .txt file.",
@@ -418,6 +456,8 @@ export const en = {
       downloadDocx: "Download .docx",
       exporting: "Exporting…",
       exportError: "Could not export this quiz.",
+      pdfSymbolsError:
+        "This quiz has symbols, such as √ or ≤, that the PDF can't show. Download the .docx file instead.",
       editDetails: "Edit details",
       generatedWith: "Generated with {name} · {model} ({kind})",
       cancelledTitle: "Generation cancelled",
@@ -440,6 +480,9 @@ export const en = {
       noProviderHint:
         "Add an AI service in Settings and set it as active, or install an agent app.",
       goToProviders: "Set up AI services",
+      signedOut: "Sign in to {name} first.",
+      signedOutHint:
+        "Sign in with your {vendor} account. If your browser doesn't open, run {command} in a terminal, then reload. You can also add an API key in Settings, AI services.",
       noCredential: "API key required.",
       noCredentialHint:
         "Add an API key for the active provider in Settings, AI services.",
@@ -476,6 +519,34 @@ export const en = {
         "true-false": "True / False",
         "short-answer": "Short Answer",
         essay: "Essay",
+      },
+      editor: {
+        done: "Done",
+        titleLabel: "Quiz title",
+        editTitle: "Edit quiz title",
+        editNumber: "Edit question {number}",
+        removeNumber: "Remove question {number}",
+        remove: "Remove",
+        removed: "Question {number} was removed.",
+        undo: "Undo",
+        prompt: "Question text",
+        options: "Answer options",
+        optionsHint:
+          "Select the correct answer. To remove it, mark another option as correct first.",
+        option: "Option {letter}",
+        markCorrect: "Mark option {letter} as correct",
+        addOption: "Add Option",
+        removeOption: "Remove option {letter}",
+        answer: "Correct answer",
+        newType: "New question type",
+        add: "Add Question",
+        total: "{count} of at most {max} questions",
+        incomplete: "This question is not complete yet.",
+        problems: "Some fields still need fixing before you can save.",
+        discard: "Your edits to this quiz will be lost.",
+        keep: "Keep Editing",
+        discardAndRegenerate: "Discard and Regenerate",
+        discardAndEditDetails: "Discard and Edit Details",
       },
     },
     device: {
@@ -589,7 +660,7 @@ export const en = {
         primaryHint:
           "Override the global active provider for this workflow. Leave as default to use the global setting.",
         fallbackHint:
-          "Automatically retried if the primary provider fails due to availability or server errors. Must differ from primary.",
+          "Offered if the primary provider is unavailable or has a server error. Nothing is sent to it until you agree. Must differ from primary.",
         globalDefault: "Global default",
         noFallback: "No fallback",
         staleWarning:
@@ -612,7 +683,9 @@ export const en = {
         },
         uiLocale: {
           label: "Interface language",
-          description: "Only English is available for now.",
+          description:
+            "Changes right away. Generated content keeps using the output language above.",
+          saveError: "Could not save the language.",
         },
       },
     },

@@ -9,7 +9,7 @@ import type { WorkflowId } from "./workflow/definition";
 import type { WorkflowRoute } from "./routing";
 
 /** Languages the interface itself is available in. */
-export const uiLocales = ["en"] as const;
+export const uiLocales = ["en", "id"] as const;
 export type UiLocale = (typeof uiLocales)[number];
 
 /** UI color theme preference. "system" follows the OS setting. */

@@ -5,6 +5,8 @@ export interface QuizTextLabels {
   question: string;
   of: string;
   answerKeyHeading: string;
+  /** Blanks for name and date on a student copy. */
+  studentLine: string;
   answerLabel: string;
   answerTrue: string;
   answerFalse: string;

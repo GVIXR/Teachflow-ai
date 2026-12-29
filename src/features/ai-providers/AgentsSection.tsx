@@ -7,6 +7,7 @@ import { format, useMessages } from "../../i18n";
 import { agentProducts, type AgentStatus } from "../../domain/agents";
 import type { AppError } from "../../domain/core/errors";
 import { listAgents, saveAgentSettings } from "../../lib/agents";
+import { AgentSignIn } from "./AgentSignIn";
 import styles from "./Integrations.module.css";
 
 /** How each agent's own CLI signs in; TeachFlow never handles it. */
@@ -158,6 +159,10 @@ function AgentCard({
             ? format(t.unsupported, { path: agent.unsupportedPath })
             : format(t.notInstalledHint, { vendor: product.vendor })}
         </p>
+      )}
+
+      {agent.id === "codex" && agent.installed && agent.signedIn === false && (
+        <AgentSignIn onSignedIn={onSaved} />
       )}
 
       <form onSubmit={handleSubmit}>
